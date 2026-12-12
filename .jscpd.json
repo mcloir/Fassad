@@ -1,0 +1,10 @@
+{
+  "path": ["apps", "packages", "scripts"],
+  "format": ["typescript", "tsx", "javascript"],
+  "minLines": 10,
+  "minTokens": 80,
+  "threshold": 1,
+  "reporters": ["console"],
+  "gitignore": true,
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/*.test.*"]
+}

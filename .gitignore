@@ -63,3 +63,8 @@ desktop.ini
 
 # ===== Claude Code (configuração local) =====
 .claude/settings.local.json
+.claude/worktrees/
+
+# ===== Evidências do ciclo executor x BOSS (geradas por scripts/gerar-evidencias.mjs) =====
+evidencias/
+.boss/

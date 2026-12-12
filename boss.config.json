@@ -1,0 +1,10 @@
+{
+  "_comentario": "Travas do ciclo executor x BOSS (CLAUDE.md, ADR 0001). Só o dono do projeto muda estes valores.",
+  "porte": "medio",
+  "maxRodadas": { "pequeno": 3, "medio": 5, "grande": 8 },
+  "semProgresso": 2,
+  "exigirQuedaCriticaAlta": true,
+  "defeitoRepetido": 2,
+  "maxMinutos": 90,
+  "adiados": []
+}

@@ -1,0 +1,22 @@
+{
+  "model": "sonnet",
+  "effortLevel": "medium",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm test:*)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm typecheck:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Read(./.env*)",
+      "Read(./private/**)",
+      "Read(./data/**)",
+      "Read(./local/**)",
+      "Read(./projetos/**)",
+      "Read(./levantamentos/**)"
+    ]
+  }
+}

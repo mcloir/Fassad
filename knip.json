@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "include": ["files", "exports"],
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{mjs,ts}"],
+      "project": ["scripts/**/*.{mjs,ts}", "*.{js,ts,mjs}"]
+    },
+    "apps/web": { "project": ["src/**/*.{ts,tsx,css}", "*.{ts,mjs}"] },
+    "packages/*": { "project": ["src/**/*.ts"] }
+  },
+  "ignoreIssues": {
+    "apps/web/src/ui/theme.ts": ["exports"],
+    "apps/web/src/ui/kit.tsx": ["exports"]
+  }
+}

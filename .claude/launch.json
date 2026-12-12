@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
+      "runtimeArgs": ["apps/web/node_modules/vite/bin/vite.js", "apps/web"],
+      "port": 5173
+    },
+    {
+      "name": "web-preview",
+      "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
+      "runtimeArgs": ["apps/web/node_modules/vite/bin/vite.js", "preview", "apps/web"],
+      "port": 5173
+    }
+  ]
+}
