@@ -152,7 +152,7 @@ repetir a de outro arame. Todo campo mostra a unidade no rótulo. Tudo passa por
 
 ### Dependência
 
-- `fflate` **0.8.2**, versão exata, com hash de integridade no `pnpm-lock.yaml` (sem dependências,
+- `fflate` **0.8.3**, versão exata, com hash de integridade no `pnpm-lock.yaml` (sem dependências,
   sem script de instalação, fora de `onlyBuiltDependencies`). Pelo registro do npm consultado em
   12/12/2026, a 0.8.4 foi publicada em 07/12/2026; preferimos a versão estável de uso amplo.
   Atualização passa por revisão e por `pnpm audit --prod`, rodado ao fechar o bloco.
