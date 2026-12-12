@@ -25,12 +25,12 @@ export const LIMITS = {
 
 /** Faixas de sanidade de entrada (barram lixo; não são parâmetro técnico). */
 const MAX_COORD_MM = 1_000_000;
-const MAX_MEDIDA_MM = 10_000;
+export const MAX_MEDIDA_MM = 10_000;
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const name = z.string().trim().min(1).max(LIMITS.nome).regex(SINGLE_LINE);
 /** Texto livre de várias linhas: aceita quebra de linha e tabulação, nenhum outro controle. */
-const note = z
+export const noteSchema = z
   .string()
   .max(LIMITS.observacao)
   .regex(/^(?:[^\p{Cc}\u202A-\u202E\u2066-\u2069]|[\n\t])*$/u);
@@ -62,7 +62,7 @@ export const pointSchema = z.strictObject({
   /** null = sem medida (lacuna no mapa), nunca zero. */
   medidaMm: z.number().gte(0).lte(MAX_MEDIDA_MM).nullable(),
   data: isoDate.nullable(),
-  observacao: note,
+  observacao: noteSchema,
 });
 
 export const openingSchema = z.strictObject({
@@ -74,7 +74,7 @@ export const openingSchema = z.strictObject({
     .max(LIMITS.vertices),
 });
 
-export const scenarioSchema = z.strictObject({ id, nome: name, observacao: note });
+export const scenarioSchema = z.strictObject({ id, nome: name, observacao: noteSchema });
 
 export const facadeSchema = z
   .strictObject({
@@ -189,6 +189,21 @@ function checkPoints(f: Facade, ctx: Ctx) {
   });
 }
 
+/** Arames dentro da largura, com rótulo e posição únicos (a planilha confere por rótulo; ADR 0004). */
+function checkWires(f: Facade, ctx: Ctx) {
+  const labels = new Set<string>();
+  const positions = new Set<number>();
+  f.arames.forEach((a, i) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: ['arames', i, path], message });
+    if (a.xMm > f.larguraMm) issue('xMm', 'O arame fica fora da largura da fachada.');
+    if (labels.has(a.rotulo)) issue('rotulo', 'Há dois arames com o mesmo rótulo.');
+    if (positions.has(a.xMm)) issue('xMm', 'Há dois arames na mesma posição.');
+    labels.add(a.rotulo);
+    positions.add(a.xMm);
+  });
+}
+
 function checkFacade(f: Facade, ctx: Ctx) {
   duplicates(
     f.pavimentos.map((p) => p.id),
@@ -206,15 +221,15 @@ function checkFacade(f: Facade, ctx: Ctx) {
     'vaos',
   );
   checkFloors(f, ctx);
-  f.arames.forEach((a, i) => {
-    if (a.xMm > f.larguraMm) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['arames', i, 'xMm'],
-        message: 'O arame fica fora da largura da fachada.',
-      });
-    }
-  });
+  checkWires(f, ctx);
+  // Arames × pavimentos × bases não passam do teto de pontos: planilha e grade têm tamanho limitado.
+  if (f.arames.length * f.pavimentos.length * BASES.length > LIMITS.pontosPorFachada) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['arames'],
+      message: 'Arames × pavimentos × bases passam do limite de pontos por fachada.',
+    });
+  }
   const height = facadeHeightMm(f);
   f.vaos.forEach((v, i) => {
     const outside = v.poligono.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);

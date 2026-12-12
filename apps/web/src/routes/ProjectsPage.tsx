@@ -1,7 +1,16 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { readProjectFile, summarize, syntheticProject, type Project } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, PageHeader, SearchInput, Toolbar } from '../ui/kit';
+import {
+  Button,
+  Card,
+  Empty,
+  ErrorText,
+  LinkButton,
+  PageHeader,
+  SearchInput,
+  Toolbar,
+} from '../ui/kit';
 import { readChosenFile } from '../ui/file';
 import { formatDateTime, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
@@ -70,12 +79,9 @@ export function ProjectsPage() {
       <PageHeader
         title="Projetos"
         action={
-          <Link
-            to="/projetos/novo"
-            className="flex min-h-control items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:brightness-110"
-          >
+          <LinkButton to="/projetos/novo" variant="primary">
             Novo projeto
-          </Link>
+          </LinkButton>
         }
       />
       <Toolbar>

@@ -4,7 +4,15 @@
  * outras abas (`storage/sync.ts`, ADR 0003).
  */
 import { create } from 'zustand';
-import { checkEdit, checkProject, uniqueName, type Project } from '@fassad/core';
+import {
+  applySurvey,
+  checkEdit,
+  checkProject,
+  uniqueName,
+  type Project,
+  type SurveyReport,
+  type SurveyUpdate,
+} from '@fassad/core';
 import {
   deleteProject,
   getProject,
@@ -21,6 +29,16 @@ interface Current {
   revision: number;
 }
 
+/** Planilha lida e conferida contra o projeto, à espera da confirmação. Nada foi gravado ainda. */
+export interface PendingSurvey {
+  projectId: string;
+  /** Revisão do projeto em que a conferência foi calculada (ADR 0004). */
+  revision: number;
+  fileName: string;
+  updates: SurveyUpdate[];
+  report: SurveyReport;
+}
+
 interface ProjectsState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   error: string;
@@ -30,6 +48,7 @@ interface ProjectsState {
   current: Current | null;
   /** Projeto lido de um arquivo, à espera da confirmação do usuário. Nada foi gravado ainda. */
   pendingImport: Project | null;
+  pendingSurvey: PendingSurvey | null;
   load: () => Promise<void>;
   open: (id: string) => Promise<Project | null>;
   /** Grava um projeto novo (criado, de exemplo ou importado) e devolve o id gravado. */
@@ -39,6 +58,9 @@ interface ProjectsState {
   remove: (id: string) => Promise<void>;
   wipe: () => Promise<void>;
   setPendingImport: (p: Project | null) => void;
+  setPendingSurvey: (p: PendingSurvey | null) => void;
+  /** Grava as medidas da planilha conferida; recusa se o projeto mudou depois da conferência. */
+  confirmSurvey: () => Promise<boolean>;
   clearMessages: () => void;
 }
 
@@ -49,6 +71,7 @@ export const useProjects = create<ProjectsState>((set, get) => ({
   projects: [],
   current: null,
   pendingImport: null,
+  pendingSurvey: null,
 
   load: async () => {
     set({ status: 'loading', error: '' });
@@ -134,7 +157,7 @@ export const useProjects = create<ProjectsState>((set, get) => ({
   wipe: async () => {
     try {
       await wipeAll();
-      set({ current: null, projects: [], pendingImport: null });
+      set({ current: null, projects: [], pendingImport: null, pendingSurvey: null });
       await get().load();
     } catch (e) {
       set({ error: storageErrorMessage(e) });
@@ -142,8 +165,25 @@ export const useProjects = create<ProjectsState>((set, get) => ({
   },
 
   setPendingImport: (p) => set({ pendingImport: p, error: '' }),
+  setPendingSurvey: (p) => set({ pendingSurvey: p, error: '' }),
+  confirmSurvey: () => confirmPendingSurvey(),
   clearMessages: () => set({ error: '', notice: '' }),
 }));
+
+/** Grava as medidas da planilha conferida, se o projeto continua na revisão da conferência. */
+async function confirmPendingSurvey(): Promise<boolean> {
+  const { current, pendingSurvey, update } = useProjects.getState();
+  if (!current || !pendingSurvey || current.project.id !== pendingSurvey.projectId) return false;
+  if (current.revision !== pendingSurvey.revision) {
+    useProjects.setState({
+      error: 'O projeto mudou depois da conferência. Importe a planilha de novo.',
+    });
+    return false;
+  }
+  const ok = await update((p, now) => applySurvey(p, pendingSurvey.updates, now));
+  if (ok) useProjects.setState({ pendingSurvey: null });
+  return ok;
+}
 
 async function reloadCurrent(id: string) {
   const stored = await getProject(id).catch(() => null);

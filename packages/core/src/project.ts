@@ -2,7 +2,7 @@
  * Operações puras sobre o projeto: criam cópias, nunca alteram o original. Os ids vêm de quem
  * chama (no app, `crypto.randomUUID()`; nos dados sintéticos, o gerador com semente).
  */
-import { facadeHeightMm, type Facade, type Floor, type Project } from './model';
+import { BASES, facadeHeightMm, type Facade, type Floor, type Project, type Wire } from './model';
 import { exampleProfile, type Profile } from './profile';
 
 export function newProject(input: { id: string; nome: string; now: Date }): Project {
@@ -91,6 +91,37 @@ export function restackFloors(f: Facade): Facade {
   return { ...f, pavimentos: f.pavimentos.map((p) => ({ ...p, cotaMm: cota.get(p.id)! })) };
 }
 
+/** Arames em ordem de posição, da esquerda para a direita (rótulo desempata). */
+export function sortedWires(f: Pick<Facade, 'arames'>): Wire[] {
+  return [...f.arames].sort((a, b) => a.xMm - b.xMm || a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+}
+
+/** Acrescenta um arame (sem travar; o travamento é da proposta automática, Fase 4). */
+export function appendWire(f: Facade, input: { id: string; rotulo: string; xMm: number }): Facade {
+  return { ...f, arames: [...f.arames, { ...input, travado: false }] };
+}
+
+export function putWire(f: Facade, wire: Wire): Facade {
+  return { ...f, arames: f.arames.map((a) => (a.id === wire.id ? wire : a)) };
+}
+
+/** Remove o arame e os pontos medidos nele. */
+export function removeWire(f: Facade, wireId: string): Facade {
+  return {
+    ...f,
+    arames: f.arames.filter((a) => a.id !== wireId),
+    pontos: f.pontos.filter((pt) => pt.arameId !== wireId),
+  };
+}
+
+/** Rótulo sugerido para um arame novo: `A1`, `A2`… o primeiro que não existe. */
+export function nextWireLabel(f: Pick<Facade, 'arames'>): string {
+  const used = new Set(f.arames.map((a) => a.rotulo));
+  let i = 1;
+  while (used.has(`A${i}`)) i++;
+  return `A${i}`;
+}
+
 /** Remove o pavimento e os pontos medidos nele. */
 export function removeFloor(f: Facade, floorId: string): Facade {
   return {
@@ -136,7 +167,8 @@ export function summarize(p: Pick<Project, 'fachadas'>): ProjectSummary {
   for (const f of p.fachadas) {
     s.pavimentos += f.pavimentos.length;
     s.arames += f.arames.length;
-    s.pontos += f.pontos.length;
+    // Ponto = arame × pavimento × base: existe mesmo antes de ter medida (ADR 0004).
+    s.pontos += f.arames.length * f.pavimentos.length * BASES.length;
     s.pontosMedidos += f.pontos.filter((pt) => pt.medidaMm !== null).length;
     s.vaos += f.vaos.length;
   }

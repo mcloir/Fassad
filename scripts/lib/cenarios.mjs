@@ -4,6 +4,7 @@
  * Só dados sintéticos: o projeto de exemplo do app e samples/projeto-sintetico.fassad.json.
  */
 import { join } from 'node:path';
+import { runSurveyScenarios } from './cenarios-levantamento.mjs';
 
 /** Telas sem dados (navegador novo, IndexedDB vazio). */
 const EMPTY_ROUTES = [
@@ -94,7 +95,10 @@ async function full(page, base, root, rec, tag) {
   await page.waitForURL(/\/projetos\/[^/]+$/);
   await rec.shot(page, 'cheio', 'projeto', tag);
   const projectUrl = page.url();
-  await page.getByRole('link', { name: /^Norte/ }).click();
+  await page
+    .getByRole('link', { name: /^Norte/ })
+    .first()
+    .click();
   await page.waitForURL(/\/fachadas\//);
   await rec.shot(page, 'cheio', 'fachada', tag);
   await page.goto(`${projectUrl}/perfil`);
@@ -123,4 +127,5 @@ export async function runScenarios({ page, base, root, rec, tag, table }) {
   await thickness(page, base, rec, tag, table);
   await errors(page, base, rec, tag);
   await full(page, base, root, rec, tag);
+  await runSurveyScenarios({ page, base, root, rec, tag });
 }

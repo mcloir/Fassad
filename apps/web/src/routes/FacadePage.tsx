@@ -8,12 +8,13 @@ import {
   type Facade,
   type Project,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input, PageHeader } from '../ui/kit';
+import { Button, Card, Empty, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
 import { formatMm, parseDecimal } from '../ui/format';
 import { formatM, mToField, parseMToMm, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { FloorsCard } from './FloorsCard';
+import { WiresCard } from './WiresCard';
 
 function FacadeCard({ project, facade }: { project: Project; facade: Facade }) {
   const update = useProjects((s) => s.update);
@@ -122,7 +123,18 @@ export function FacadePage() {
   }
   return (
     <>
-      <PageHeader title={`Fachada ${facade.nome}`} back={back} />
+      <PageHeader
+        title={`Fachada ${facade.nome}`}
+        back={back}
+        action={
+          <LinkButton
+            to={`/projetos/${project.id}/fachadas/${facade.id}/levantamento`}
+            variant="secondary"
+          >
+            Digitar medidas
+          </LinkButton>
+        }
+      />
       <p className="text-sm text-slate-600 dark:text-slate-300">
         {project.nome} · {formatM(facade.larguraMm)} × {formatM(facadeHeightMm(facade))} ·{' '}
         {plural(facade.pavimentos.length, 'pavimento', 'pavimentos')}
@@ -135,6 +147,7 @@ export function FacadePage() {
         facade={facade}
       />
       <FloorsCard facade={facade} />
+      <WiresCard facade={facade} />
       <DeleteCard project={project} facade={facade} />
     </>
   );

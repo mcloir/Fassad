@@ -16,9 +16,28 @@ export async function readChosenFile(file: File): Promise<{ text: string } | { e
   }
 }
 
+/** Lê o arquivo escolhido como bytes (planilha XLSX ou CSV), recusando antes o que passa do limite. */
+export async function readChosenBytes(
+  file: File,
+): Promise<{ bytes: Uint8Array } | { error: string }> {
+  if (file.size > MAX_FILE_CHARS) return { error: FILE_TOO_LARGE };
+  try {
+    return { bytes: new Uint8Array(await file.arrayBuffer()) };
+  } catch {
+    return { error: 'Não foi possível ler o arquivo.' };
+  }
+}
+
 /** Baixa um texto como arquivo JSON, com o nome neutro dado. */
-export function downloadJson(fileName: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export const downloadJson = (fileName: string, text: string) =>
+  downloadFile(fileName, text, 'application/json');
+
+export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Baixa o conteúdo como arquivo, com o nome neutro dado. */
+export function downloadFile(fileName: string, data: string | Uint8Array, type: string) {
+  const part = typeof data === 'string' ? data : new Uint8Array(data);
+  const url = URL.createObjectURL(new Blob([part], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;

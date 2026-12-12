@@ -1,0 +1,11 @@
+﻿# Amostra sintética com defeitos de propósito, para testes.
+Chave (não altere);Fachada;Pavimento;Cota do piso (m);Arame;Posição do arame (m);Base;Medida (mm);Data (dd/mm/aaaa);Observação
+f1:f1-p01:f1-a01:alvenaria;Norte;Térreo;0;N1;0;Alvenaria;142,5;10/11/2026;
+f1:f1-p01:f1-a01:estrutura;Norte;Térreo;0;N1;0;Estrutura;1.400;10/11/2026;
+f1:f1-p02:f1-a01:alvenaria;Norte;1º pavimento;3,6;N1;0;Alvenaria;20000;10/11/2026;
+zz:yy:xx:alvenaria;Norte;1º pavimento;3,6;N1;0;Estrutura;140;10/11/2026;
+f1:f1-p03:f1-a01:alvenaria;Outra fachada;2º pavimento;6,5;N1;0;Alvenaria;140;10/11/2026;
+f1:f1-p03:f1-a01:estrutura;Norte;2º pavimento;6,5;N1;0;Estrutura;140;30/02/2026;
+f1:f1-p04:f1-a01:alvenaria;Norte;3º pavimento;9,4;N1;0;Alvenaria;138;10/11/2026;
+f1:f1-p04:f1-a01:alvenaria;Norte;3º pavimento;9,4;N1;0;Alvenaria;138;10/11/2026;
+f1:f1-p05:f1-a01:alvenaria;Norte;4º pavimento;12,3;N1;0;Alvenaria;;10/11/2026;

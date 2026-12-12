@@ -36,6 +36,28 @@ export function Button({
   );
 }
 
+/** Link com a aparência de botão (navegação, não ação). */
+export function LinkButton({
+  to,
+  variant = 'secondary',
+  className = '',
+  children,
+}: {
+  to: string;
+  variant?: Variant;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className={`flex min-h-control items-center rounded-lg px-4 text-sm font-medium transition ${VARIANTS[variant]} ${className}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 /** Estilo único de campo e seletor (definido em styles.css). */
 const fieldClass = 'ui-field w-full';
 

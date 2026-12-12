@@ -32,6 +32,11 @@ export {
 } from './project-file';
 export {
   appendFloor,
+  appendWire,
+  nextWireLabel,
+  putWire,
+  removeWire,
+  sortedWires,
   newFacade,
   newProject,
   putFacade,
@@ -48,3 +53,25 @@ export {
   type ProjectSummary,
 } from './project';
 export { SYNTHETIC_SEED, syntheticProject } from './samples/synthetic';
+export {
+  BASE_LABEL,
+  MAX_REPORTED,
+  SURVEY_HEADER,
+  SURVEY_INSTRUCTIONS,
+  applySurvey,
+  formatSurveyDate,
+  localIsoDate,
+  missingPoints,
+  parseMeasure,
+  parseSurveyDate,
+  pointKey,
+  readSurveyTable,
+  setMeasure,
+  surveyFileName,
+  surveyTable,
+  type Cell,
+  type PointKey,
+  type SurveyRead,
+  type SurveyReport,
+  type SurveyUpdate,
+} from './survey';

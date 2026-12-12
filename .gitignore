@@ -28,11 +28,11 @@ levantamentos/
 
 # Exceções: somente dados SINTÉTICOS em samples/
 !samples/
-!samples/**/*.dxf
-!samples/**/*.csv
-!samples/**/*.xlsx
-!samples/**/*.pdf
-!samples/**/*.fassad.json
+# Lista nominal: toda amostra nova entra aqui e em tests/repositorio.test.ts (sintética, gerada por código).
+!samples/projeto-sintetico.fassad.json
+!samples/levantamento-sintetico.csv
+!samples/levantamento-sintetico.xlsx
+!samples/levantamento-com-erros.csv
 
 # ===== Segredos e ambiente =====
 .env

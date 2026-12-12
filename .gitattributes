@@ -3,3 +3,6 @@
 *.jpg binary
 *.pdf binary
 *.dxf text eol=crlf
+
+# Amostras são comparadas byte a byte com o gerador: sem conversão de quebra de linha.
+samples/* -text

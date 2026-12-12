@@ -82,3 +82,53 @@ Resultado: APROVADO
   `frame-ancestors 'none'` e `X-Frame-Options: DENY` no dev e no preview, com teste.
 - Eren rodada 2: RESISTIU. Fica registrado, como endurecimento futuro, o `'unsafe-inline'` em
   `script-src` só no servidor de desenvolvimento (exigência do HMR do Vite; o build não tem).
+
+## Fase 2 — Levantamento de campo (planilha, importação e grade) — 2026-12-12
+
+Tarefa nova (porte grande), liberada pelo usuário ao pedir a Fase 2.
+
+### Rodada 1
+
+Triagem: cabeçalho "Pavimento" sobre colunas de arame na grade.
+
+| id  | severidade | onde                             | defeito                                                    | decisão                                                                                     |
+| --- | ---------- | -------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| D1  | alta       | Projeto · cartão de levantamento | totais contradizem o cabeçalho (1.056 contra 1.080 pontos) | corrigido: "ponto" passa a ser arame × pavimento × base em todo o app (`summarize`)         |
+| D2  | alta       | Conferência da planilha          | números não fecham, sem explicar linhas que faltam         | corrigido: novas, mudam, iguais, em branco, recusadas, pontos fora da planilha e sem medida |
+| D3  | média      | Grade                            | colunas cortadas sem indicar rolagem                       | corrigido: aviso de rolagem e contagem de arames e pavimentos                               |
+| D4  | média      | Grade                            | mensagem de erro longe da célula                           | corrigido: mensagem acima da tabela, com pavimento e arame                                  |
+| D5  | média      | Medidas gravadas                 | confirmação sem resumo                                     | corrigido: novas, mudaram, iguais e pontos que continuam sem medida                         |
+| D6  | minor      | Grade                            | cabeçalho da primeira coluna e ajuda densa                 | corrigido: "Pavimento / arame"; ajuda mantida (atalhos de teclado)                          |
+
+Resultado: REPROVADO
+
+### Rodada 2
+
+Triagem: mensagem posicional "Fachada 1 › arame 14" ao repetir rótulo de arame; "-10 mm" (já explicado na tela).
+
+| id  | severidade | onde                      | defeito                                        | decisão                                                                               |
+| --- | ---------- | ------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| D1  | média      | Fachada · novo arame      | mensagem com posições, no topo, longe do campo | corrigido: validação local de rótulo e posição repetidos, com mensagem junto ao campo |
+| D2  | média      | Grade · celular           | coluna fixa larga cobre os primeiros arames    | corrigido: coluna fixa mais estreita, campos menores, rolagem respeita a coluna fixa  |
+| D3  | minor      | Conferência               | avisos em azul parecem links                   | corrigido: "Atenção:" em destaque, com filete lateral                                 |
+| D4  | minor      | Fachada · lista de arames | N12, N14, N13 (lista segue a posição)          | mantido: a ajuda diz "da esquerda para a direita"; o rótulo é escolha do usuário      |
+
+Resultado: REPROVADO
+
+### Rodada 3
+
+Triagem: sem achado novo ("-10 mm" já explicado na tela).
+
+| id  | severidade | onde                  | defeito                                     | decisão                                                            |
+| --- | ---------- | --------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
+| D1  | minor      | Grade · celular       | rótulo do pavimento quebra em 3 ou 4 linhas | aceito: coluna estreita de propósito para sobrar espaço aos arames |
+| D2  | minor      | Projeto · erro de CSV | mensagem vermelha solta, sem bloco          | aceito: segue o padrão `ErrorText` das demais telas                |
+
+Resultado: APROVADO
+
+### Fase 2 — Defender (3 rodadas) e arquiteto
+
+- Rodada 1: `dos-aplicar-levantamento-quadratico-01` (média) e `samples-liberacao-ampla-01` (baixa). Corrigidos: `applySurvey` linear com índice por chave, teto de arames × pavimentos × bases por fachada, lista nominal de `samples/` com teste.
+- Rodada 2: a lista nominal ainda não estava aplicada (edição perdida); reaplicada.
+- Rodada 3: **SEGURO**.
+- Arquiteto: 13 achados (A1–A13) tratados na faxina, em commit separado.

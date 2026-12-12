@@ -197,7 +197,7 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 
 - [x] Esqueleto do app (pnpm, Vite, React, Tailwind, tema) e `core` com espessura e classificação de um ponto
 - [x] `core`: modelo de dados, perfil de parâmetros, arquivo de projeto `.fassad.json` e dados sintéticos; telas de projetos, fachadas, pavimentos e perfil, salvas no navegador (Fase 1)
-- [ ] Planilha-modelo (emissão e importação)
+- [x] Planilha-modelo (emissão e importação) e digitação em grade (Fase 2)
 - [ ] Interface de levantamento e mapa de calor de espessura
 - [ ] Leitura de DXF e mapeamento de _layers_
 - [ ] Proposta e edição de arames e taliscas

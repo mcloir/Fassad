@@ -18,6 +18,7 @@ import { formatMm } from '../ui/format';
 import { useProjects } from '../state/projects';
 import { newId } from '../state/ids';
 import { useOpenProject } from './useOpenProject';
+import { SurveyCard } from './SurveyCard';
 
 function RenameCard({ project }: { project: Project }) {
   const update = useProjects((s) => s.update);
@@ -191,6 +192,7 @@ export function ProjectPage() {
       <ErrorText>{error}</ErrorText>
       <RenameCard key={project.nome} project={project} />
       <FacadesCard project={project} />
+      <SurveyCard project={project} />
       <ProfileCard project={project} />
       <FileCard project={project} />
     </>

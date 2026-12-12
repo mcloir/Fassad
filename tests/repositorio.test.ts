@@ -2,7 +2,7 @@
  * Guardas do repositório público (ADR 0003, revisão do Defender): nenhum arquivo de projeto fora
  * de samples/ e a CSP rígida do app continua no lugar.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -15,6 +15,24 @@ describe('repositório', () => {
       (f) => f.endsWith('.fassad.json') && !f.startsWith('samples/'),
     );
     expect(outside).toEqual([]);
+  });
+
+  it('samples/ só rastreia as amostras sintéticas da lista nominal', () => {
+    const allowed = [
+      'samples/levantamento-com-erros.csv',
+      'samples/levantamento-sintetico.csv',
+      'samples/levantamento-sintetico.xlsx',
+      'samples/projeto-sintetico.fassad.json',
+    ];
+    const inSamples = tracked().filter((f) => f.startsWith('samples/'));
+    expect(inSamples.filter((f) => !allowed.includes(f))).toEqual([]);
+  });
+
+  it('arquivo novo em samples/ é ignorado pelo git até entrar na lista nominal', () => {
+    for (const name of ['novo.csv', 'novo.xlsx', 'novo.dxf', 'novo.pdf', 'novo.fassad.json']) {
+      const r = spawnSync('git', ['check-ignore', '-q', `samples/${name}`]);
+      expect(r.status, name).toBe(0);
+    }
   });
 
   it('nenhum DXF, DWG, PDF ou planilha rastreado fora de samples/', () => {
@@ -30,6 +48,33 @@ describe('repositório', () => {
       (f) => /\.(ts|tsx|js|mjs|json|md|html|css)$/.test(f) && bidi.test(readFileSync(f, 'utf8')),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('fflate: só importações nominais síncronas (as assíncronas usam Worker por blob:)', () => {
+    const allowedProd = new Set(['Inflate', 'zipSync', 'strFromU8', 'strToU8']);
+    const allowedTest = new Set([...allowedProd, 'unzipSync']);
+    const offenders: string[] = [];
+    for (const file of tracked().filter((f) => /^(apps|packages)\/.*\.(ts|tsx)$/.test(f))) {
+      const isTest = /\.test\.tsx?$/.test(file);
+      const source = readFileSync(file, 'utf8');
+      for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*'fflate'/g)) {
+        const names = m[1]!.split(',').map((n) => n.trim().replace(/^type\s+/, ''));
+        for (const name of names.filter(Boolean)) {
+          if (!(isTest ? allowedTest : allowedProd).has(name)) offenders.push(`${file}: ${name}`);
+        }
+      }
+      if (/from\s*'fflate'/.test(source) && !/import\s*\{[^}]*\}\s*from\s*'fflate'/.test(source)) {
+        offenders.push(`${file}: importação que não é nominal`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('a CSP nunca libera blob: para script ou worker', () => {
+    const config = readFileSync('apps/web/vite.config.ts', 'utf8');
+    const directives = [...config.matchAll(/"((?:script|worker)-src[^"]*)"/g)].map((m) => m[1]!);
+    expect(directives.length).toBeGreaterThan(0);
+    expect(directives.filter((d) => d.includes('blob:'))).toEqual([]);
   });
 
   it('a CSP do app só permite a própria origem, sem rede para fora', () => {
