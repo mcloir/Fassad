@@ -92,7 +92,7 @@ function DeleteCard({ project, facade }: { project: Project; facade: Facade }) {
   return (
     <Card className="space-y-2">
       <h2>Excluir fachada</h2>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs ui-muted">
         Remove a fachada, os pavimentos, os arames e as medidas dela deste projeto.
       </p>
       <Button variant="danger" onClick={() => void del()}>

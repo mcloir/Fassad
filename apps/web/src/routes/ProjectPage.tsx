@@ -16,6 +16,7 @@ import { downloadJson } from '../ui/file';
 import { formatM, parseMToMm, plural } from '../ui/units';
 import { formatMm } from '../ui/format';
 import { useProjects } from '../state/projects';
+import { newId } from '../state/ids';
 import { useOpenProject } from './useOpenProject';
 
 function RenameCard({ project }: { project: Project }) {
@@ -60,7 +61,7 @@ function FacadesCard({ project }: { project: Project }) {
     if (!nome.trim()) return setError('Informe o nome da fachada.');
     if (larguraMm === null || larguraMm <= 0) return setError('Informe a largura em metros.');
     setError('');
-    const facade = newFacade({ id: crypto.randomUUID(), nome, larguraMm });
+    const facade = newFacade({ id: newId(), nome, larguraMm });
     if (await update((p, now) => putFacade(p, facade, now))) {
       setNome('');
       setLargura('');
@@ -80,7 +81,7 @@ function FacadesCard({ project }: { project: Project }) {
                 className="block rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <span className="block font-medium text-accent">{f.nome}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">
+                <span className="block text-xs ui-muted">
                   {formatM(f.larguraMm)} de largura · {formatM(facadeHeightMm(f))} de altura ·{' '}
                   {plural(f.pavimentos.length, 'pavimento', 'pavimentos')} ·{' '}
                   {plural(f.arames.length, 'arame', 'arames')}
@@ -143,7 +144,7 @@ function FileCard({ project }: { project: Project }) {
   return (
     <Card className="space-y-3">
       <h2>Arquivo do projeto</h2>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs ui-muted">
         O arquivo exportado leva o nome do projeto, das fachadas e as observações digitadas. Envie
         só a quem pode ver este projeto.
       </p>

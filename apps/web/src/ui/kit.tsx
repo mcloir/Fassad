@@ -169,7 +169,7 @@ export function Field({
     <label className="block space-y-1">
       <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
+      {hint && <span className="block text-xs ui-muted">{hint}</span>}
     </label>
   );
 }
@@ -214,7 +214,7 @@ export function PageHeader({
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{children}</p>;
+  return <p className="py-8 text-center text-sm ui-muted">{children}</p>;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {

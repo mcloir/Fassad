@@ -2,14 +2,14 @@
  * Leitura e gravação de arquivos na borda do app. O texto lido é entrada não confiável: só o
  * tamanho é conferido aqui; o conteúdo é validado pelo `core` (ADR 0003).
  */
-import { MAX_FILE_CHARS } from '@fassad/core';
+import { FILE_TOO_LARGE, MAX_FILE_CHARS } from '@fassad/core';
 
 /** Lê o arquivo escolhido como texto, recusando antes o que passa do limite. */
 export async function readChosenFile(file: File): Promise<{ text: string } | { error: string }> {
-  if (file.size > MAX_FILE_CHARS) return { error: 'O arquivo passa de 20 MB.' };
+  if (file.size > MAX_FILE_CHARS) return { error: FILE_TOO_LARGE };
   try {
     const text = await file.text();
-    if (text.length > MAX_FILE_CHARS) return { error: 'O arquivo passa de 20 MB.' };
+    if (text.length > MAX_FILE_CHARS) return { error: FILE_TOO_LARGE };
     return { text };
   } catch {
     return { error: 'Não foi possível ler o arquivo.' };

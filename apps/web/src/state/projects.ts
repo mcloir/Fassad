@@ -1,10 +1,10 @@
 /**
  * Estado dos projetos: lista, projeto aberto e importação pendente de conferência. Toda alteração
  * passa pelo esquema do `core` antes de ser gravada; a gravação confere a revisão e avisa as
- * outras abas pelo `BroadcastChannel` (ADR 0003).
+ * outras abas (`storage/sync.ts`, ADR 0003).
  */
 import { create } from 'zustand';
-import { checkEdit, checkProject, syntheticProject, uniqueName, type Project } from '@fassad/core';
+import { checkEdit, checkProject, uniqueName, type Project } from '@fassad/core';
 import {
   deleteProject,
   getProject,
@@ -13,6 +13,8 @@ import {
   storageErrorMessage,
   wipeAll,
 } from '../storage/local-store';
+import { announce, onRemoteChange } from '../storage/sync';
+import { newId } from './ids';
 
 interface Current {
   project: Project;
@@ -39,12 +41,6 @@ interface ProjectsState {
   setPendingImport: (p: Project | null) => void;
   clearMessages: () => void;
 }
-
-const newId = () => crypto.randomUUID();
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('fassad');
-
-type Message = { tipo: 'gravado' | 'excluido'; id: string; revisao: number };
-const announce = (m: Message) => channel?.postMessage(m);
 
 export const useProjects = create<ProjectsState>((set, get) => ({
   status: 'idle',
@@ -154,11 +150,7 @@ async function reloadCurrent(id: string) {
   useProjects.setState({ current: stored });
 }
 
-/** Projeto de exemplo com dados sintéticos (o id é trocado na gravação). */
-export const exampleProject = () => syntheticProject({ id: 'exemplo', now: new Date() });
-
-channel?.addEventListener('message', (event: MessageEvent<Message>) => {
-  const m = event.data;
+onRemoteChange((m) => {
   const { current } = useProjects.getState();
   void useProjects.getState().load();
   if (!current || current.project.id !== m.id) return;

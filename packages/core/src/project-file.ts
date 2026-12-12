@@ -13,6 +13,9 @@ export const PROFILE_FORMAT = 'fassad-perfil';
 export const FORMAT_VERSION = 1;
 /** Tamanho máximo do texto do arquivo (caracteres ≈ bytes): 20 MB. */
 export const MAX_FILE_CHARS = 20 * 1024 * 1024;
+
+/** Mensagem de recusa por tamanho, derivada do limite (a borda que lê o arquivo usa a mesma). */
+export const FILE_TOO_LARGE = `O arquivo passa de ${MAX_FILE_CHARS / 1024 / 1024} MB.`;
 /** Aninhamento máximo do JSON (o formato usa menos de 10 níveis). */
 export const MAX_DEPTH = 32;
 
@@ -77,7 +80,7 @@ function describeIssue(issue: z.core.$ZodIssue): string {
 }
 
 function readEnvelope(text: string, format: string): ReadResult<unknown> {
-  if (text.length > MAX_FILE_CHARS) return { ok: false, error: 'O arquivo passa de 20 MB.' };
+  if (text.length > MAX_FILE_CHARS) return { ok: false, error: FILE_TOO_LARGE };
   if (jsonDepthExceeds(text, MAX_DEPTH)) {
     return { ok: false, error: 'O arquivo tem estrutura aninhada demais.' };
   }

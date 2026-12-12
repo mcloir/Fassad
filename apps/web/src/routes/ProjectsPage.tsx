@@ -1,10 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { readProjectFile, summarize, type Project } from '@fassad/core';
+import { readProjectFile, summarize, syntheticProject, type Project } from '@fassad/core';
 import { Button, Card, Empty, ErrorText, PageHeader, SearchInput, Toolbar } from '../ui/kit';
 import { readChosenFile } from '../ui/file';
 import { formatDateTime, plural } from '../ui/units';
-import { exampleProject, useProjects } from '../state/projects';
+import { useProjects } from '../state/projects';
 
 /** Pesquisa sem acento nem caixa: "edificio" acha "Edifício". */
 const fold = (s: string) =>
@@ -22,7 +22,7 @@ function ProjectRow({ project }: { project: Project }) {
         className="block rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
       >
         <span className="block font-medium text-accent">{project.nome}</span>
-        <span className="block text-xs text-slate-500 dark:text-slate-400">
+        <span className="block text-xs ui-muted">
           {plural(s.fachadas, 'fachada', 'fachadas')} · {plural(s.pontos, 'ponto', 'pontos')} (
           {plural(s.pontosMedidos, 'medido', 'medidos')}) · alterado em{' '}
           {formatDateTime(project.atualizadoEm)}
@@ -60,7 +60,8 @@ export function ProjectsPage() {
   const shown = projects.filter((p) => fold(p.nome).includes(fold(query)));
 
   const createExample = async () => {
-    const id = await create(exampleProject());
+    // Dados sintéticos de `samples/`; o id é trocado na gravação.
+    const id = await create(syntheticProject({ id: 'exemplo', now: new Date() }));
     if (id) void navigate(`/projetos/${id}`);
   };
 
@@ -120,7 +121,7 @@ export function ProjectsPage() {
           </ul>
         )}
       </Card>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs ui-muted">
         Os projetos ficam só neste navegador, sem criptografia. Exporte o arquivo do projeto para
         guardar uma cópia ou levar para outra máquina.
       </p>

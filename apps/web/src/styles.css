@@ -114,6 +114,10 @@
   .ui-eyebrow {
     @apply text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
   }
+  /* Texto secundário: dicas, legendas e contagens. */
+  .ui-muted {
+    @apply text-slate-500 dark:text-slate-400;
+  }
   /* Item de menu flutuante. */
   .ui-menu-item {
     @apply flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800;

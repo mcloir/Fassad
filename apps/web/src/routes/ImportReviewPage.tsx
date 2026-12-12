@@ -67,7 +67,7 @@ export function ImportReviewPage() {
             </div>
           ))}
         </dl>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs ui-muted">
           O projeto entra como cópia nova: nenhum projeto existente é substituído. Se já houver um
           projeto com o mesmo nome, a cópia recebe “(cópia)” no nome.
         </p>

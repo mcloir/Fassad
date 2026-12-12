@@ -104,9 +104,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
         {message && <p className="text-sm text-positive">{message}</p>}
         <ErrorText>{fileError}</ErrorText>
         {!dirty && errors.size === 0 && !message && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Nenhuma alteração para salvar: edite um campo acima.
-          </p>
+          <p className="text-sm ui-muted">Nenhuma alteração para salvar: edite um campo acima.</p>
         )}
         {errors.size > 0 && (
           <p className="text-sm text-attention">

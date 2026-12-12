@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { classifyThickness, cutDepthMm, thicknessMm, type ThicknessClass } from '@fassad/core';
+import {
+  classifyThickness,
+  cutDepthMm,
+  exampleProfile,
+  thicknessMm,
+  thicknessParamsOf,
+  type ThicknessClass,
+} from '@fassad/core';
 import { Card, Empty, ErrorText, Field, Input, PageHeader } from '../ui/kit';
 import { formatMm, parseDecimal } from '../ui/format';
 
@@ -17,8 +24,15 @@ const CLASS_HINT: Record<ThicknessClass, string> = {
   'out-of-range': 'Acima do máximo total: exige decisão do projetista.',
 };
 
-/** Parâmetros de EXEMPLO (README); o usuário confere e ajusta conforme a norma e o projeto. */
-const EXAMPLE_PARAMS = { start: '150', min: '20', maxLayer: '50', maxTotal: '80' };
+/** Parâmetros de EXEMPLO, do perfil de exemplo do `core`; o usuário confere e ajusta. */
+const EXAMPLE = exampleProfile();
+const EXAMPLE_LIMITS = thicknessParamsOf(EXAMPLE);
+const EXAMPLE_PARAMS = {
+  start: String(EXAMPLE.partida.padraoMm),
+  min: String(EXAMPLE_LIMITS.minLayerMm),
+  maxLayer: String(EXAMPLE_LIMITS.maxLayerMm),
+  maxTotal: String(EXAMPLE_LIMITS.maxTotalMm),
+};
 
 function ThicknessCard() {
   const [measured, setMeasured] = useState('');
@@ -90,7 +104,7 @@ function ThicknessCard() {
             {formatMm(result.thickness)}
           </p>
           <p className="text-sm font-semibold">{CLASS_LABEL[result.kind]}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{CLASS_HINT[result.kind]}</p>
+          <p className="text-xs ui-muted">{CLASS_HINT[result.kind]}</p>
           {result.kind === 'cut' && (
             <p className="mt-1 text-xs">
               {result.thickness < 0 &&

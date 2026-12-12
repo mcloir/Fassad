@@ -35,7 +35,7 @@ export function NewProjectPage() {
               onChange={(e) => setNome(e.target.value)}
             />
           </Field>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs ui-muted">
             O projeto começa com o perfil de parâmetros de exemplo; confira-o com a norma e o
             projeto antes de usar os resultados.
           </p>

@@ -18,6 +18,7 @@ export {
 } from './model';
 export {
   FORMAT_VERSION,
+  FILE_TOO_LARGE,
   MAX_FILE_CHARS,
   checkEdit,
   checkProject,

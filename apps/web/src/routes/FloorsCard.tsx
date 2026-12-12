@@ -13,6 +13,7 @@ import {
 } from '@fassad/core';
 import { Button, Card, Empty, ErrorText, Input } from '../ui/kit';
 import { formatLevel, mToField, parseMToMm, plural } from '../ui/units';
+import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 
 /** Linha editável de um pavimento: grava ao sair do campo; altura nova reempilha os de cima. */
@@ -68,9 +69,7 @@ function FloorRow({ facade, floor }: { facade: Facade; floor: Floor }) {
           <Trash2 aria-hidden className="h-5 w-5" />
         </button>
       </div>
-      <p className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
-        Piso em {formatLevel(floor.cotaMm)}
-      </p>
+      <p className="text-xs tabular-nums ui-muted">Piso em {formatLevel(floor.cotaMm)}</p>
       <ErrorText>{error}</ErrorText>
     </li>
   );
@@ -87,7 +86,7 @@ function AddFloorForm({ facade }: { facade: Facade }) {
     if (!nome.trim()) return setError('Informe o nome do pavimento.');
     if (alturaMm === null || alturaMm <= 0) return setError('Informe a altura em metros.');
     setError('');
-    const next = appendFloor(facade, { id: crypto.randomUUID(), nome, alturaMm });
+    const next = appendFloor(facade, { id: newId(), nome, alturaMm });
     if (await update((p, now) => putFacade(p, next, now))) {
       setNome('');
       setAltura('');
@@ -126,7 +125,7 @@ export function FloorsCard({ facade }: { facade: Facade }) {
   return (
     <Card className="space-y-2">
       <h2>Pavimentos</h2>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs ui-muted">
         De cima para baixo: nome e altura (m). A cota do piso segue a pilha de pavimentos. As
         alterações são gravadas ao sair do campo; remover pede confirmação.
       </p>

@@ -103,7 +103,7 @@ Fonte do sistema (`--font-sans`), sem fontes externas. Texto base de 15 px. Não
 | Subtítulo (`h3`)              | nenhuma (14 px, semibold)               |                                        |
 | Rótulo de grupo               | `ui-eyebrow` (12 px, caixa alta)        | Separa grupos numa lista ou menu       |
 | Corpo, controles, tabelas     | `text-sm`                               |                                        |
-| Apoio, legenda, dica          | `text-xs` + cor secundária              |                                        |
+| Apoio, legenda, dica          | `text-xs` + `ui-muted`                  | `ui-muted` é a cor secundária do texto |
 | Micro (selo, rótulo da barra) | `text-[11px]`                           | Único tamanho arbitrário permitido     |
 | Número em destaque            | `text-2xl font-semibold tracking-tight` | `text-3xl` só no resultado principal   |
 
@@ -133,20 +133,21 @@ O `kit.tsx` do Fassad nasce com a mesma API do Staterly (`PageHeader`, `Card`, `
 `Input`, `Select`, `SearchInput`, `Toolbar`, `Segmented`, `Empty`, `ErrorText`). Antes de criar um
 componente, o planejador confere se ele já existe lá.
 
-| Precisa de…                   | Use                                                        |
-| ----------------------------- | ---------------------------------------------------------- |
-| Cabeçalho da tela             | `<PageHeader title back? action?>`                         |
-| Cartão                        | `<Card>` (ou `ui-card` em tag que não pode ser componente) |
-| Botão                         | `<Button variant="primary\|secondary\|ghost\|danger">`     |
-| Botão só de ícone             | classe `ui-icon-btn` + `aria-label` e `title`              |
-| Campo, seletor                | `<Field label hint>` com `<Input>` / `<Select>`            |
-| Área de texto ou campo avulso | classe `ui-field`                                          |
-| Pesquisa                      | `<SearchInput>` (lupa à esquerda, "x" para limpar)         |
-| Barra de filtros              | `<Toolbar>`                                                |
-| Escolha entre 2–4 opções      | `<Segmented>`                                              |
-| Menu, popup, balão, tooltip   | classe `ui-popover` (itens com `ui-menu-item`)             |
-| Rótulo de grupo               | classe `ui-eyebrow`                                        |
-| Lista vazia / erro            | `<Empty>` / `<ErrorText>`                                  |
+| Precisa de…                       | Use                                                        |
+| --------------------------------- | ---------------------------------------------------------- |
+| Cabeçalho da tela                 | `<PageHeader title back? action?>`                         |
+| Cartão                            | `<Card>` (ou `ui-card` em tag que não pode ser componente) |
+| Botão                             | `<Button variant="primary\|secondary\|ghost\|danger">`     |
+| Botão só de ícone                 | classe `ui-icon-btn` + `aria-label` e `title`              |
+| Campo, seletor                    | `<Field label hint>` com `<Input>` / `<Select>`            |
+| Área de texto ou campo avulso     | classe `ui-field`                                          |
+| Pesquisa                          | `<SearchInput>` (lupa à esquerda, "x" para limpar)         |
+| Barra de filtros                  | `<Toolbar>`                                                |
+| Escolha entre 2–4 opções          | `<Segmented>`                                              |
+| Menu, popup, balão, tooltip       | classe `ui-popover` (itens com `ui-menu-item`)             |
+| Rótulo de grupo                   | classe `ui-eyebrow`                                        |
+| Texto secundário (dica, contagem) | classe `ui-muted`                                          |
+| Lista vazia / erro                | `<Empty>` / `<ErrorText>`                                  |
 
 Um por tela: um botão `primary` (a ação principal). As demais ações são `secondary` ou `ghost`.
 
