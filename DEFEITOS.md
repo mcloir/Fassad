@@ -73,3 +73,12 @@ Triagem: nenhum achado objetivo.
 | D3  | minor      | Perfil · limites fora de ordem | o campo mínimo não fica marcado             | corrigido                        |
 
 Resultado: APROVADO
+
+## Fase 1 — revisão de segurança — 2026-12-12
+
+- Defender (código): SEGURO na rodada 1, sem achados.
+- Eren rodada 1: 1 achado baixo (`cabecalhos-sem-csp-frame`: servidor de desenvolvimento sem CSP e
+  sem proteção contra moldura). Corrigido: CSP própria do dev (só as aberturas do HMR),
+  `frame-ancestors 'none'` e `X-Frame-Options: DENY` no dev e no preview, com teste.
+- Eren rodada 2: RESISTIU. Fica registrado, como endurecimento futuro, o `'unsafe-inline'` em
+  `script-src` só no servidor de desenvolvimento (exigência do HMR do Vite; o build não tem).

@@ -38,6 +38,9 @@ describe('repositório', () => {
     expect(config).toContain(`"connect-src 'self'"`);
     expect(config).toContain(`"object-src 'none'"`);
     expect(config).not.toMatch(/https?:\/\//);
+    // Nem no dev a página pode ser posta em moldura (clickjacking).
+    expect(config.match(/"frame-ancestors 'none'"/g)).toHaveLength(2);
+    expect(config).toContain(`'X-Frame-Options': 'DENY'`);
   });
 
   it('a página do app não carrega script nem estilo de fora', () => {
