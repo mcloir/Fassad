@@ -1,7 +1,9 @@
 import { create } from 'zustand';
+import { readPreferences, savePreferences } from '../storage/local-store';
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
+  isThemeId,
   themeColors,
   themeVars,
   type ThemeId,
@@ -17,7 +19,7 @@ interface ThemeState {
   mode: ThemeMode;
   /** Modo em uso depois de resolver o "automático" pelo sistema. */
   dark: boolean;
-  /** Troca tema e/ou modo e redesenha o app. */
+  /** Troca tema e/ou modo, redesenha o app e grava a escolha no armazenamento local. */
   set: (p: { theme?: ThemeId; mode?: ThemeMode }) => void;
 }
 
@@ -46,15 +48,29 @@ export const useTheme = create<ThemeState>((set, get) => ({
     const dark = resolve(mode);
     paint(theme, dark);
     set({ theme, mode, dark });
+    if (p.theme || p.mode) void savePreferences({ tema: theme, modo: mode }).catch(() => {});
   },
 }));
 
+const MODES: readonly ThemeMode[] = ['auto', 'light', 'dark'];
+const isMode = (v: unknown): v is ThemeMode => MODES.includes(v as ThemeMode);
+
 /**
- * Liga o tema antes de a primeira tela ser desenhada e acompanha o modo do sistema.
- * A escolha ainda não é gravada: a persistência das preferências entra com o armazenamento local.
+ * Liga o tema antes de a primeira tela ser desenhada, aplica a escolha gravada no armazenamento
+ * local (ADR 0003: preferências no IndexedDB, fora do arquivo de projeto) e acompanha o sistema.
  */
 export function startTheme() {
   useTheme.getState().set({});
+  void readPreferences()
+    .then((prefs) => {
+      if (!prefs) return;
+      const theme = isThemeId(prefs.tema) ? prefs.tema : DEFAULT_THEME;
+      const mode = isMode(prefs.modo) ? prefs.modo : DEFAULT_MODE;
+      const dark = resolve(mode);
+      paint(theme, dark);
+      useTheme.setState({ theme, mode, dark });
+    })
+    .catch(() => {});
   window.matchMedia?.(DARK_QUERY).addEventListener('change', () => {
     if (useTheme.getState().mode === 'auto') useTheme.getState().set({});
   });

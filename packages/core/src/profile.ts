@@ -58,6 +58,11 @@ export const profileSchema = z
     if (minimaMm > maximaMm) {
       ctx.addIssue({
         code: 'custom',
+        path: ['camadas', 'minimaMm'],
+        message: 'O mínimo da camada precisa ser menor ou igual ao máximo.',
+      });
+      ctx.addIssue({
+        code: 'custom',
         path: ['camadas', 'maximaMm'],
         message: 'O máximo da camada precisa ser maior ou igual ao mínimo.',
       });

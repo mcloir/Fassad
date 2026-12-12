@@ -1,4 +1,4 @@
-export { classifyThickness, thicknessMm } from './thickness';
+export { classifyThickness, cutDepthMm, thicknessMm } from './thickness';
 export type { ThicknessClass, ThicknessParams } from './thickness';
 export { exampleProfile, profileSchema, thicknessParamsOf, type Profile } from './profile';
 export {
@@ -19,6 +19,7 @@ export {
 export {
   FORMAT_VERSION,
   MAX_FILE_CHARS,
+  checkEdit,
   checkProject,
   exportFileName,
   profileErrors,
@@ -37,10 +38,12 @@ export {
   removeFacade,
   removeFloor,
   renameProject,
+  restackFloors,
   setProfile,
   sortedFloors,
   startOffsetMm,
   summarize,
+  uniqueName,
   type ProjectSummary,
 } from './project';
 export { SYNTHETIC_SEED, syntheticProject } from './samples/synthetic';

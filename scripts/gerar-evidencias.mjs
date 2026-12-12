@@ -28,6 +28,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { runScenarios } from './lib/cenarios.mjs';
 import { createRecorder, launchBrowser, MODES, sleep, VIEWPORTS } from './lib/capturas.mjs';
 import {
   lockReason,
@@ -57,30 +58,6 @@ const PALAVRAS = (opt('palavras') ?? '')
   .split(',')
   .map((w) => w.trim().toLowerCase())
   .filter(Boolean);
-
-/** Telas fixas; a ordem e os nomes não mudam entre as rodadas. Tela nova entra aqui. */
-const ROUTES = [['inicio', '/']];
-
-/**
- * Pontos sintéticos (valor de partida de exemplo: 150 mm; limites de exemplo 20/50/80 mm).
- * Cobrem cada classe e os limites exatos. `tela` = o ponto também é capturado em imagem.
- */
-const POINTS = [
-  { medida: '160', nome: 'corte', tela: true },
-  { medida: '170', nome: 'limite-minimo' },
-  { medida: '182,5', nome: 'camada-unica', tela: true },
-  { medida: '200', nome: 'limite-camada' },
-  { medida: '215', nome: 'camadas-com-tela', tela: true },
-  { medida: '230', nome: 'limite-total' },
-  { medida: '240', nome: 'fora-do-admissivel', tela: true },
-  { medida: '140', nome: 'medida-abaixo-da-partida' },
-];
-
-/** Limites inválidos (cenário de erro): campo e valor digitado. */
-const INVALID = [
-  { nome: 'limite-nao-numerico', campo: /^Mínimo da camada/, valor: 'abc' },
-  { nome: 'limites-fora-de-ordem', campo: /^Mínimo da camada/, valor: '60' },
-];
 
 const gates = [];
 let browserName = '(não usado)';
@@ -222,36 +199,6 @@ async function waitServer(child) {
   throw new Error('O servidor de desenvolvimento não subiu em 60 s.');
 }
 
-const measureField = (page) => page.getByLabel(/^Medida em campo/);
-
-/** Resultado mostrado para a medida atual (ou o estado vazio/erro), numa linha. */
-const resultText = async (page) =>
-  (await page.locator('main').innerText())
-    .split('Máximo total (mm)')[1]
-    ?.split('Aparência')[0]
-    .trim()
-    .replace(/\s+/g, ' ') ?? '';
-
-async function scenarios(page, rec, tag, table) {
-  for (const [name, route] of ROUTES) {
-    await page.goto(URL + route);
-    await rec.shot(page, 'vazio', name, tag);
-  }
-  for (const p of POINTS) {
-    await page.goto(URL + '/');
-    await measureField(page).fill(p.medida);
-    if (p.tela) await rec.shot(page, 'cheio', `ponto-${p.nome}`, tag);
-    if (table) table.push(`| ${p.nome} | ${p.medida} | ${await resultText(page)} |`);
-  }
-  for (const e of INVALID) {
-    await page.goto(URL + '/');
-    await measureField(page).fill('200');
-    await page.getByLabel(e.campo).fill(e.valor);
-    await rec.shot(page, 'erro', e.nome, tag);
-    if (table) table.push(`| ${e.nome} | 200 (mínimo = ${e.valor}) | ${await resultText(page)} |`);
-  }
-}
-
 /** Nenhuma requisição sai de localhost:5199 durante as capturas; tentativa vira problema. */
 async function blockExternal(context, rec) {
   await context.route('**/*', (route) => {
@@ -282,7 +229,14 @@ async function capture(rec, server) {
       await page.clock.setFixedTime(FIXED_NOW);
       rec.track(page, `${vp}-${mode}`);
       // A tabela de números só uma vez: o resultado não depende do tamanho nem do modo.
-      await scenarios(page, rec, `${vp}-${mode}`, table.length === 0 ? table : null);
+      await runScenarios({
+        page,
+        base: URL,
+        root: ROOT,
+        rec,
+        tag: `${vp}-${mode}`,
+        table: table.length === 0 ? table : null,
+      });
       await context.close();
     }
   }
@@ -292,7 +246,7 @@ async function capture(rec, server) {
     [
       '# Resultado mostrado na tela para medidas fixas (dados sintéticos)',
       '',
-      'Valor de partida e limites de exemplo do próprio app (sem alteração, salvo nas linhas de erro).',
+      'Tela "Espessura". Valor de partida e limites de exemplo do app (sem alteração, salvo nas linhas de erro).',
       '',
       '| caso | medida digitada (mm) | texto do resultado na tela |',
       '| ---- | -------------------- | -------------------------- |',
@@ -344,7 +298,9 @@ function writeIndex(rec, roundNumber) {
       'Todos os dados são sintéticos e o relógio está fixo em 22/11/2026. Os mesmos cenários e',
       'nomes se repetem a cada rodada, para comparar antes e depois.',
       '',
-      'Cenários: `vazio` (sem medida), `cheio` (um ponto de cada classe), `erro` (limites inválidos).',
+      'Cenários: `vazio` (navegador sem projetos), `cheio` (projeto de exemplo sintético, importação',
+      'do arquivo de samples/, pontos de cada classe na ferramenta de espessura), `erro` (formulário em',
+      'branco, arquivo inválido, limites fora de ordem).',
       'Tamanhos: `desktop` (1366×768) e `celular` (390×844). Modos: `claro` e `escuro`. Português do Brasil.',
       '',
       ...rec.index,

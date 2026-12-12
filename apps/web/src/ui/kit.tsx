@@ -5,6 +5,7 @@ import type {
   SelectHTMLAttributes,
 } from 'react';
 import { ChevronLeft, Search, X } from 'lucide-react';
+import { Link } from 'react-router';
 
 /**
  * Componentes de interface do Fassad, com a mesma API do Staterly (docs/design.md, seção 6).
@@ -161,7 +162,7 @@ export function Field({
   children,
 }: {
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -202,9 +203,9 @@ export function PageHeader({
   return (
     <header className="mb-4 flex min-h-control flex-wrap items-center gap-x-3 gap-y-1 pt-2">
       {back && (
-        <a href={back} className="ui-icon-btn -ml-2" aria-label="Voltar" title="Voltar">
+        <Link to={back} className="ui-icon-btn -ml-2" aria-label="Voltar" title="Voltar">
           <ChevronLeft aria-hidden className="h-5 w-5" />
-        </a>
+        </Link>
       )}
       <h1 className="flex-1">{title}</h1>
       {action}

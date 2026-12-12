@@ -10,10 +10,12 @@ import {
   removeFacade,
   removeFloor,
   renameProject,
+  restackFloors,
   setProfile,
   sortedFloors,
   startOffsetMm,
   summarize,
+  uniqueName,
 } from './project';
 import { syntheticProject } from './samples/synthetic';
 
@@ -66,11 +68,34 @@ describe('operações sobre o projeto', () => {
     expect(sortedFloors(f).map((p) => p.id)).toEqual(['p2', 'p1']);
   });
 
+  it('reempilhar: mudar a altura desloca os de cima; remover não deixa buraco', () => {
+    let f = newFacade({ id: 'f1', nome: 'Norte', larguraMm: 12_000 });
+    for (const id of ['p1', 'p2', 'p3']) f = appendFloor(f, { id, nome: id, alturaMm: 3_000 });
+    f = restackFloors(putFloor(f, { id: 'p1', nome: 'p1', cotaMm: 0, alturaMm: 3_600 }));
+    expect(f.pavimentos.map((p) => p.cotaMm)).toEqual([0, 3_600, 6_600]);
+    f = restackFloors(removeFloor(f, 'p2'));
+    expect(f.pavimentos.map((p) => [p.id, p.cotaMm])).toEqual([
+      ['p1', 0],
+      ['p3', 3_600],
+    ]);
+    expect(restackFloors(newFacade({ id: 'f', nome: 'x', larguraMm: 1 })).pavimentos).toEqual([]);
+  });
+
   it('renomear e trocar o perfil', () => {
     const p = newProject({ id: 'p1', nome: 'Torre', now: T0 });
     expect(renameProject(p, ' Torre B ', T1).nome).toBe('Torre B');
     const perfil = { ...exampleProfile(), nome: 'Outro' };
     expect(setProfile(p, perfil, T1).perfil.nome).toBe('Outro');
+  });
+
+  it('nome único para cópias: sufixo crescente e limite de tamanho', () => {
+    expect(uniqueName('Torre', [])).toBe('Torre');
+    expect(uniqueName('Torre', ['Torre'])).toBe('Torre (cópia)');
+    expect(uniqueName(' Torre ', ['Torre', 'Torre (cópia)'])).toBe('Torre (cópia 2)');
+    const long = 'x'.repeat(120);
+    const copy = uniqueName(long, [long]);
+    expect(copy).toHaveLength(120);
+    expect(copy.endsWith(' (cópia)')).toBe(true);
   });
 
   it('valor de partida: o da fachada ou o padrão do perfil', () => {

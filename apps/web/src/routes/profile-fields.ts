@@ -1,0 +1,180 @@
+/**
+ * Campos da tela de perfil, na ordem e nos grupos do PROMPT-APP §5. O rascunho da tela é um mapa
+ * "caminho → texto digitado"; a conversão para o perfil passa pelo esquema do `core`.
+ */
+import type { Profile } from '@fassad/core';
+import { parseDecimal } from '../ui/format';
+
+/** Os pesos só valem uns em relação aos outros (ex.: 1, 2 e 1). */
+const WEIGHT_HINT = 'Sem unidade, de 0 a 1.000: vale a proporção entre os três pesos.';
+
+export interface ProfileField {
+  path: string;
+  label: string;
+  unit: 'mm' | '%' | '';
+  /** Campo "a definir": vazio vira null. */
+  optional?: boolean;
+  integer?: boolean;
+  hint?: string;
+}
+
+export const PROFILE_GROUPS: ReadonlyArray<{ title: string; fields: ProfileField[] }> = [
+  {
+    title: 'Partida',
+    fields: [
+      {
+        path: 'partida.padraoMm',
+        label: 'Valor de partida padrão',
+        unit: 'mm',
+        hint: 'Afastamento do arame em relação à face de projeto. A fachada pode ter o seu.',
+      },
+    ],
+  },
+  {
+    title: 'Camadas',
+    fields: [
+      { path: 'camadas.minimaMm', label: 'Espessura mínima de uma camada', unit: 'mm' },
+      { path: 'camadas.maximaMm', label: 'Espessura máxima de uma camada', unit: 'mm' },
+      { path: 'camadas.totalMaximaMm', label: 'Espessura total máxima', unit: 'mm' },
+      { path: 'camadas.finalAlvoMm', label: 'Camada final alvo sobre a tela', unit: 'mm' },
+    ],
+  },
+  {
+    title: 'Tela de reforço',
+    fields: [
+      { path: 'tela.limiteMm', label: 'Espessura a partir da qual exige tela', unit: 'mm' },
+      { path: 'tela.fioMm', label: 'Diâmetro do fio', unit: 'mm' },
+      { path: 'tela.malhaHMm', label: 'Malha, horizontal', unit: 'mm' },
+      { path: 'tela.malhaVMm', label: 'Malha, vertical', unit: 'mm' },
+      {
+        path: 'tela.larguraRoloMm',
+        label: 'Largura do rolo ou painel',
+        unit: 'mm',
+        optional: true,
+      },
+      {
+        path: 'tela.afastamentoEntreTelasMm',
+        label: 'Afastamento entre telas',
+        unit: 'mm',
+        optional: true,
+        hint: 'Ainda não definido se é transpasse ou espaçamento: confira no projeto.',
+      },
+      { path: 'tela.perdaPct', label: 'Perda', unit: '%', optional: true },
+      {
+        path: 'tela.faixas.fundoVigaMm',
+        label: 'Faixa no fundo de viga',
+        unit: 'mm',
+        optional: true,
+      },
+      {
+        path: 'tela.faixas.topoVigaMm',
+        label: 'Faixa no topo de viga',
+        unit: 'mm',
+        optional: true,
+      },
+      {
+        path: 'tela.faixas.eixoLajeMm',
+        label: 'Faixa no eixo da laje',
+        unit: 'mm',
+        optional: true,
+      },
+      { path: 'tela.faixas.pilarMm', label: 'Faixa no pilar', unit: 'mm', optional: true },
+    ],
+  },
+  {
+    title: 'Referências e juntas',
+    fields: [
+      {
+        path: 'referencias.taliscaHMm',
+        label: 'Distância máxima entre taliscas, horizontal',
+        unit: 'mm',
+      },
+      {
+        path: 'referencias.taliscaVMm',
+        label: 'Distância máxima entre taliscas, vertical',
+        unit: 'mm',
+      },
+      {
+        path: 'juntas.horizontalMaxMm',
+        label: 'Junta horizontal: espaçamento máximo',
+        unit: 'mm',
+        hint: 'Além da junta em cada pavimento.',
+      },
+      { path: 'juntas.verticalMaxMm', label: 'Junta vertical: espaçamento máximo', unit: 'mm' },
+    ],
+  },
+  {
+    title: 'Cálculo e otimização',
+    fields: [
+      { path: 'calculo.resolucaoMm', label: 'Resolução da malha de cálculo', unit: 'mm' },
+      {
+        path: 'calculo.tetoCelulas',
+        label: 'Teto de células da malha (quantidade)',
+        unit: '',
+        optional: true,
+        integer: true,
+        hint: 'Número inteiro: limite de células do cálculo, para não travar o navegador.',
+      },
+      {
+        path: 'otimizacao.pesoVolume',
+        label: 'Peso do volume de argamassa (relativo)',
+        unit: '',
+        optional: true,
+        hint: WEIGHT_HINT,
+      },
+      {
+        path: 'otimizacao.pesoCorte',
+        label: 'Peso da área de corte (relativo)',
+        unit: '',
+        optional: true,
+        hint: WEIGHT_HINT,
+      },
+      {
+        path: 'otimizacao.pesoTela',
+        label: 'Peso da área de tela (relativo)',
+        unit: '',
+        optional: true,
+        hint: WEIGHT_HINT,
+      },
+    ],
+  },
+];
+
+const ALL_FIELDS = PROFILE_GROUPS.flatMap((g) => g.fields);
+
+export type ProfileDraft = Record<string, string>;
+
+const getAt = (obj: unknown, path: string): unknown =>
+  path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | null)?.[k], obj);
+
+function setAt(obj: Record<string, unknown>, path: string, value: unknown) {
+  const keys = path.split('.');
+  let o = obj;
+  for (const k of keys.slice(0, -1)) {
+    o[k] ??= {};
+    o = o[k] as Record<string, unknown>;
+  }
+  o[keys.at(-1)!] = value;
+}
+
+const toText = (v: unknown) => (typeof v === 'number' ? String(v).replace('.', ',') : '');
+
+export function draftFromProfile(p: Profile): ProfileDraft {
+  const d: ProfileDraft = { nome: p.nome };
+  for (const f of ALL_FIELDS) d[f.path] = toText(getAt(p, f.path));
+  return d;
+}
+
+/**
+ * Perfil montado do rascunho para o esquema conferir. Texto vazio em campo "a definir" vira null;
+ * texto que não é número vira NaN, que o esquema recusa no campo certo.
+ */
+export function profileFromDraft(d: ProfileDraft): unknown {
+  const out: Record<string, unknown> = { nome: d.nome ?? '' };
+  for (const f of ALL_FIELDS) {
+    const text = (d[f.path] ?? '').trim();
+    const n = parseDecimal(text);
+    setAt(out, f.path, text === '' && f.optional ? null : (n ?? Number.NaN));
+  }
+  return out;
+}

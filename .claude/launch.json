@@ -12,6 +12,19 @@
       "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
       "runtimeArgs": ["apps/web/node_modules/vite/bin/vite.js", "preview", "apps/web"],
       "port": 5173
+    },
+    {
+      "name": "web-dev-2",
+      "runtimeExecutable": "C:/Program Files/nodejs/node.exe",
+      "runtimeArgs": [
+        "apps/web/node_modules/vite/bin/vite.js",
+        "apps/web",
+        "--port",
+        "5174",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5174
     }
   ]
 }

@@ -46,20 +46,19 @@ const FIELD_LABEL: Record<string, string> = {
   poligono: 'vértice',
 };
 
-/** Onde está o problema, só com nomes do formato e posições (nunca valores do arquivo). */
+/** Onde está o problema, só com posições nas listas (nunca valores do arquivo). */
 function describePath(path: ReadonlyArray<PropertyKey>): string {
   const parts: string[] = [];
-  for (let i = 0; i < path.length; i++) {
+  for (let i = 0; i + 1 < path.length; i++) {
     const key = path[i];
     const next = path[i + 1];
     if (typeof key === 'string' && FIELD_LABEL[key] && typeof next === 'number') {
       parts.push(`${FIELD_LABEL[key]} ${next + 1}`);
       i++;
-    } else if (typeof key === 'string' && /^[A-Za-z]{1,40}$/.test(key)) {
-      parts.push(key);
     }
   }
-  return parts.join(' › ');
+  const text = parts.join(' › ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function describeIssue(issue: z.core.$ZodIssue): string {
@@ -129,6 +128,14 @@ export function readProfileFile(text: string): ReadResult<Profile> {
 /** Confere um projeto já em memória ou vindo do armazenamento local (mesmo esquema do arquivo). */
 export function checkProject(value: unknown): ReadResult<Project> {
   return validate(projectSchema, value, 'Projeto');
+}
+
+/** Confere um projeto alterado no app; a recusa explica por que a alteração não foi gravada. */
+export function checkEdit(value: unknown): ReadResult<Project> {
+  const r = validate(projectSchema, value, 'Projeto');
+  return r.ok
+    ? r
+    : { ok: false, error: r.error.replace(/^Projeto inválido\./, 'Alteração não gravada.') };
 }
 
 /** Confere um perfil editado na interface. Devolve as mensagens por campo (caminho com pontos). */

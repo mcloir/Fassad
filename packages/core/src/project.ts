@@ -76,6 +76,21 @@ export function putFloor(f: Facade, floor: Floor): Facade {
   return { ...f, pavimentos: f.pavimentos.map((p) => (p.id === floor.id ? floor : p)) };
 }
 
+/**
+ * Reempilha os pavimentos na ordem de cota: o mais baixo mantém a cota e cada um começa no topo
+ * do anterior. Usado depois de mudar uma altura ou remover um pavimento do cadastro.
+ */
+export function restackFloors(f: Facade): Facade {
+  const sorted = sortedFloors(f);
+  let top = sorted[0]?.cotaMm ?? 0;
+  const cota = new Map<string, number>();
+  for (const p of sorted) {
+    cota.set(p.id, top);
+    top += p.alturaMm;
+  }
+  return { ...f, pavimentos: f.pavimentos.map((p) => ({ ...p, cotaMm: cota.get(p.id)! })) };
+}
+
 /** Remove o pavimento e os pontos medidos nele. */
 export function removeFloor(f: Facade, floorId: string): Facade {
   return {
@@ -83,6 +98,21 @@ export function removeFloor(f: Facade, floorId: string): Facade {
     pavimentos: f.pavimentos.filter((p) => p.id !== floorId),
     pontos: f.pontos.filter((pt) => pt.pavimentoId !== floorId),
   };
+}
+
+/**
+ * Nome que não repete nenhum dos existentes: `Torre`, `Torre (cópia)`, `Torre (cópia 2)`…
+ * Respeita o limite de tamanho do nome cortando a base, nunca o sufixo.
+ */
+export function uniqueName(nome: string, existing: readonly string[], max = 120): string {
+  const taken = new Set(existing.map((n) => n.trim()));
+  const base = nome.trim();
+  if (!taken.has(base)) return base;
+  for (let i = 1; ; i++) {
+    const suffix = i === 1 ? ' (cópia)' : ` (cópia ${i})`;
+    const candidate = `${base.slice(0, max - suffix.length).trimEnd()}${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
 }
 
 export interface ProjectSummary {

@@ -28,6 +28,17 @@ export function thicknessMm(measuredMm: number, startOffsetMm: number): number {
   return measuredMm - startOffsetMm;
 }
 
+/**
+ * Quanto é preciso remover da base (corte ou desbaste) para o ponto chegar à espessura mínima de
+ * uma camada, mantido o plano de acabamento: `mínimo − t` quando `t < mínimo`, senão 0.
+ * Com `t` negativo, a base avança além da face de acabamento e o corte inclui esse avanço.
+ */
+export function cutDepthMm(thickness: number, minLayerMm: number): number {
+  assertFinite(thickness, 'espessura');
+  assertFinite(minLayerMm, 'mínimo da camada');
+  return thickness < minLayerMm ? minLayerMm - thickness : 0;
+}
+
 /** Ação de projeto para uma espessura, segundo os parâmetros (limites inclusivos no teto). */
 export function classifyThickness(thickness: number, params: ThicknessParams): ThicknessClass {
   assertFinite(thickness, 'espessura');

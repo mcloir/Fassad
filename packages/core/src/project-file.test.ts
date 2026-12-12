@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exampleProfile } from './profile';
 import {
+  checkEdit,
   exportFileName,
   jsonDepthExceeds,
   MAX_DEPTH,
@@ -74,7 +75,17 @@ describe('arquivo de projeto', () => {
     const p = sample();
     p.fachadas[1]!.pavimentos[2]!.alturaMm = 0;
     const r = readProjectFile(writeProjectFile(p));
-    expect(r).toEqual({ ok: false, error: expect.stringContaining('fachada 2 › pavimento 3') });
+    expect(r).toEqual({ ok: false, error: expect.stringContaining('Fachada 2 › pavimento 3:') });
+  });
+
+  it('alteração feita no app: recusa diz que não gravou e por quê, sem nome de campo interno', () => {
+    const p = sample();
+    p.fachadas[0]!.larguraMm = 20_000;
+    expect(checkEdit(p)).toEqual({
+      ok: false,
+      error:
+        'Alteração não gravada. Fachada 1 › arame 12: O arame fica fora da largura da fachada.',
+    });
   });
 
   it('recusa arquivo acima de 20 MB antes de ler', () => {

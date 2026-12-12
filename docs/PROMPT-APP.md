@@ -161,7 +161,7 @@ Esqueleto pnpm/Vite/React/Tailwind, `kit.tsx`, tema, `core` com espessura e clas
 agentes e processo, e `scripts/gerar-evidencias.mjs` (rotas do Fassad, dados sintéticos e relógio
 fixos, capturas desktop e celular, claro e escuro) para o ciclo do BOSS.
 
-### Fase 1 — Modelo de dados, persistência e dados sintéticos
+### Fase 1 — Modelo de dados, persistência e dados sintéticos (feita; ADR 0003)
 
 - Tipos e esquemas (Zod) em `core`: **Projeto** → **Fachadas** → **Pavimentos** (cota, altura) →
   **Arames** (posição x) → **Pontos** (arame × pavimento × base: alvenaria | estrutura, medida, data,

@@ -25,6 +25,7 @@ describe('perfil de parâmetros', () => {
   it('recusa mínimo acima do máximo da camada, com a mensagem no campo certo', () => {
     const e = profileErrors(withLayers({ minimaMm: 51 }));
     expect(e.get('camadas.maximaMm')).toMatch(/maior ou igual ao mínimo/);
+    expect(e.get('camadas.minimaMm')).toMatch(/menor ou igual ao máximo/);
   });
 
   it('recusa máximo da camada acima do máximo total', () => {

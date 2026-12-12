@@ -164,7 +164,7 @@ Abra **http://localhost:5173**. A porta é fixa (`strictPort`): se estiver ocupa
 
 Outros comandos: `pnpm test`, `pnpm typecheck`, `pnpm lint` e `pnpm build`.
 
-> **Estado atual:** a primeira tela calcula a espessura em um ponto (`t = m − d₀`) e a classifica (corte, camada única, camadas com tela, fora do admissível), com parâmetros de exemplo editáveis, e permite trocar o esquema de cores e o modo claro/escuro. O restante do roadmap ainda não existe.
+> **Estado atual (Fase 1):** projetos salvos no navegador (IndexedDB), com exportação e importação do arquivo `.fassad.json` (validado e conferido antes de gravar); cadastro de fachadas e pavimentos; perfil de parâmetros editável, exportável e importável; projeto de exemplo com dados sintéticos; calculadora de espessura em um ponto; esquema de cores e modo claro/escuro. O restante do roadmap ainda não existe.
 
 ## Segurança e propriedade intelectual
 
@@ -196,7 +196,7 @@ Se um arquivo protegido for commitado por engano, **avise o mantenedor imediatam
 O escopo completo, com regras de cálculo, fases e critérios de aceite, está em [`docs/PROMPT-APP.md`](docs/PROMPT-APP.md).
 
 - [x] Esqueleto do app (pnpm, Vite, React, Tailwind, tema) e `core` com espessura e classificação de um ponto
-- [ ] `core`: modelo de dados completo e perfil de parâmetros
+- [x] `core`: modelo de dados, perfil de parâmetros, arquivo de projeto `.fassad.json` e dados sintéticos; telas de projetos, fachadas, pavimentos e perfil, salvas no navegador (Fase 1)
 - [ ] Planilha-modelo (emissão e importação)
 - [ ] Interface de levantamento e mapa de calor de espessura
 - [ ] Leitura de DXF e mapeamento de _layers_

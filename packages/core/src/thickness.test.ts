@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyThickness, thicknessMm, type ThicknessParams } from './thickness';
+import { classifyThickness, cutDepthMm, thicknessMm, type ThicknessParams } from './thickness';
 
 // Valores de EXEMPLO (os do README); não são normativos nem de projeto algum.
 const EXAMPLE: ThicknessParams = { minLayerMm: 20, maxLayerMm: 50, maxTotalMm: 80 };
@@ -50,5 +50,19 @@ describe('classifyThickness', () => {
     { minLayerMm: Number.NaN, maxLayerMm: 50, maxTotalMm: 80 },
   ])('rejeita parâmetros inconsistentes %#', (params) => {
     expect(() => classifyThickness(30, params)).toThrow(RangeError);
+  });
+});
+
+describe('profundidade de corte', () => {
+  it('mínimo − t abaixo do mínimo; zero no mínimo exato e acima', () => {
+    expect(cutDepthMm(10, 20)).toBe(10);
+    expect(cutDepthMm(-10, 20)).toBe(30);
+    expect(cutDepthMm(20, 20)).toBe(0);
+    expect(cutDepthMm(35, 20)).toBe(0);
+  });
+
+  it('recusa valores não finitos', () => {
+    expect(() => cutDepthMm(Number.NaN, 20)).toThrow(RangeError);
+    expect(() => cutDepthMm(10, Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });
