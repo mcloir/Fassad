@@ -8,6 +8,26 @@ import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { SURVEY_ORIGIN_WARNING } from './SurveyCard';
 
+function ExtremesNotes({ report }: { report: SurveyReport }) {
+  return (
+    <>
+      {report.minMm !== null && report.maxMm !== null && (
+        <p className="text-sm">
+          Menor medida da planilha: <strong>{formatMm(report.minMm)}</strong>; maior:{' '}
+          <strong>{formatMm(report.maxMm)}</strong>. Confira os extremos antes de gravar.
+        </p>
+      )}
+      {report.zeros > 0 && (
+        <p className="border-l-4 border-attention pl-3 text-sm">
+          <span className="font-semibold">Atenção: </span>
+          {plural(report.zeros, 'linha tem medida 0 mm', 'linhas têm medida 0 mm')}. Zero só vale se
+          o arame realmente encosta no substrato.
+        </p>
+      )}
+    </>
+  );
+}
+
 function SavedCard({ report, back }: { report: SurveyReport; back: string }) {
   return (
     <>
@@ -151,6 +171,7 @@ export function SurveyReviewPage() {
             Cancelar
           </Button>
         </div>
+        <ExtremesNotes report={report} />
         {report.notListed > 0 && (
           <p className="border-l-4 border-attention pl-3 text-sm">
             <span className="font-semibold">Atenção: </span>

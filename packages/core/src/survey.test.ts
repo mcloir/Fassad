@@ -288,6 +288,9 @@ describe('importação', () => {
     if (!r.ok) throw new Error(r.error);
     expect(r.report).toMatchObject({ accepted: 3, added: 2, unchanged: 1, overwrittenTotal: 0 });
     expect(r.report.notListed).toBe(1);
+    expect(r.report).toMatchObject({ minMm: 150, maxMm: 171, zeros: 0 });
+    const zero = readSurveyTable(p, withMeasure(surveyTable(p), 2, '0'));
+    expect(zero.ok && zero.report).toMatchObject({ minMm: 0, maxMm: 150, zeros: 1 });
     const changed = readSurveyTable(p, withMeasure(surveyTable(p), 1, '151'));
     expect(changed.ok && changed.report).toMatchObject({ overwrittenTotal: 1, notListed: 0 });
   });
@@ -324,7 +327,7 @@ describe('importação', () => {
     t = withMeasure(t, 4, '140', { Fachada: 'Outra' });
     t = withMeasure(t, 5, '140', { 'Chave (não altere)': 'zz:yy:xx:alvenaria' });
     t = withMeasure(t, 6, '140', { 'Posição do arame (m)': 99 });
-    t = withMeasure(t, 7, '140', { Observação: 'a‮b' });
+    t = withMeasure(t, 7, '140', { Observação: 'a\u202eb' });
     t = withMeasure(t, 8, '141');
     t.push([...t[8]!]);
     const r = readSurveyTable(p, t);

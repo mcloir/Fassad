@@ -213,6 +213,11 @@ export interface SurveyUpdate extends PointKey {
 
 export interface SurveyReport {
   accepted: number;
+  /** Menor e maior medida (mm) entre as linhas aceitas; null sem nenhuma. Extremos ficam visíveis. */
+  minMm: number | null;
+  maxMm: number | null;
+  /** Linhas aceitas com medida zero (arame encostado no substrato: confira antes de gravar). */
+  zeros: number;
   blank: number;
   rejectedTotal: number;
   /** Até `MAX_REPORTED` linhas recusadas, com o número da linha na planilha. */
@@ -388,6 +393,9 @@ export function readSurveyTable(project: Project, table: Cell[][]): SurveyRead {
   const updates: SurveyUpdate[] = [];
   const report: SurveyReport = {
     accepted: 0,
+    minMm: null,
+    maxMm: null,
+    zeros: 0,
     blank: 0,
     rejectedTotal: 0,
     rejected: [],
@@ -422,6 +430,10 @@ export function readSurveyTable(project: Project, table: Cell[][]): SurveyRead {
       seen.add(key);
       updates.push(result.update);
       report.accepted++;
+      const m = result.update.medidaMm;
+      report.minMm = report.minMm === null ? m : Math.min(report.minMm, m);
+      report.maxMm = report.maxMm === null ? m : Math.max(report.maxMm, m);
+      if (m === 0) report.zeros++;
       const t = targets.get(key)!;
       if (t.current === null) report.added++;
       else if (t.current === result.update.medidaMm) report.unchanged++;
