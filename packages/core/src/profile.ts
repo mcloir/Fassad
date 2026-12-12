@@ -44,13 +44,20 @@ export const profileSchema = z
     referencias: z.strictObject({ taliscaHMm: positiveMm, taliscaVMm: positiveMm }),
     juntas: z.strictObject({ horizontalMaxMm: positiveMm, verticalMaxMm: positiveMm }),
     calculo: z.strictObject({
-      resolucaoMm: positiveMm,
-      tetoCelulas: z.number().int().gt(0).lte(10_000_000).nullable(),
+      resolucaoMm: positiveMm.gte(1),
+      tetoCelulas: z.number().int().gt(0).lte(4_000_000).nullable(),
     }),
-    /** Levantamento de campo (ADR 0005). `null` = sem teto: a importação não barra medida alta. */
+    /**
+     * Levantamento de campo. `medidaMaximaMm` (ADR 0005): `null` = sem teto, a importação não barra
+     * medida alta. `faixaEstruturaMm` (ADR 0006): altura da faixa de estrutura (viga, laje) na base
+     * de cada pavimento; `null` = sem faixa, o mapa usa só as medidas de alvenaria.
+     */
     levantamento: z
-      .strictObject({ medidaMaximaMm: optionalPositiveMm })
-      .default({ medidaMaximaMm: null }),
+      .strictObject({
+        medidaMaximaMm: optionalPositiveMm,
+        faixaEstruturaMm: optionalPositiveMm.default(null),
+      })
+      .default({ medidaMaximaMm: null, faixaEstruturaMm: null }),
     otimizacao: z.strictObject({
       pesoVolume: optionalWeight,
       pesoCorte: optionalWeight,
@@ -111,8 +118,8 @@ export function exampleProfile(): Profile {
     referencias: { taliscaHMm: 2000, taliscaVMm: 2000 },
     juntas: { horizontalMaxMm: 3000, verticalMaxMm: 6000 },
     calculo: { resolucaoMm: 100, tetoCelulas: null },
-    // Valor de EXEMPLO (não é norma): confira o limite plausível de medida do seu projeto.
-    levantamento: { medidaMaximaMm: 500 },
+    // Valores de EXEMPLO (não são norma): confira o limite de medida e a faixa de estrutura do projeto.
+    levantamento: { medidaMaximaMm: 500, faixaEstruturaMm: 300 },
     otimizacao: { pesoVolume: null, pesoCorte: null, pesoTela: null },
   };
 }

@@ -9,20 +9,7 @@ import {
 } from '@fassad/core';
 import { Card, Empty, ErrorText, Field, Input, PageHeader } from '../ui/kit';
 import { formatMm, parseDecimal } from '../ui/format';
-
-const CLASS_LABEL: Record<ThicknessClass, string> = {
-  cut: 'Corte',
-  'single-layer': 'Camada única',
-  'layers-with-mesh': 'Camadas com tela de reforço',
-  'out-of-range': 'Fora do admissível',
-};
-
-const CLASS_HINT: Record<ThicknessClass, string> = {
-  cut: 'Espessura abaixo do mínimo: cortar ou desbastar a base, ou rever o plano de acabamento.',
-  'single-layer': 'Dentro do admissível para uma camada, sem tela (salvo zona de projeto).',
-  'layers-with-mesh': 'Duas camadas, com tela de reforço no trecho.',
-  'out-of-range': 'Acima do máximo total: exige decisão do projetista.',
-};
+import { CLASS_HINT, CLASS_LABEL } from '../ui/classes';
 
 /** Parâmetros de EXEMPLO, do perfil de exemplo do `core`; o usuário confere e ajusta. */
 const EXAMPLE = exampleProfile();

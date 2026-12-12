@@ -127,12 +127,20 @@ export function FacadePage() {
         title={`Fachada ${facade.nome}`}
         back={back}
         action={
-          <LinkButton
-            to={`/projetos/${project.id}/fachadas/${facade.id}/levantamento`}
-            variant="secondary"
-          >
-            Digitar medidas
-          </LinkButton>
+          <div className="flex flex-wrap gap-2">
+            <LinkButton
+              to={`/projetos/${project.id}/fachadas/${facade.id}/levantamento`}
+              variant="secondary"
+            >
+              Digitar medidas
+            </LinkButton>
+            <LinkButton
+              to={`/projetos/${project.id}/fachadas/${facade.id}/mapa`}
+              variant="secondary"
+            >
+              Ver mapa
+            </LinkButton>
+          </div>
         }
       />
       <p className="text-sm text-slate-600 dark:text-slate-300">

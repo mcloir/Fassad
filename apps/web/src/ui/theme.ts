@@ -525,6 +525,7 @@ export function themeVars(theme: ThemeId, dark: boolean): Record<string, string>
     '--color-on-negative': c.onNegative,
     '--color-on-attention': c.onAttention,
   };
+  c.series.forEach((color, i) => (vars[`--color-series-${i + 1}`] = color));
   for (const step of STEPS) vars[`--color-slate-${step}`] = c.neutral[step];
   return vars;
 }

@@ -31,6 +31,18 @@ export function parseMToMm(text: string): number | null {
 /** Contagem com separador de milhar: `1150` → `1.150`. */
 export const formatCount = (n: number) => integer.format(n);
 
+const area = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const volume = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+});
+
+/** `38.2` → `38,20 m²`. */
+export const formatM2 = (m2: number) => `${area.format(m2)} m²`;
+
+/** `1.2345` → `1,235 m³`. */
+export const formatM3 = (m3: number) => `${volume.format(m3)} m³`;
+
 /** Data e hora local curtas: `22/11/2026, 12:00`. */
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 

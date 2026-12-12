@@ -30,6 +30,12 @@
   --color-on-positive: #ffffff;
   --color-on-negative: #ffffff;
   --color-on-attention: #ffffff;
+  /* Séries do mapa e dos gráficos, na ordem fixa por papel (docs/design.md, seção 3). */
+  --color-series-1: #0079b8;
+  --color-series-2: #b81fc0;
+  --color-series-3: #3b6fd9;
+  --color-series-4: #087ea0;
+  --color-series-5: #64748b;
 
   /* Fonte do sistema, sem fontes externas. */
   --font-sans:

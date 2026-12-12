@@ -43,7 +43,7 @@ describe('temas (esquemas de cores)', () => {
     for (const id of THEME_IDS) {
       for (const dark of [false, true]) {
         const vars = themeVars(id, dark);
-        expect(Object.keys(vars)).toHaveLength(12 + 11);
+        expect(Object.keys(vars)).toHaveLength(12 + 5 + 11);
         for (const v of Object.values(vars)) expect(v).toMatch(/^#[0-9a-fA-F]{6}$/);
       }
     }

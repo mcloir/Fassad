@@ -68,7 +68,7 @@ describe('perfil de parâmetros', () => {
   it('teto de medida do levantamento: positivo até 10.000 mm, ou vazio', () => {
     const p = exampleProfile();
     const teto = (v: number | null) =>
-      profileErrors({ ...p, levantamento: { medidaMaximaMm: v } }).has(
+      profileErrors({ ...p, levantamento: { ...p.levantamento, medidaMaximaMm: v } }).has(
         'levantamento.medidaMaximaMm',
       );
     expect(teto(null)).toBe(false);
@@ -83,7 +83,10 @@ describe('perfil de parâmetros', () => {
     const antigo: Record<string, unknown> = { ...exampleProfile() };
     delete antigo.levantamento;
     const r = profileSchema.safeParse(antigo);
-    expect(r.success && r.data.levantamento).toEqual({ medidaMaximaMm: null });
+    expect(r.success && r.data.levantamento).toEqual({
+      medidaMaximaMm: null,
+      faixaEstruturaMm: null,
+    });
   });
 
   it('recusa campo desconhecido', () => {

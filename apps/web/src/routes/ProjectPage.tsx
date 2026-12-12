@@ -11,7 +11,7 @@ import {
   writeProjectFile,
   type Project,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input, PageHeader } from '../ui/kit';
+import { Button, Card, Empty, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
 import { downloadJson } from '../ui/file';
 import { formatM, parseMToMm, plural } from '../ui/units';
 import { formatMm } from '../ui/format';
@@ -114,6 +114,21 @@ function FacadesCard({ project }: { project: Project }) {
   );
 }
 
+function ResultsCard({ project }: { project: Project }) {
+  return (
+    <Card className="space-y-2">
+      <h2>Mapa e quantitativos</h2>
+      <p className="text-sm">
+        O mapa de espessura de cada fachada está na tela da fachada ("Ver mapa"). Os quantitativos
+        de todas as fachadas ficam numa tela só.
+      </p>
+      <LinkButton to={`/projetos/${project.id}/quantitativos`} variant="secondary">
+        Ver quantitativos
+      </LinkButton>
+    </Card>
+  );
+}
+
 function ProfileCard({ project }: { project: Project }) {
   const c = project.perfil.camadas;
   return (
@@ -193,6 +208,7 @@ export function ProjectPage() {
       <RenameCard key={project.nome} project={project} />
       <FacadesCard project={project} />
       <SurveyCard project={project} />
+      <ResultsCard project={project} />
       <ProfileCard project={project} />
       <FileCard project={project} />
     </>

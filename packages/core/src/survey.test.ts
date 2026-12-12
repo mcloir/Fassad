@@ -388,7 +388,10 @@ describe('importação', () => {
 
   it('perfil sem teto aceita medida alta dentro da faixa fixa', () => {
     const p = small();
-    const open = { ...p, perfil: { ...p.perfil, levantamento: { medidaMaximaMm: null } } };
+    const open = {
+      ...p,
+      perfil: { ...p.perfil, levantamento: { ...p.perfil.levantamento, medidaMaximaMm: null } },
+    };
     const r = readSurveyTable(open, withMeasure(surveyTable(open), 1, '5000'));
     expect(r.ok && [r.report.accepted, r.report.rejectedTotal]).toEqual([1, 0]);
   });

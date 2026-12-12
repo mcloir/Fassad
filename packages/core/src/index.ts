@@ -75,3 +75,24 @@ export {
   type SurveyReport,
   type SurveyUpdate,
 } from './survey';
+export { layerParamsOf, planLayers, type LayerParams, type LayerPlan } from './layers';
+export {
+  buildSurface,
+  columns,
+  DEFAULT_CELL_CAP,
+  facadeCellCap,
+  PROJECT_CELL_CAP,
+  SurfaceBudgetError,
+  KIND,
+  rows,
+  type Kind,
+  type Surface,
+} from './surface';
+export {
+  facadeQuantities,
+  projectQuantities,
+  sumBuckets,
+  type Bucket,
+  type FacadeQuantities,
+} from './quantities';
+export { inspectAt, type Inspection, type InspectKind } from './inspect';

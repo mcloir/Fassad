@@ -139,3 +139,22 @@ Resultado: APROVADO
 - Defender rodada 1: **SEGURO**, sem achados.
 - Eren não foi rodado de novo (o usuário pediu para parar ao terminar): o achado fica **a confirmar** numa próxima rodada.
 - BOSS não rodou: a trava de 90 minutos da tarefa disparou (244 min). Só o usuário libera mais rodadas.
+
+## Fase 3 — Superfície de controle, mapa e quantitativos (ADR 0006)
+
+Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
+
+### BOSS (3 rodadas)
+
+- Rodada 1: REPROVADO (1 alta, 5 médias, 1 minor): tabela de quantitativos cortada no celular; mapa pequeno e rótulos sobrepostos; legenda de espessura sem limites; "fora do admissível" parecido com "camada única"; vão invisível no tema escuro. Corrigidos: lista em vez de tabela no celular, rótulos curtos e espaçados, limites do perfil na legenda, hachura própria, tinta do tema nas hachuras.
+- Rodada 2: REPROVADO (4 médias, 3 minor): mapa de espessura pequeno, legenda estreita, desenho borrado, soma arredondada que não fechava. Corrigidos: tamanho pelo CSS e desenho na resolução do aparelho; legenda em coluna; áreas e volumes arredondados e somados em cascata (pavimentos → fachada → projeto).
+- Rodada 3: **APROVADO** (4 minor aceitos): legenda de espessura sem marcas na barra; cartão de inspeção vazio alto; linha de arames só por fachada; desenho pequeno no celular.
+
+### Defender (2 rodadas)
+
+- Rodada 1: 6 achados (dos-vaos-bbox-01, dos-eixos-teto-01 alta; dos-projeto-inteiro-sincrono-01, dos-rampa-fillrect-01 média; abuso-canvas-proporcao-01, pavimentos-sobrepostos-nan-01 baixa). Corrigidos: varredura de vãos com orçamento de trabalho, eixos por contagem (passo mínimo 1 mm, teto de células até 4 milhões), teto de células por projeto dividido entre as fachadas, rampa em 64 faixas, limites do canvas e proporção, denominador protegido.
+- Rodada 2: **SEGURO**.
+
+### Arquiteto
+
+- 11 achados (A1 a A11); ficam para a faxina da Fase 3, em commit separado (prioridade A1: dividir `buildSurface`).

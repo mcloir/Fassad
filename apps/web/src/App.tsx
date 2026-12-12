@@ -7,6 +7,8 @@ import { ProjectPage } from './routes/ProjectPage';
 import { FacadePage } from './routes/FacadePage';
 import { SurveyGridPage } from './routes/SurveyGridPage';
 import { SurveyReviewPage } from './routes/SurveyReviewPage';
+import { MapPage } from './routes/MapPage';
+import { QuantitiesPage } from './routes/QuantitiesPage';
 import { ProfilePage } from './routes/ProfilePage';
 import { ThicknessPage } from './routes/ThicknessPage';
 import { AppearancePage } from './routes/AppearancePage';
@@ -38,6 +40,8 @@ export function App() {
             path="projetos/:projectId/fachadas/:facadeId/levantamento"
             element={<SurveyGridPage />}
           />
+          <Route path="projetos/:projectId/fachadas/:facadeId/mapa" element={<MapPage />} />
+          <Route path="projetos/:projectId/quantitativos" element={<QuantitiesPage />} />
           <Route path="projetos/:projectId/levantamento/conferir" element={<SurveyReviewPage />} />
           <Route path="espessura" element={<ThicknessPage />} />
           <Route path="aparencia" element={<AppearancePage />} />

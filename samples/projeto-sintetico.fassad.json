@@ -45,7 +45,8 @@
         "tetoCelulas": null
       },
       "levantamento": {
-        "medidaMaximaMm": 500
+        "medidaMaximaMm": 500,
+        "faixaEstruturaMm": 300
       },
       "otimizacao": {
         "pesoVolume": null,
