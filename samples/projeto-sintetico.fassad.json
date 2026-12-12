@@ -23,6 +23,7 @@
         "malhaHMm": 25,
         "malhaVMm": 25,
         "larguraRoloMm": null,
+        "comprimentoRoloMm": null,
         "afastamentoEntreTelasMm": null,
         "perdaPct": null,
         "faixas": {
@@ -1677,8 +1678,11 @@
             ]
           }
         ],
-        "juntasVerticaisMm": [12000],
+        "juntasVerticaisMm": [
+          12000
+        ],
         "zonasTela": [],
+        "areas": [],
         "pontos": [
           {
             "arameId": "f1-a01",
@@ -5791,8 +5795,11 @@
             ]
           }
         ],
-        "juntasVerticaisMm": [12000],
+        "juntasVerticaisMm": [
+          12000
+        ],
         "zonasTela": [],
+        "areas": [],
         "pontos": [
           {
             "arameId": "f2-a01",
@@ -9397,8 +9404,11 @@
             ]
           }
         ],
-        "juntasVerticaisMm": [8000],
+        "juntasVerticaisMm": [
+          8000
+        ],
         "zonasTela": [],
+        "areas": [],
         "pontos": [
           {
             "arameId": "f3-a01",
@@ -12235,8 +12245,11 @@
             ]
           }
         ],
-        "juntasVerticaisMm": [8000],
+        "juntasVerticaisMm": [
+          8000
+        ],
         "zonasTela": [],
+        "areas": [],
         "pontos": [
           {
             "arameId": "f4-a01",

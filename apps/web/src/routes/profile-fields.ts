@@ -53,11 +53,18 @@ export const PROFILE_GROUPS: ReadonlyArray<{ title: string; fields: ProfileField
         optional: true,
       },
       {
+        path: 'tela.comprimentoRoloMm',
+        label: 'Comprimento do rolo ou painel',
+        unit: 'mm',
+        optional: true,
+        hint: 'Converte a tela em rolos. Vazio: o quantitativo mostra só metros lineares.',
+      },
+      {
         path: 'tela.afastamentoEntreTelasMm',
         label: 'Afastamento entre telas',
         unit: 'mm',
         optional: true,
-        hint: 'Ainda não definido se é transpasse ou espaçamento: confira no projeto.',
+        hint: 'Ainda não definido se é transpasse ou espaçamento: o app o lê como transpasse entre faixas (ADR 0008). Confira no projeto.',
       },
       { path: 'tela.perdaPct', label: 'Perda', unit: '%', optional: true },
       {

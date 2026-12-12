@@ -45,6 +45,8 @@ export const profileSchema = z
       malhaHMm: positiveMm,
       malhaVMm: positiveMm,
       larguraRoloMm: optionalPositiveMm,
+      /** Comprimento do rolo (a definir): converte metros lineares de tela em rolos (ADR 0008). */
+      comprimentoRoloMm: optionalPositiveMm.default(null),
       /** Rótulo neutro até o dono dizer se é transpasse ou espaçamento (PROMPT-APP §12, item 2). */
       afastamentoEntreTelasMm: optionalPositiveMm,
       perdaPct: z.number().gte(0).lte(100).nullable(),
@@ -128,6 +130,7 @@ export function exampleProfile(): Profile {
       malhaHMm: 25,
       malhaVMm: 25,
       larguraRoloMm: null,
+      comprimentoRoloMm: null,
       afastamentoEntreTelasMm: null,
       perdaPct: null,
       faixas: { fundoVigaMm: null, topoVigaMm: null, eixoLajeMm: null, pilarMm: null },

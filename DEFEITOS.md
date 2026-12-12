@@ -183,3 +183,10 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 ### Eren (1 rodada): RESISTIU, cobertura parcial
 
 - Não chegou a "Aplicar à fachada", à proposta de arames nem às travas; exportações não testadas.
+
+## Fase 5 — Áreas de decisão e quantitativo de tela (ADR 0008)
+
+- **BOSS:** não rodou. O script de evidências recusa rodar sob a trava do ciclo da Fase 4 (saída 3); só o usuário libera. A tela foi conferida à mão no navegador de visualização (regiões automáticas, aceitar, desenhar por cliques, concluir, quantitativo de tela). Ajustes feitos nessa conferência: lista de regiões automáticas por tipo e tamanho, com faixa x/y para distinguir iguais; o desenho mostra só as 40 primeiras; texto explicando que a área da lista é a do polígono (com vãos) e o quantitativo os desconta.
+- **Defender (2 rodadas): SEGURO.** Rodada 1: ids de áreas repetidos (baixa); o esquema já os rejeitava e ganhou teste. Rodada 2: sanado.
+- **Arquiteto (7 itens), para a faxina:** A1 unidades e arredondamento centralizados no core; A2 nome padrão da área fora do core; A3 peças SVG e tipo `Point` compartilhados com `FacadeSketch` (prioridade); A4 `moveVertex`/`removeVertex` no core; A5 dividir `AreasPage`; A6 `meshQuantity` sem array intermediário; A7 mapeamento KIND→tipo junto de `KIND`.
+- **Eren (1 rodada): RESISTIU.** Polígono em gravata recusado ("A forma não tem área."). Não cobriu arquivos nem exportações.

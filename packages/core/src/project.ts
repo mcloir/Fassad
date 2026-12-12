@@ -30,6 +30,7 @@ export function newFacade(input: { id: string; nome: string; larguraMm: number }
     vaos: [],
     juntasVerticaisMm: [],
     zonasTela: [],
+    areas: [],
   };
 }
 

@@ -9,8 +9,8 @@ e perguntas em aberto do PROMPT-APP §12. Nada foi enviado ao remoto (o push só
 - Missão: Fases 4 a 9 do `docs/PROMPT-APP.md`, uma por vez, sem push. Cada fase: ADR, núcleo + testes,
   telas, `pnpm exec eslint .`, `pnpm lint:unused`, `pnpm format:check`, `npx vitest run`, `pnpm build`,
   evidências, triagem, BOSS, arquiteto, Defender (até SEGURO), Eren, commit com o trailer do CLAUDE.md.
-- Fase 4: implementada e testada, sem commit; BOSS rodada 4 em andamento. Falta Defender, Eren,
-  registro em `DEFEITOS.md` e commit.
+- Fase 4: commitada (b842358; BOSS rodada 5 barrada pela trava, ver abaixo). Faxina da Fase 4 (arquiteto A4, A6, A7, A9) pendente.
+- Fase 5: commitada. Faxina pendente (arquiteto A1–A7 da Fase 5; A4, A6, A7, A9 da Fase 4).
 - Notas: `jscpd` é bloqueado pelo Windows (rodar os outros gates em separado). Início de fase nova
   usa `--nova-tarefa --liberado-pelo-usuario --porte=grande` (o usuário mandou seguir todas as fases).
 - **TRAVA DO CICLO (Fase 4):** "2 rodadas seguidas sem reduzir críticas e altas". O BOSS reprovou a
@@ -18,3 +18,4 @@ e perguntas em aberto do PROMPT-APP §12. Nada foi enviado ao remoto (o push só
   `node scripts/gerar-evidencias.mjs --nova-tarefa --liberado-pelo-usuario --porte=grande ...`.
   Não editei `boss.config.json`. Enquanto isso a Fase 4 segue só com Defender, arquiteto e Eren.
 - Pedido novo do usuário (Fase 7): o formulário PDF leva a distância entre arames; a equipe preenche e, no envio, o sistema atualiza as posições após conferência. Registrado em `docs/PROMPT-APP.md` (Fase 7) e vale para o ADR da fase.
+- Fase 5: o script de evidências também recusa rodar sob a trava do ciclo (saída 3), então o BOSS não revisou a Fase 5. A revisão de tela foi feita à mão no navegador de visualização e por Defender, arquiteto e Eren. Para liberar: o usuário roda `node scripts/gerar-evidencias.mjs --nova-tarefa --liberado-pelo-usuario`.

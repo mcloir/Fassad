@@ -18,6 +18,7 @@ export const LIMITS = {
   vaos: 5_000,
   juntas: 500,
   zonasTela: 5_000,
+  areas: 5_000,
   vertices: 200,
   cenarios: 100,
   nome: 120,
@@ -76,6 +77,19 @@ export const openingSchema = z.strictObject({
     .max(LIMITS.vertices),
 });
 
+export const AREA_TYPES = ['corte', 'cheia', 'tela'] as const;
+export type AreaType = (typeof AREA_TYPES)[number];
+
+/** Área de decisão desenhada (ou aceita da classificação), ADR 0008. */
+export const areaSchema = z.strictObject({
+  id,
+  nome: name,
+  tipo: z.enum(AREA_TYPES),
+  origem: z.enum(['manual', 'automatica']),
+  travado: z.boolean(),
+  poligono: openingSchema.shape.poligono,
+});
+
 export const scenarioSchema = z.strictObject({ id, nome: name, observacao: noteSchema });
 
 export const facadeSchema = z
@@ -93,6 +107,8 @@ export const facadeSchema = z
     juntasVerticaisMm: z.array(coord).max(LIMITS.juntas).default([]),
     /** Zonas de tela de projeto (polígonos, do DXF); a Fase 5 as quantifica. */
     zonasTela: z.array(openingSchema).max(LIMITS.zonasTela).default([]),
+    /** Áreas de corte, cheia e tela desenhadas ou aceitas da classificação (ADR 0008). */
+    areas: z.array(areaSchema).max(LIMITS.areas).default([]),
   })
   .superRefine(checkFacade);
 
@@ -123,6 +139,7 @@ export type Floor = z.infer<typeof floorSchema>;
 export type Wire = z.infer<typeof wireSchema>;
 export type Point = z.infer<typeof pointSchema>;
 export type Opening = z.infer<typeof openingSchema>;
+export type Area = z.infer<typeof areaSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
 export type Facade = z.infer<typeof facadeSchema>;
 export type Project = z.infer<typeof projectSchema>;
@@ -231,6 +248,11 @@ function checkFacade(f: Facade, ctx: Ctx) {
     ctx,
     'zonasTela',
   );
+  duplicates(
+    f.areas.map((v) => v.id),
+    ctx,
+    'areas',
+  );
   checkFloors(f, ctx);
   checkWires(f, ctx);
   // Arames × pavimentos × bases não passam do teto de pontos: planilha e grade têm tamanho limitado.
@@ -242,7 +264,7 @@ function checkFacade(f: Facade, ctx: Ctx) {
     });
   }
   const height = facadeHeightMm(f);
-  const shapes = { vaos: f.vaos, zonasTela: f.zonasTela };
+  const shapes = { vaos: f.vaos, zonasTela: f.zonasTela, areas: f.areas };
   for (const [key, list] of Object.entries(shapes)) {
     list.forEach((v, i) => {
       const outside = v.poligono.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);

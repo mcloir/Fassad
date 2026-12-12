@@ -32,6 +32,7 @@ function facade(over: Partial<Facade> = {}): Facade {
     vaos: [],
     juntasVerticaisMm: [],
     zonasTela: [],
+    areas: [],
     ...over,
   };
 }

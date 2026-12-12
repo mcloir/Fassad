@@ -184,40 +184,55 @@ function crossings(poly: Opening['poligono'], y: number): number[] {
   return out.sort((p, q) => p - q);
 }
 
-/** Orçamento de trabalho dos vãos por célula da malha (cruzamentos e células marcadas). */
-const OPENING_WORK_PER_CELL = 64;
+/** Orçamento de trabalho dos polígonos por célula da malha (cruzamentos e células marcadas). */
+const POLYGON_WORK_PER_CELL = 64;
 
 /**
- * Marca as células dentro dos vãos por varredura de linhas: por linha da malha, os cruzamentos do
- * polígono dão os intervalos de x a preencher. Estoura `SurfaceBudgetError` se o trabalho passar do
- * orçamento (arquivo hostil com milhares de vãos grandes e muitos vértices).
+ * Visita as células cujo centro está dentro de cada polígono, por varredura de linhas: por linha da
+ * malha, os cruzamentos dão os intervalos de x. Estoura `SurfaceBudgetError` se o trabalho passar do
+ * orçamento (arquivo hostil com milhares de polígonos grandes e muitos vértices).
  */
-function markOpenings(s: Surface, openings: Opening[]) {
+export function forEachCellInPolygons(
+  s: Pick<Surface, 'xs' | 'ys'>,
+  polygons: ReadonlyArray<Opening['poligono']>,
+  visit: (index: number) => void,
+) {
   const nx = columns(s);
-  let budget = OPENING_WORK_PER_CELL * nx * rows(s) + 1_000_000;
+  let budget = POLYGON_WORK_PER_CELL * nx * rows(s) + 1_000_000;
   const center = (c: number) => (s.xs[c]! + s.xs[c + 1]!) / 2;
-  for (const o of openings) {
+  for (const poly of polygons) {
     let y0 = Infinity;
     let y1 = -Infinity;
-    for (const p of o.poligono) {
+    for (const p of poly) {
       y0 = Math.min(y0, p.yMm);
       y1 = Math.max(y1, p.yMm);
     }
     for (let r = findCell(s.ys, y0); r < rows(s) && s.ys[r]! < y1; r++) {
-      budget -= o.poligono.length;
+      budget -= poly.length;
       if (budget < 0) throw new SurfaceBudgetError();
-      const xsC = crossings(o.poligono, (s.ys[r]! + s.ys[r + 1]!) / 2);
+      const xsC = crossings(poly, (s.ys[r]! + s.ys[r + 1]!) / 2);
       for (let k = 0; k + 1 < xsC.length; k += 2) {
         let c = findCell(s.xs, xsC[k]!);
         while (c < nx && center(c) < xsC[k]!) c++;
         for (; c < nx && center(c) < xsC[k + 1]!; c++) {
           if (--budget < 0) throw new SurfaceBudgetError();
-          s.kind[r * nx + c] = KIND.opening;
-          s.t[r * nx + c] = Number.NaN;
+          visit(r * nx + c);
         }
       }
     }
   }
+}
+
+/** Marca como vão as células dentro dos polígonos dos vãos. */
+function markOpenings(s: Surface, openings: Opening[]) {
+  forEachCellInPolygons(
+    s,
+    openings.map((o) => o.poligono),
+    (i) => {
+      s.kind[i] = KIND.opening;
+      s.t[i] = Number.NaN;
+    },
+  );
 }
 
 /** Coluna da malha: intervalo entre dois arames (-1 fora deles) e a fração dentro do intervalo. */

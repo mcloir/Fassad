@@ -140,6 +140,7 @@ export function syntheticProject(input: { id: string; now: Date; seed?: number }
       vaos: openings(prefix, arames, pavimentos),
       juntasVerticaisMm: [def.larguraMm / 2],
       zonasTela: [],
+      areas: [],
     };
     const start = def.partidaMm ?? perfil.partida.padraoMm;
     return { ...facade, pontos: points(facade, start, i * 0.37, rnd) };

@@ -201,7 +201,7 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 - [x] Superfície de controle, mapa de espessura e de classes por fachada, inspeção de ponto e quantitativos básicos (Fase 3)
 - [x] Leitura de DXF (ASCII, 2D), mapeamento de _layers_ e proposta de arames (Fase 4)
 - [ ] Taliscas (quantidade pela regra de distância máxima)
-- [ ] Desenho de áreas (corte, cheia, tela) e quantitativos
+- [x] Desenho de áreas (corte, cheia, tela), regiões automáticas e quantitativo de tela (Fase 5)
 - [ ] Cenários e comparação com a superfície de controle
 - [ ] Formulário PDF e importação por foto (OCR)
 - [ ] Exportação (PDF, CSV, DXF)

@@ -14,6 +14,9 @@ export {
   polygonAreaMm2,
   projectSchema,
   type Base,
+  AREA_TYPES,
+  type Area,
+  type AreaType,
   type Facade,
   type Floor,
   type Opening,
@@ -136,3 +139,13 @@ export {
   type WireProposalInput,
   type WireProposalResult,
 } from './wires-plan';
+export {
+  acceptAuto,
+  autoAreas,
+  MAX_AUTO_AREAS,
+  putArea,
+  removeArea,
+  type AutoArea,
+  type AutoAreas,
+} from './areas';
+export { meshQuantity, projectBands, sumMesh, type MeshQuantity } from './mesh';

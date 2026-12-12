@@ -147,6 +147,12 @@ export function FacadePage() {
             >
               Importar DXF
             </LinkButton>
+            <LinkButton
+              to={`/projetos/${project.id}/fachadas/${facade.id}/areas`}
+              variant="secondary"
+            >
+              Áreas
+            </LinkButton>
           </div>
         }
       />

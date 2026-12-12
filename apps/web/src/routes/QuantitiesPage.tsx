@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { sumBuckets, type Bucket, type FacadeQuantities } from '@fassad/core';
+import {
+  sumBuckets,
+  sumMesh,
+  type Bucket,
+  type FacadeQuantities,
+  type Project,
+} from '@fassad/core';
 import { Card, Empty, Field, PageHeader, Select } from '../ui/kit';
 import { KIND_STYLES, OPENING_LABEL, swatchStyle } from '../ui/classes';
 import { formatMm } from '../ui/format';
 import { formatM, formatM2, formatM3 } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
+import { MeshCard } from './MeshCard';
 import { useAllQuantities } from './useSurface';
 
 const ALL = 'todas';
@@ -144,10 +151,20 @@ function Notices({ failed, coarse, asked }: { failed: string[]; coarse: string[]
   );
 }
 
+function ProfileLine({ project }: { project: Project }) {
+  const limits = project.perfil.camadas;
+  return (
+    <p className="text-sm text-slate-600 dark:text-slate-300">
+      {project.nome} · perfil «{project.perfil.nome}»: camada de {formatMm(limits.minimaMm)} a{' '}
+      {formatMm(limits.maximaMm)}, total até {formatMm(limits.totalMaximaMm)}.
+    </p>
+  );
+}
+
 export function QuantitiesPage() {
   const { projectId } = useParams();
   const { project, loading } = useOpenProject(projectId);
-  const { list: all, failed } = useAllQuantities(project);
+  const { list: all, meshes, failed } = useAllQuantities(project);
   const [which, setWhich] = useState(ALL);
   const back = project ? `/projetos/${project.id}` : '/';
 
@@ -165,15 +182,11 @@ export function QuantitiesPage() {
   const one = all.find((q) => q.facadeId === which);
   const total = sumBuckets(all);
   const shown = one ?? total;
-  const limits = project.perfil.camadas;
   const resolutions = all.filter((q) => q.resolutionMm > project.perfil.calculo.resolucaoMm);
   return (
     <>
       <PageHeader title="Quantitativos" back={back} />
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        {project.nome} · perfil «{project.perfil.nome}»: camada de {formatMm(limits.minimaMm)} a{' '}
-        {formatMm(limits.maximaMm)}, total até {formatMm(limits.totalMaximaMm)}.
-      </p>
+      <ProfileLine project={project} />
       {project.fachadas.length === 0 ? (
         <Card>
           <Empty>
@@ -228,10 +241,14 @@ export function QuantitiesPage() {
             <h2>Materiais e serviços</h2>
             <Materials b={shown} q={one} />
             <p className="text-xs ui-muted">
-              A tela de projeto (faixas em viga e pilar), o transpasse, a perda e a conversão em
-              rolos entram nas próximas fases. Arame vai da base ao topo da fachada.
+              Arame vai da base ao topo da fachada. A tela com transpasse, perda e rolos está no
+              cartão abaixo.
             </p>
           </Card>
+          <MeshCard
+            title="Tela"
+            mesh={one ? meshes.get(one.facadeId)! : sumMesh([...meshes.values()], project.perfil)}
+          />
           <Notices
             failed={failed}
             coarse={resolutions.map((q) => names.get(q.facadeId) ?? '')}
