@@ -61,7 +61,7 @@ class Pairs {
 /** Nome de camada seguro: sem controles nem marcas de direção, com tamanho limitado. */
 export function cleanLayerName(raw: string): string {
   const s = raw
-    .replace(/[\p{Cc}‪-‮⁦-⁩]/gu, '')
+    .replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '')
     .trim()
     .slice(0, MAX_LAYER_CHARS);
   return s === '' ? '0' : s;

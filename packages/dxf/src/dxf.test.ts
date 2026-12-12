@@ -226,13 +226,13 @@ describe('DXF: leitura', () => {
   });
 
   it('nome de camada: sem controle nem marcas de direção, com tamanho limitado, e vira texto', () => {
-    const name = `<img src=x onerror=alert(1)>‮${'x'.repeat(100)}\u0007`;
+    const name = `<img src=x onerror=alert(1)>\u202E${'x'.repeat(100)}\u0007`;
     const r = read(doc(line(name, 0, 0, 1, 0)));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const layer = r.value.shapes[0]!.layer;
     expect(layer.length).toBeLessThanOrEqual(64);
-    expect(/[\p{Cc}‮]/u.test(layer)).toBe(false);
+    expect(/[\p{Cc}\u202E]/u.test(layer)).toBe(false);
   });
 });
 
