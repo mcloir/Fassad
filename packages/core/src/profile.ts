@@ -47,6 +47,10 @@ export const profileSchema = z
       resolucaoMm: positiveMm,
       tetoCelulas: z.number().int().gt(0).lte(10_000_000).nullable(),
     }),
+    /** Levantamento de campo (ADR 0005). `null` = sem teto: a importação não barra medida alta. */
+    levantamento: z
+      .strictObject({ medidaMaximaMm: optionalPositiveMm })
+      .default({ medidaMaximaMm: null }),
     otimizacao: z.strictObject({
       pesoVolume: optionalWeight,
       pesoCorte: optionalWeight,
@@ -107,6 +111,8 @@ export function exampleProfile(): Profile {
     referencias: { taliscaHMm: 2000, taliscaVMm: 2000 },
     juntas: { horizontalMaxMm: 3000, verticalMaxMm: 6000 },
     calculo: { resolucaoMm: 100, tetoCelulas: null },
+    // Valor de EXEMPLO (não é norma): confira o limite plausível de medida do seu projeto.
+    levantamento: { medidaMaximaMm: 500 },
     otimizacao: { pesoVolume: null, pesoCorte: null, pesoTela: null },
   };
 }

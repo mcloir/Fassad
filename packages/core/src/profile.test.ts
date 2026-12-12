@@ -65,6 +65,27 @@ describe('perfil de parâmetros', () => {
     }
   });
 
+  it('teto de medida do levantamento: positivo até 10.000 mm, ou vazio', () => {
+    const p = exampleProfile();
+    const teto = (v: number | null) =>
+      profileErrors({ ...p, levantamento: { medidaMaximaMm: v } }).has(
+        'levantamento.medidaMaximaMm',
+      );
+    expect(teto(null)).toBe(false);
+    expect(teto(0.01)).toBe(false);
+    expect(teto(10_000)).toBe(false);
+    for (const bad of [0, -1, 10_000.01, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(teto(bad)).toBe(true);
+    }
+  });
+
+  it('perfil gravado antes do campo continua válido, sem teto', () => {
+    const antigo: Record<string, unknown> = { ...exampleProfile() };
+    delete antigo.levantamento;
+    const r = profileSchema.safeParse(antigo);
+    expect(r.success && r.data.levantamento).toEqual({ medidaMaximaMm: null });
+  });
+
   it('recusa campo desconhecido', () => {
     expect(profileSchema.safeParse({ ...exampleProfile(), extra: 1 }).success).toBe(false);
   });

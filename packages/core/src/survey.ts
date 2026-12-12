@@ -218,7 +218,12 @@ function targetsOf(project: Project): Map<string, Target> {
 type RowResult =
   { kind: 'blank' } | { kind: 'ok'; update: SurveyUpdate } | { kind: 'error'; motivo: string };
 
-function readRow(row: Cell[], cols: Map<Column, number>, targets: Map<string, Target>): RowResult {
+function readRow(
+  row: Cell[],
+  cols: Map<Column, number>,
+  targets: Map<string, Target>,
+  ceilingMm: number | null,
+): RowResult {
   const at = (c: Column) => {
     const i = cols.get(c);
     return i === undefined ? null : (row[i] ?? null);
@@ -246,7 +251,7 @@ function readRow(row: Cell[], cols: Map<Column, number>, targets: Map<string, Ta
         'A linha não confere com o projeto (fachada, pavimento, arame ou base mudou); emita uma planilha nova.',
     };
   }
-  const measure = parseMeasure(rawMeasure);
+  const measure = parseMeasure(rawMeasure, ceilingMm);
   if (!measure.ok) return { kind: 'error', motivo: measure.error };
   if (measure.value === null) return { kind: 'blank' };
   const date = parseSurveyDate(at('date'));
@@ -314,7 +319,7 @@ export function readSurveyTable(project: Project, table: Cell[][]): SurveyRead {
   for (let r = header.row + 1; r < table.length; r++) {
     const row = table[r]!;
     if (isEmptyRow(row)) continue;
-    const result = readRow(row, header.cols, targets);
+    const result = readRow(row, header.cols, targets, project.perfil.levantamento.medidaMaximaMm);
     const keyCell = header.cols.get('key');
     const keyText = keyCell === undefined ? '' : cellText(row[keyCell] ?? null);
     if (targets.has(keyText)) listed.add(keyText);

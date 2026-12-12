@@ -15,7 +15,7 @@ const MEASURE_TEXT = /^\d{1,5}(?:[.,]\d{1,2})?$/;
  * Medida digitada ou lida da planilha: número, ou texto com no máximo um separador decimal
  * (vírgula ou ponto) e 1 ou 2 casas. `1.400` é recusado por ambíguo. Vazio = sem medida (`null`).
  */
-export function parseMeasure(cell: Cell): Parsed<number | null> {
+export function parseMeasure(cell: Cell, ceilingMm: number | null = null): Parsed<number | null> {
   if (cell === null || (typeof cell === 'string' && cell.trim() === '')) {
     return { ok: true, value: null };
   }
@@ -37,6 +37,13 @@ export function parseMeasure(cell: Cell): Parsed<number | null> {
   }
   if (value < 0 || value > MAX_MEDIDA_MM) {
     return { ok: false, error: 'Medida fora da faixa (0 a 10.000 mm).' };
+  }
+  if (ceilingMm !== null && value > ceilingMm) {
+    const limit = ceilingMm.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    return {
+      ok: false,
+      error: `Medida acima do máximo plausível do perfil (${limit} mm). Se estiver certa, aumente o limite no perfil.`,
+    };
   }
   return { ok: true, value };
 }

@@ -44,6 +44,9 @@
         "resolucaoMm": 100,
         "tetoCelulas": null
       },
+      "levantamento": {
+        "medidaMaximaMm": 500
+      },
       "otimizacao": {
         "pesoVolume": null,
         "pesoCorte": null,

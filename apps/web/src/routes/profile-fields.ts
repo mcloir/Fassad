@@ -104,6 +104,18 @@ export const PROFILE_GROUPS: ReadonlyArray<{ title: string; fields: ProfileField
     ],
   },
   {
+    title: 'Levantamento de campo',
+    fields: [
+      {
+        path: 'levantamento.medidaMaximaMm',
+        label: 'Medida máxima plausível no levantamento',
+        unit: 'mm',
+        optional: true,
+        hint: 'A importação e a digitação recusam medida acima deste valor. Vazio = sem limite. O valor de exemplo não é norma: confira no projeto.',
+      },
+    ],
+  },
+  {
     title: 'Cálculo e otimização',
     fields: [
       { path: 'calculo.resolucaoMm', label: 'Resolução da malha de cálculo', unit: 'mm' },

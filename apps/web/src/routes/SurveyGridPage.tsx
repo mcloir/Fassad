@@ -95,7 +95,15 @@ function GridHead({ wires }: { wires: Wire[] }) {
   );
 }
 
-function Grid({ facade, base }: { facade: Facade; base: Base }) {
+function Grid({
+  facade,
+  base,
+  ceilingMm,
+}: {
+  facade: Facade;
+  base: Base;
+  ceilingMm: number | null;
+}) {
   const update = useProjects((s) => s.update);
   const [error, setError] = useState('');
   const table = useRef<HTMLTableElement>(null);
@@ -115,7 +123,7 @@ function Grid({ facade, base }: { facade: Facade; base: Base }) {
   };
 
   const commit = async (floorId: string, wireId: string, text: string, where: string) => {
-    const parsed = parseMeasure(text);
+    const parsed = parseMeasure(text, ceilingMm);
     if (!parsed.ok) {
       setError(`${where}: ${parsed.error}`);
       return parsed.error;
@@ -235,7 +243,12 @@ export function SurveyGridPage() {
                 {formatCount(measured)} de {formatCount(slots)} pontos medidos nesta base
               </p>
             </div>
-            <Grid key={base} facade={facade} base={base} />
+            <Grid
+              key={base}
+              facade={facade}
+              base={base}
+              ceilingMm={project.perfil.levantamento.medidaMaximaMm}
+            />
             <p className="text-xs ui-muted">
               Medida em mm, com vírgula para decimais (ex.: 142,5); vazio = sem medida. Grava ao
               sair do campo. Setas para cima e para baixo trocam de pavimento; setas para os lados

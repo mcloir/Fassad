@@ -132,3 +132,10 @@ Resultado: APROVADO
 - Rodada 2: a lista nominal ainda não estava aplicada (edição perdida); reaplicada.
 - Rodada 3: **SEGURO**.
 - Arquiteto: 13 achados (A1–A13) tratados na faxina, em commit separado.
+
+### Teto de medida plausível no perfil (ADR 0005)
+
+- Resolve o achado `medida-implausivel-aceita-importacao` (Eren, média): campo `levantamento.medidaMaximaMm` no perfil (exemplo: 500 mm, rotulado como exemplo), aplicado na importação e na grade.
+- Defender rodada 1: **SEGURO**, sem achados.
+- Eren não foi rodado de novo (o usuário pediu para parar ao terminar): o achado fica **a confirmar** numa próxima rodada.
+- BOSS não rodou: a trava de 90 minutos da tarefa disparou (244 min). Só o usuário libera mais rodadas.

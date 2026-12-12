@@ -115,6 +115,26 @@ describe('medida', () => {
     expect(parseMeasure('  ')).toEqual({ ok: true, value: null });
   });
 
+  it('teto do perfil: aceita até o limite exato e recusa acima, em texto e em número', () => {
+    expect(parseMeasure('500', 500)).toEqual({ ok: true, value: 500 });
+    expect(parseMeasure(500, 500)).toEqual({ ok: true, value: 500 });
+    expect(parseMeasure('500,01', 500).ok).toBe(false);
+    expect(parseMeasure(500.01, 500).ok).toBe(false);
+    expect(parseMeasure('0', 500)).toEqual({ ok: true, value: 0 });
+    expect(parseMeasure(null, 500)).toEqual({ ok: true, value: null });
+  });
+
+  it('sem teto no perfil, vale só a faixa fixa de 0 a 10.000 mm', () => {
+    expect(parseMeasure('5000', null)).toEqual({ ok: true, value: 5000 });
+    expect(parseMeasure('10000,01', null).ok).toBe(false);
+  });
+
+  it('a mensagem do teto cita o limite do perfil, não o valor digitado', () => {
+    const r = parseMeasure('987', 500);
+    expect(!r.ok && r.error).toContain('500 mm');
+    expect(!r.ok && r.error).not.toContain('987');
+  });
+
   it('a mensagem não repete o conteúdo', () => {
     const r = parseMeasure('segredo123');
     expect(r.ok || r.error.includes('segredo')).toBe(false);
@@ -350,6 +370,27 @@ describe('importação', () => {
     const r = readSurveyTable(p, t);
     expect(r.ok && r.report.rejectedTotal).toBe(1);
     expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+
+  it('recusa medida acima do teto do perfil e aceita a do limite exato', () => {
+    const p = small();
+    let t = surveyTable(p);
+    t = withMeasure(t, 1, '500');
+    t = withMeasure(t, 2, '500,01');
+    t = withMeasure(t, 3, '5000');
+    const r = readSurveyTable(p, t);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.report.accepted).toBe(1);
+    expect(r.report.maxMm).toBe(500);
+    expect(r.report.rejected.map((x) => x.linha)).toEqual([3, 4]);
+    expect(r.report.rejected[0]!.motivo).toContain('máximo plausível');
+  });
+
+  it('perfil sem teto aceita medida alta dentro da faixa fixa', () => {
+    const p = small();
+    const open = { ...p, perfil: { ...p.perfil, levantamento: { medidaMaximaMm: null } } };
+    const r = readSurveyTable(open, withMeasure(surveyTable(open), 1, '5000'));
+    expect(r.ok && [r.report.accepted, r.report.rejectedTotal]).toEqual([1, 0]);
   });
 
   it('cota mudou depois de emitir: a linha é recusada', () => {
