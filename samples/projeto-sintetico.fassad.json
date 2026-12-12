@@ -61,7 +61,11 @@
       "otimizacao": {
         "pesoVolume": null,
         "pesoCorte": null,
-        "pesoTela": null
+        "pesoTela": null,
+        "passoMm": null,
+        "deltaMinMm": null,
+        "deltaMaxMm": null,
+        "toleranciaPrumoMm": null
       }
     },
     "fachadas": [
@@ -13986,7 +13990,9 @@
       {
         "id": "c1",
         "nome": "Plano de projeto",
-        "observacao": ""
+        "observacao": "",
+        "origem": "levantamento",
+        "fachadas": []
       }
     ]
   }

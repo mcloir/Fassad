@@ -153,6 +153,8 @@ export function syntheticProject(input: { id: string; now: Date; seed?: number }
     atualizadoEm: at,
     perfil,
     fachadas,
-    cenarios: [{ id: 'c1', nome: 'Plano de projeto', observacao: '' }],
+    cenarios: [
+      { id: 'c1', nome: 'Plano de projeto', observacao: '', origem: 'levantamento', fachadas: [] },
+    ],
   };
 }

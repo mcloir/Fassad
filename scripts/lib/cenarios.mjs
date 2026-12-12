@@ -6,6 +6,7 @@
 import { join } from 'node:path';
 import { runSurveyScenarios } from './cenarios-levantamento.mjs';
 import { runAreasScenarios } from './cenarios-areas.mjs';
+import { runScenariosFlow } from './cenarios-cenarios.mjs';
 import { runDxfScenarios } from './cenarios-dxf.mjs';
 import { runMapScenarios } from './cenarios-mapa.mjs';
 
@@ -134,4 +135,5 @@ export async function runScenarios({ page, base, root, rec, tag, table }) {
   await runMapScenarios({ page, base, rec, tag });
   await runDxfScenarios({ page, base, root, rec, tag });
   await runAreasScenarios({ page, base, rec, tag });
+  await runScenariosFlow({ page, base, rec, tag });
 }

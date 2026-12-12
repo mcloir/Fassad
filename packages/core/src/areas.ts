@@ -36,18 +36,22 @@ interface Run {
 }
 
 /** Corridas por linha, fundidas com a linha de cima quando têm o mesmo intervalo e a mesma classe. */
-function mergedRuns(s: Surface): Run[] {
-  const nx = columns(s);
+export function mergedRuns(
+  kinds: Uint8Array,
+  nx: number,
+  nrows: number,
+  wanted: (kind: number) => boolean,
+): Run[] {
   const done: Run[] = [];
   let open = new Map<string, Run>();
-  for (let r = 0; r < rows(s); r++) {
+  for (let r = 0; r < nrows; r++) {
     const next = new Map<string, Run>();
     let c = 0;
     while (c < nx) {
-      const kind = s.kind[r * nx + c]!;
+      const kind = kinds[r * nx + c]!;
       let e = c;
-      while (e + 1 < nx && s.kind[r * nx + e + 1] === kind) e++;
-      if (TYPE_OF_KIND[kind]) {
+      while (e + 1 < nx && kinds[r * nx + e + 1] === kind) e++;
+      if (wanted(kind)) {
         const key = `${kind}:${c}:${e}`;
         const above = open.get(key);
         if (above) {
@@ -64,23 +68,26 @@ function mergedRuns(s: Surface): Run[] {
   return [...done, ...open.values()];
 }
 
+/** Retângulo de uma corrida, em mm, e sua área em m² (ao centésimo). */
+export function runRect(s: Pick<Surface, 'xs' | 'ys'>, run: Run) {
+  const x0 = s.xs[run.c0]!;
+  const x1 = s.xs[run.c1 + 1]!;
+  const y0 = s.ys[run.r0]!;
+  const y1 = s.ys[run.r1 + 1]!;
+  return {
+    poligono: [
+      { xMm: x0, yMm: y0 },
+      { xMm: x1, yMm: y0 },
+      { xMm: x1, yMm: y1 },
+      { xMm: x0, yMm: y1 },
+    ],
+    areaM2: Math.round((x1 - x0) * (y1 - y0) * 1e-4) / 100,
+  };
+}
+
 export function autoAreas(s: Surface): AutoAreas {
-  const all = mergedRuns(s).map((run): AutoArea => {
-    const x0 = s.xs[run.c0]!;
-    const x1 = s.xs[run.c1 + 1]!;
-    const y0 = s.ys[run.r0]!;
-    const y1 = s.ys[run.r1 + 1]!;
-    return {
-      tipo: TYPE_OF_KIND[run.kind]!,
-      poligono: [
-        { xMm: x0, yMm: y0 },
-        { xMm: x1, yMm: y0 },
-        { xMm: x1, yMm: y1 },
-        { xMm: x0, yMm: y1 },
-      ],
-      areaM2: Math.round((x1 - x0) * (y1 - y0) * 1e-4) / 100,
-    };
-  });
+  const runs = mergedRuns(s.kind, columns(s), rows(s), (k) => TYPE_OF_KIND[k] !== undefined);
+  const all = runs.map((run): AutoArea => ({ tipo: TYPE_OF_KIND[run.kind]!, ...runRect(s, run) }));
   all.sort((a, b) => b.areaM2 - a.areaM2);
   return { areas: all.slice(0, MAX_AUTO_AREAS), truncated: all.length > MAX_AUTO_AREAS };
 }

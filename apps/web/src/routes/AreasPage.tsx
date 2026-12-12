@@ -14,6 +14,10 @@ import {
   type AutoAreas,
   type Facade,
   type Project,
+  entryOrDefault,
+  putScenario,
+  putScenarioFacade,
+  scenarioFacade,
 } from '@fassad/core';
 import { Button, Card, Empty, ErrorText, PageHeader, Segmented } from '../ui/kit';
 import { formatM, formatM2, plural } from '../ui/units';
@@ -27,13 +31,22 @@ import { MeshCard } from './MeshCard';
 
 type Pt = { xMm: number; yMm: number };
 
-/** Aplica uma edição à fachada atual do projeto (não à da tela: outra aba pode ter mudado). */
-function useFacadeEdit(facadeId: string) {
+/**
+ * Aplica uma edição de áreas à fachada atual do projeto (não à da tela: outra aba pode ter mudado).
+ * Num cenário (ADR 0009), as áreas editadas são as do cenário, não as da fachada.
+ */
+function useFacadeEdit(facadeId: string, scenarioId: string | undefined) {
   const update = useProjects((s) => s.update);
   return (edit: (f: Facade) => Facade) =>
     update((p, now) => {
       const cur = p.fachadas.find((f) => f.id === facadeId);
-      return cur ? putFacade(p, edit(cur), now) : p;
+      if (!cur) return p;
+      if (!scenarioId) return putFacade(p, edit(cur), now);
+      const sc = p.cenarios.find((c) => c.id === scenarioId);
+      if (!sc) return p;
+      const entry = entryOrDefault(sc, facadeId);
+      const next = edit({ ...cur, areas: entry.areas });
+      return putScenario(p, putScenarioFacade(sc, { ...entry, areas: next.areas }), now);
     });
 }
 
@@ -172,8 +185,9 @@ function useAreaActions(c: {
   setDrawing: (d: Pt[] | null) => void;
   setSelectedId: (id: string | null) => void;
   setDetailError: (m: string) => void;
+  scenarioId: string | undefined;
 }) {
-  const edit = useFacadeEdit(c.facade.id);
+  const edit = useFacadeEdit(c.facade.id, c.scenarioId);
   const change = async (a: Area): Promise<string> => {
     const ok = await edit((f) => putArea(f, a));
     c.setDetailError(ok ? '' : 'Não foi possível gravar: confira os vértices.');
@@ -204,14 +218,47 @@ function useAreaActions(c: {
   return { change, finish, accept, remove };
 }
 
-function AreasBody({ project, facade }: { project: Project; facade: Facade }) {
-  const storeError = useProjects((s) => s.error);
-  const built = useFacadeSurface(project, facade);
+/** Estado de interface da tela de áreas: seleção, desenho em curso, tipo novo e regiões automáticas. */
+function useAreasUi() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<Pt[] | null>(null);
   const [type, setType] = useState<AreaType>('tela');
   const [showAuto, setShowAuto] = useState(false);
   const [detailError, setDetailError] = useState('');
+  const selectFromList = (id: string) => {
+    setDrawing(null);
+    setDetailError('');
+    setSelectedId(id);
+  };
+  return {
+    selectFromList,
+    selectedId,
+    setSelectedId,
+    drawing,
+    setDrawing,
+    type,
+    setType,
+    showAuto,
+    setShowAuto,
+    detailError,
+    setDetailError,
+  };
+}
+
+function AreasBody({
+  project,
+  facade,
+  scenarioId,
+}: {
+  project: Project;
+  facade: Facade;
+  scenarioId: string | undefined;
+}) {
+  const storeError = useProjects((s) => s.error);
+  const built = useFacadeSurface(project, facade);
+  const ui = useAreasUi();
+  const { selectedId, setSelectedId, drawing, setDrawing, type, setType } = ui;
+  const { showAuto, setShowAuto, detailError, setDetailError } = ui;
 
   const auto = useMemo(
     () => (showAuto && built && 'surface' in built ? autoAreas(built.surface) : null),
@@ -219,6 +266,11 @@ function AreasBody({ project, facade }: { project: Project; facade: Facade }) {
   );
   const drawn = useMemo(() => rankAuto(auto?.areas ?? []).slice(0, DRAW_MAX), [auto]);
   const selected = facade.areas.find((a) => a.id === selectedId) ?? null;
+  const confirmDelete = (a: Area) => {
+    if (!window.confirm(`Excluir a área "${a.nome}"? Isso não pode ser desfeito.`)) return;
+    void remove(a.id);
+    setSelectedId(null);
+  };
 
   const { change, finish, accept, remove } = useAreaActions({
     facade,
@@ -227,6 +279,7 @@ function AreasBody({ project, facade }: { project: Project; facade: Facade }) {
     setDrawing,
     setSelectedId,
     setDetailError,
+    scenarioId,
   });
 
   return (
@@ -267,15 +320,7 @@ function AreasBody({ project, facade }: { project: Project; facade: Facade }) {
       </Card>
       <Card className="space-y-3">
         <h2>Áreas da fachada</h2>
-        <AreaList
-          areas={facade.areas}
-          selectedId={selectedId}
-          onSelect={(id) => {
-            setDrawing(null);
-            setDetailError('');
-            setSelectedId(id);
-          }}
-        />
+        <AreaList areas={facade.areas} selectedId={selectedId} onSelect={ui.selectFromList} />
       </Card>
       {selected && (
         <AreaDetail
@@ -286,12 +331,7 @@ function AreasBody({ project, facade }: { project: Project; facade: Facade }) {
             void change(a);
             return '';
           }}
-          onDelete={() => {
-            if (window.confirm(`Excluir a área "${selected.nome}"? Isso não pode ser desfeito.`)) {
-              void remove(selected.id);
-              setSelectedId(null);
-            }
-          }}
+          onDelete={() => confirmDelete(selected)}
         />
       )}
       <AutoCard
@@ -307,24 +347,37 @@ function AreasBody({ project, facade }: { project: Project; facade: Facade }) {
 }
 
 export function AreasPage() {
-  const { projectId, facadeId } = useParams();
+  const { projectId, facadeId, scenarioId } = useParams();
   const { project, loading } = useOpenProject(projectId);
-  const facade = project?.fachadas.find((f) => f.id === facadeId);
-  const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
-  if (!project || !facade) {
+  const base = project?.fachadas.find((f) => f.id === facadeId);
+  const scenario = scenarioId ? project?.cenarios.find((c) => c.id === scenarioId) : undefined;
+  const facade = useMemo(
+    () => (base && scenarioId && scenario ? scenarioFacade(base, scenario) : base),
+    [base, scenarioId, scenario],
+  );
+  const missing = !project || !base || !facade || (scenarioId !== undefined && !scenario);
+  const back = !project
+    ? '/'
+    : scenario
+      ? `/projetos/${project.id}/cenarios`
+      : `/projetos/${project.id}/fachadas/${facadeId}`;
+  if (missing) {
     return (
       <>
         <PageHeader title="Áreas" back={back} />
         <Card>
-          <Empty>{loading ? 'Carregando…' : 'Fachada não encontrada neste projeto.'}</Empty>
+          <Empty>
+            {loading ? 'Carregando…' : 'Fachada ou cenário não encontrado neste projeto.'}
+          </Empty>
         </Card>
       </>
     );
   }
+  const where = scenario ? ` · cenário ${scenario.nome}` : '';
   return (
     <>
-      <PageHeader title={`Áreas da fachada ${facade.nome}`} back={back} />
-      <AreasBody project={project} facade={facade} />
+      <PageHeader title={`Áreas da fachada ${facade.nome}${where}`} back={back} />
+      <AreasBody project={project} facade={facade} scenarioId={scenarioId} />
     </>
   );
 }

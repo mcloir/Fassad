@@ -10,6 +10,7 @@ const MAX_PROFILE_MM = 10_000;
 
 const positiveMm = z.number().gt(0).lte(MAX_PROFILE_MM);
 const optionalPositiveMm = positiveMm.nullable();
+const optionalDelta = z.number().min(-1_000).max(1_000).nullable();
 const optionalWeight = z.number().gte(0).lte(1_000).nullable();
 
 /** Nome curto em uma linha: sem caracteres de controle nem de direção de texto. */
@@ -81,6 +82,12 @@ export const profileSchema = z
       pesoVolume: optionalWeight,
       pesoCorte: optionalWeight,
       pesoTela: optionalWeight,
+      /** Varredura do Δ do plano de acabamento ótimo (ADR 0009); `null` = não definido. */
+      passoMm: positiveMm.gte(0.1).nullable().default(null),
+      deltaMinMm: optionalDelta.default(null),
+      deltaMaxMm: optionalDelta.default(null),
+      /** Quanto cada pavimento pode se afastar do Δ da fachada; `null` = só por fachada. */
+      toleranciaPrumoMm: positiveMm.max(1_000).nullable().default(null),
     }),
   })
   .superRefine((p, ctx) => {
@@ -141,7 +148,15 @@ export function exampleProfile(): Profile {
     // Valores de EXEMPLO (não são norma): confira o limite de medida e a faixa de estrutura do projeto.
     levantamento: { medidaMaximaMm: 500, faixaEstruturaMm: 300 },
     dxf: { camadas: emptyLayerMap() },
-    otimizacao: { pesoVolume: null, pesoCorte: null, pesoTela: null },
+    otimizacao: {
+      pesoVolume: null,
+      pesoCorte: null,
+      pesoTela: null,
+      passoMm: null,
+      deltaMinMm: null,
+      deltaMaxMm: null,
+      toleranciaPrumoMm: null,
+    },
   };
 }
 

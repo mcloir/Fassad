@@ -2,7 +2,15 @@
  * Operações puras sobre o projeto: criam cópias, nunca alteram o original. Os ids vêm de quem
  * chama (no app, `crypto.randomUUID()`; nos dados sintéticos, o gerador com semente).
  */
-import { BASES, facadeHeightMm, type Facade, type Floor, type Project, type Wire } from './model';
+import {
+  BASES,
+  facadeHeightMm,
+  type Facade,
+  type Floor,
+  type Project,
+  type Scenario,
+  type Wire,
+} from './model';
 import { exampleProfile, type Profile } from './profile';
 
 export function newProject(input: { id: string; nome: string; now: Date }): Project {
@@ -52,8 +60,23 @@ export function putFacade(p: Project, facade: Facade, now: Date): Project {
   return touch({ ...p, fachadas }, now);
 }
 
+/** Grava um cenário (novo ou existente). */
+export function putScenario(p: Project, sc: Scenario, now: Date): Project {
+  const exists = p.cenarios.some((c) => c.id === sc.id);
+  const cenarios = exists ? p.cenarios.map((c) => (c.id === sc.id ? sc : c)) : [...p.cenarios, sc];
+  return touch({ ...p, cenarios }, now);
+}
+
+export function removeScenario(p: Project, scenarioId: string, now: Date): Project {
+  return touch({ ...p, cenarios: p.cenarios.filter((c) => c.id !== scenarioId) }, now);
+}
+
 export function removeFacade(p: Project, facadeId: string, now: Date): Project {
-  return touch({ ...p, fachadas: p.fachadas.filter((f) => f.id !== facadeId) }, now);
+  const cenarios = p.cenarios.map((c) => ({
+    ...c,
+    fachadas: c.fachadas.filter((e) => e.fachadaId !== facadeId),
+  }));
+  return touch({ ...p, fachadas: p.fachadas.filter((f) => f.id !== facadeId), cenarios }, now);
 }
 
 /** Pavimentos em ordem de cota (de baixo para cima). */

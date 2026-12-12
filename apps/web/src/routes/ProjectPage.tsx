@@ -122,9 +122,14 @@ function ResultsCard({ project }: { project: Project }) {
         O mapa de espessura de cada fachada está na tela da fachada ("Ver mapa"). Os quantitativos
         de todas as fachadas ficam numa tela só.
       </p>
-      <LinkButton to={`/projetos/${project.id}/quantitativos`} variant="secondary">
-        Ver quantitativos
-      </LinkButton>
+      <div className="flex flex-wrap gap-2">
+        <LinkButton to={`/projetos/${project.id}/quantitativos`} variant="secondary">
+          Ver quantitativos
+        </LinkButton>
+        <LinkButton to={`/projetos/${project.id}/cenarios`} variant="secondary">
+          Cenários e comparação
+        </LinkButton>
+      </div>
     </Card>
   );
 }

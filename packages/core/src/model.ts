@@ -21,6 +21,7 @@ export const LIMITS = {
   areas: 5_000,
   vertices: 200,
   cenarios: 100,
+  deltaMm: 1_000,
   nome: 120,
   rotuloArame: 12,
   observacao: 500,
@@ -90,7 +91,29 @@ export const areaSchema = z.strictObject({
   poligono: openingSchema.shape.poligono,
 });
 
-export const scenarioSchema = z.strictObject({ id, nome: name, observacao: noteSchema });
+const delta = z.number().min(-LIMITS.deltaMm).max(LIMITS.deltaMm);
+
+/** Decisões de um cenário sobre uma fachada (ADR 0009). */
+export const scenarioFacadeSchema = z.strictObject({
+  fachadaId: id,
+  /** Deslocamento do plano de acabamento da fachada: t' = t + Δ. */
+  deltaMm: delta,
+  /** Ajuste somado ao Δ da fachada, por pavimento. */
+  deltasPavimento: z
+    .array(z.strictObject({ pavimentoId: id, deltaMm: delta }))
+    .max(LIMITS.pavimentos),
+  areas: z.array(areaSchema).max(LIMITS.areas),
+});
+
+export const SCENARIO_ORIGINS = ['levantamento', 'duplicado', 'sugestao'] as const;
+
+export const scenarioSchema = z.strictObject({
+  id,
+  nome: name,
+  observacao: noteSchema,
+  origem: z.enum(SCENARIO_ORIGINS).default('levantamento'),
+  fachadas: z.array(scenarioFacadeSchema).max(LIMITS.fachadas).default([]),
+});
 
 export const facadeSchema = z
   .strictObject({
@@ -133,6 +156,7 @@ export const projectSchema = z
       ctx,
       'cenarios',
     );
+    p.cenarios.forEach((c, i) => checkScenario(p, c, i, ctx));
   });
 
 export type Floor = z.infer<typeof floorSchema>;
@@ -141,6 +165,8 @@ export type Point = z.infer<typeof pointSchema>;
 export type Opening = z.infer<typeof openingSchema>;
 export type Area = z.infer<typeof areaSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
+export type ScenarioFacade = z.infer<typeof scenarioFacadeSchema>;
+export type ScenarioOrigin = (typeof SCENARIO_ORIGINS)[number];
 export type Facade = z.infer<typeof facadeSchema>;
 export type Project = z.infer<typeof projectSchema>;
 
@@ -227,6 +253,57 @@ function checkWires(f: Facade, ctx: Ctx) {
   });
 }
 
+function checkShapes(
+  shapes: ReadonlyArray<readonly [PropertyKey[], Opening['poligono']]>,
+  f: Pick<Facade, 'larguraMm' | 'pavimentos'>,
+  ctx: Ctx,
+) {
+  const height = facadeHeightMm(f);
+  for (const [path, poly] of shapes) {
+    const outside = poly.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);
+    const message = outside
+      ? 'A forma sai dos limites da fachada.'
+      : polygonAreaMm2(poly) <= 0
+        ? 'A forma não tem área.'
+        : null;
+    if (message) ctx.addIssue({ code: 'custom', path, message });
+  }
+}
+
+/**
+ * Cada entrada de um cenário aponta uma fachada que existe, com áreas dentro dela. Ajuste de
+ * pavimento que já não existe é ignorado (apagar pavimento não invalida o cenário).
+ */
+function checkScenario(p: { fachadas: Facade[] }, c: Scenario, ci: number, ctx: Ctx) {
+  const seen = new Set<string>();
+  c.fachadas.forEach((e, ei) => {
+    const at = ['cenarios', ci, 'fachadas', ei];
+    const f = p.fachadas.find((x) => x.id === e.fachadaId);
+    if (!f || seen.has(e.fachadaId)) {
+      const message = f
+        ? 'Fachada repetida no cenário.'
+        : 'O cenário aponta uma fachada que não existe.';
+      return void ctx.addIssue({ code: 'custom', path: [...at, 'fachadaId'], message });
+    }
+    seen.add(e.fachadaId);
+    duplicates(
+      e.deltasPavimento.map((d) => d.pavimentoId),
+      ctx,
+      `cenarios.${ci}.fachadas.${ei}.deltasPavimento`,
+    );
+    duplicates(
+      e.areas.map((a) => a.id),
+      ctx,
+      `cenarios.${ci}.fachadas.${ei}.areas`,
+    );
+    checkShapes(
+      e.areas.map((a, ai) => [[...at, 'areas', ai], a.poligono] as const),
+      f,
+      ctx,
+    );
+  });
+}
+
 function checkFacade(f: Facade, ctx: Ctx) {
   duplicates(
     f.pavimentos.map((p) => p.id),
@@ -263,18 +340,13 @@ function checkFacade(f: Facade, ctx: Ctx) {
       message: 'Arames × pavimentos × bases passam do limite de pontos por fachada.',
     });
   }
-  const height = facadeHeightMm(f);
   const shapes = { vaos: f.vaos, zonasTela: f.zonasTela, areas: f.areas };
-  for (const [key, list] of Object.entries(shapes)) {
-    list.forEach((v, i) => {
-      const outside = v.poligono.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);
-      const message = outside
-        ? 'A forma sai dos limites da fachada.'
-        : polygonAreaMm2(v.poligono) <= 0
-          ? 'A forma não tem área.'
-          : null;
-      if (message) ctx.addIssue({ code: 'custom', path: [key, i], message });
-    });
-  }
+  checkShapes(
+    Object.entries(shapes).flatMap(([key, list]) =>
+      list.map((v, i) => [[key, i], v.poligono] as const),
+    ),
+    f,
+    ctx,
+  );
   checkPoints(f, ctx);
 }

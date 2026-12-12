@@ -190,3 +190,10 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 - **Defender (2 rodadas): SEGURO.** Rodada 1: ids de áreas repetidos (baixa); o esquema já os rejeitava e ganhou teste. Rodada 2: sanado.
 - **Arquiteto (7 itens), para a faxina:** A1 unidades e arredondamento centralizados no core; A2 nome padrão da área fora do core; A3 peças SVG e tipo `Point` compartilhados com `FacadeSketch` (prioridade); A4 `moveVertex`/`removeVertex` no core; A5 dividir `AreasPage`; A6 `meshQuantity` sem array intermediário; A7 mapeamento KIND→tipo junto de `KIND`.
 - **Eren (1 rodada): RESISTIU.** Polígono em gravata recusado ("A forma não tem área."). Não cobriu arquivos nem exportações.
+
+## Fase 6 — Cenários, plano de acabamento e comparação (ADR 0009)
+
+- **BOSS:** não rodou (trava do ciclo da Fase 4 segue ativa; só o usuário libera). Tela conferida à mão no navegador de visualização (criar cenário, lacunas por fachada, comparação com mapa e diferença de quantitativos, aviso de perfil incompleto na sugestão). Cenários novos já estão no script de evidências (`cenarios-cenarios.mjs`) para o dia em que a trava for liberada.
+- **Defender (2 rodadas): SEGURO.** Rodada 1: passo mínimo e tolerância de prumo gerando candidatos demais (média; piso de 0,1 mm no passo, teto de candidatos incluindo a tolerância), orçamento de trabalho só por fachada (baixa; orçamento acumulado entre fachadas e índice de células por pavimento) e `deltasPavimento` repetido (baixa; rejeitado no esquema).
+- **Arquiteto (4 itens), para a faxina:** A1 (prioridade) módulo SVG de elevação compartilhado por `GapMap`, `AreaEditor` e `FacadeSketch`; A2 `suggestPlane` com contexto de pontuação; A3 `scenarioFacade` por entrada e nome das áreas no core; A4 separar contornos automáticos e mover `AREA_STYLE`.
+- **Eren (1 rodada): RESISTIU.** Nome de cenário com HTML e fórmula exibido como texto; Δ absurdo recusado. Não testou o otimizador com perfil extremo válido nem exportações. O cenário de teste do Eren (nome com payload) está no projeto de exemplo do navegador de desenvolvimento, sem relevância para o repositório.

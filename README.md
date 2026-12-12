@@ -202,7 +202,7 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 - [x] Leitura de DXF (ASCII, 2D), mapeamento de _layers_ e proposta de arames (Fase 4)
 - [ ] Taliscas (quantidade pela regra de distância máxima)
 - [x] Desenho de áreas (corte, cheia, tela), regiões automáticas e quantitativo de tela (Fase 5)
-- [ ] Cenários e comparação com a superfície de controle
+- [x] Cenários, plano de acabamento deslocado, sugestão de plano ótimo e comparação com a superfície de controle (Fase 6)
 - [ ] Formulário PDF e importação por foto (OCR)
 - [ ] Exportação (PDF, CSV, DXF)
 - [ ] App Android (futuro)
