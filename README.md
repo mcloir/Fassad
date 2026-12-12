@@ -193,6 +193,8 @@ Se um arquivo protegido for commitado por engano, **avise o mantenedor imediatam
 
 ## Roadmap
 
+O escopo completo, com regras de cálculo, fases e critérios de aceite, está em [`docs/PROMPT-APP.md`](docs/PROMPT-APP.md).
+
 - [x] Esqueleto do app (pnpm, Vite, React, Tailwind, tema) e `core` com espessura e classificação de um ponto
 - [ ] `core`: modelo de dados completo e perfil de parâmetros
 - [ ] Planilha-modelo (emissão e importação)

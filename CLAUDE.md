@@ -2,7 +2,7 @@
 
 Ferramenta aberta, local-first (web em localhost), para mapear a geometria do substrato de fachadas e dimensionar o revestimento argamassado: espessura em cada ponto, áreas de corte, áreas de camadas com tela de reforço, cenários e quantitativos. Detalhes de escopo e roadmap no [README.md](README.md).
 
-**Antes de qualquer tarefa, leia o [README.md](README.md) e os ADRs em `docs/adr/`.** Eles contêm as decisões aprovadas. Não reabra decisões já tomadas; se uma decisão mudar, registre um novo ADR.
+**Antes de qualquer tarefa, leia o [docs/PROMPT-APP.md](docs/PROMPT-APP.md) (escopo completo e fases, fonte da verdade), o [README.md](README.md) e os ADRs em `docs/adr/`.** Eles contêm as decisões aprovadas. Não reabra decisões já tomadas; se uma decisão mudar, registre um novo ADR.
 
 Este repositório é **público** e recebe colaboradores. O desenvolvimento segue o mesmo processo do Staterly e do Cronian (agentes, ciclo executor × BOSS, revisão de segurança), descrito em [ADR 0001](docs/adr/0001-processo-de-desenvolvimento.md).
 
