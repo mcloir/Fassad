@@ -34,7 +34,7 @@ Regras: não delegar decisão de cálculo ou de design; conferir o `git diff` an
 
 Para toda tarefa com **mudança visível ao usuário** (telas, textos, mapas, números exibidos, relatórios) ou funcionalidade nova, o trabalho só está "pronto" depois deste ciclo. Refatorações internas, docs e mudanças sem efeito na tela ficam só com `pnpm lint && pnpm typecheck && pnpm test`.
 
-> **Estado atual:** o esqueleto do app já existe (`pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`). O script `scripts/gerar-evidencias.mjs` (que gera `evidencias/` com capturas e textos) ainda não existe: será criado a partir da base do Staterly, trocando as rotas (`ROUTES`) e o cenário fictício. Até lá, o BOSS e a triagem não têm o que avaliar.
+> **Estado atual:** o esqueleto do app já existe (`pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`). O script `scripts/gerar-evidencias.mjs` (`pnpm evidencias`) gera `evidencias/` com capturas e textos: cenários vazio, cheio e erro, desktop e celular, claro e escuro, relógio fixo e dados sintéticos. Tela nova entra em `ROUTES`; estado novo vira cenário. O script sobe o próprio servidor (porta 5199), mesmo com um `pnpm dev` aberto.
 
 Papéis: **você (executor)** implementa seguindo este arquivo; o **BOSS** (`.claude/agents/BOSS.md`) é o testador independente, só com ferramentas de leitura, que enxerga apenas `evidencias/`.
 
@@ -81,7 +81,7 @@ Guardadas em `boss.config.json`. O script recusa a rodada seguinte (código de s
 3. **Defeito repetido:** o mesmo defeito em 2 rodadas (assinaturas curtas com `boss-registrar.mjs --ids="…"`).
 4. **Teto de tempo:** 90 minutos desde a 1ª rodada da tarefa.
 
-Quando uma trava dispara, **pare**: informe ao usuário o que sobrou e qual trava disparou, sem esconder nada. **Só o usuário libera** mais rodadas ou inicia uma nova tarefa (`--nova-tarefa`). Nunca edite `boss.config.json` nem o estado para contornar a trava.
+Quando uma trava dispara, **pare**: informe ao usuário o que sobrou e qual trava disparou, sem esconder nada. **Só o usuário libera** mais rodadas ou inicia uma nova tarefa (`--nova-tarefa --liberado-pelo-usuario`; o histórico anterior é preservado). Nunca edite `boss.config.json` nem o estado para contornar a trava.
 
 ## Qualidade de código
 

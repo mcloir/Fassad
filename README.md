@@ -109,7 +109,7 @@ Fassad/
 │        ├─ styles.css     # tokens visuais (mesmos do Staterly)
 │        └─ ui/theme.ts    # motor de temas, com testes de contraste
 ├─ samples/        # (a criar) SOMENTE dados sintéticos
-├─ scripts/        # ciclo de testes (registro do BOSS; evidências a criar)
+├─ scripts/        # ciclo de testes (evidências e registro do BOSS)
 ├─ docs/
 │  ├─ design.md    # guia de comunicação visual
 │  └─ adr/         # decisões de arquitetura e de processo

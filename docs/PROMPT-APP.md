@@ -158,9 +158,8 @@ uma, o `planejador` quebra em passos de um commit.
 ### Fase 0 — Base (feita)
 
 Esqueleto pnpm/Vite/React/Tailwind, `kit.tsx`, tema, `core` com espessura e classificação de um ponto,
-agentes e processo. **Pendente desta fase:** criar `scripts/gerar-evidencias.mjs` a partir da base do
-Staterly (rotas do Fassad, dados sintéticos com semente e relógio fixos, capturas desktop e celular,
-claro e escuro), para o ciclo do BOSS funcionar.
+agentes e processo, e `scripts/gerar-evidencias.mjs` (rotas do Fassad, dados sintéticos e relógio
+fixos, capturas desktop e celular, claro e escuro) para o ciclo do BOSS.
 
 ### Fase 1 — Modelo de dados, persistência e dados sintéticos
 
