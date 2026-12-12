@@ -197,3 +197,10 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 - **Defender (2 rodadas): SEGURO.** Rodada 1: passo mínimo e tolerância de prumo gerando candidatos demais (média; piso de 0,1 mm no passo, teto de candidatos incluindo a tolerância), orçamento de trabalho só por fachada (baixa; orçamento acumulado entre fachadas e índice de células por pavimento) e `deltasPavimento` repetido (baixa; rejeitado no esquema).
 - **Arquiteto (4 itens), para a faxina:** A1 (prioridade) módulo SVG de elevação compartilhado por `GapMap`, `AreaEditor` e `FacadeSketch`; A2 `suggestPlane` com contexto de pontuação; A3 `scenarioFacade` por entrada e nome das áreas no core; A4 separar contornos automáticos e mover `AREA_STYLE`.
 - **Eren (1 rodada): RESISTIU.** Nome de cenário com HTML e fórmula exibido como texto; Δ absurdo recusado. Não testou o otimizador com perfil extremo válido nem exportações. O cenário de teste do Eren (nome com payload) está no projeto de exemplo do navegador de desenvolvimento, sem relevância para o repositório.
+
+## Fase 7: formulário de campo e importação por foto (ADR 0010)
+
+- BOSS: não rodou (trava do ciclo da Fase 4, ver PENDENCIAS.md). Tela verificada à mão no navegador com foto sintética: marcadores achados, recortes corretos, posições gravadas conferidas no armazenamento.
+- Defender: rodada 1 (2 médias, 1 baixa: impressão digital do layout, bomba de descompressão, ruído sem teto) corrigida; rodada 2 SEGURO.
+- Eren: rodada 1 RESISTIU. Não alcançou a conferência (foto sem marcadores); cobertura da conferência só pela verificação manual e pelo Defender.
+- Arquiteto: A1 (ruído de ponto flutuante em arame movido) e A5(a, c) (tinta fraca, tipo do status) corrigidos. Faxina pendente: A2 (total de folhas e QR sem validar tamanho), A3 (chave de campo e payload do QR num só lugar, ids com ":"), A4 (regra "esta foto é desta folha" como função pura testável; memoizar layout), A6 (exports sem uso no index), A7 (jpeg com APP grande, filtro duplicado), A8 (índices por fachada).

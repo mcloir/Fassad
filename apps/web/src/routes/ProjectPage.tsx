@@ -18,6 +18,7 @@ import { formatMm } from '../ui/format';
 import { useProjects } from '../state/projects';
 import { newId } from '../state/ids';
 import { useOpenProject } from './useOpenProject';
+import { FormCard } from './FormCard';
 import { SurveyCard } from './SurveyCard';
 
 function RenameCard({ project }: { project: Project }) {
@@ -213,6 +214,7 @@ export function ProjectPage() {
       <RenameCard key={project.nome} project={project} />
       <FacadesCard project={project} />
       <SurveyCard project={project} />
+      <FormCard project={project} />
       <ResultsCard project={project} />
       <ProfileCard project={project} />
       <FileCard project={project} />

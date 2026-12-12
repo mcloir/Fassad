@@ -6,6 +6,7 @@ import { ImportReviewPage } from './routes/ImportReviewPage';
 import { ProjectPage } from './routes/ProjectPage';
 import { FacadePage } from './routes/FacadePage';
 import { SurveyGridPage } from './routes/SurveyGridPage';
+import { FormPhotoPage } from './routes/FormPhotoPage';
 import { SurveyReviewPage } from './routes/SurveyReviewPage';
 import { DxfImportPage } from './routes/DxfImportPage';
 import { AreasPage } from './routes/AreasPage';
@@ -54,6 +55,10 @@ export function App() {
           <Route path="projetos/:projectId/cenarios" element={<ScenariosPage />} />
           <Route path="projetos/:projectId/comparar" element={<ComparePage />} />
           <Route path="projetos/:projectId/quantitativos" element={<QuantitiesPage />} />
+          <Route
+            path="projetos/:projectId/fachadas/:facadeId/formulario"
+            element={<FormPhotoPage />}
+          />
           <Route path="projetos/:projectId/levantamento/conferir" element={<SurveyReviewPage />} />
           <Route path="espessura" element={<ThicknessPage />} />
           <Route path="aparencia" element={<AppearancePage />} />

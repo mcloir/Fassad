@@ -182,3 +182,65 @@ function relabelByPosition(f: Facade, prefix: string): Facade {
   const label = new Map(order);
   return { ...f, arames: f.arames.map((w) => ({ ...w, rotulo: label.get(w.id) ?? w.rotulo })) };
 }
+
+/** Menor deslocamento (mm) que conta como mover um arame. */
+export const MOVE_EPS_MM = 0.5;
+
+export interface DistancePlan {
+  /** Arames na ordem da esquerda para a direita, com a posição nova (mm). */
+  moves: Array<{ wireId: string; fromMm: number; toMm: number; locked: boolean }>;
+  /** Arames travados que mudariam de posição: só entram no resultado se `allowLocked`. */
+  lockedMoves: number;
+}
+
+export type DistanceResult =
+  { ok: true; plan: DistancePlan; facade: Facade } | { ok: false; error: string };
+
+/**
+ * Posição dos arames a partir das distâncias ao arame anterior (ADR 0010): cada x novo é o do
+ * anterior (já recalculado) mais a distância; distância ausente mantém o espaçamento atual do
+ * par; o primeiro arame é a referência. Recusa o plano todo se algum arame sair da largura ou
+ * dois ficarem na mesma posição. Travado não se move, salvo `allowLocked`.
+ */
+export function planWireDistances(
+  f: Facade,
+  distancesMm: ReadonlyMap<string, number | null>,
+  allowLocked: boolean,
+): DistanceResult {
+  const wires = sortedWires(f);
+  const moves: DistancePlan['moves'] = [];
+  let prevOld = 0;
+  let prevNew = 0;
+  let lockedMoves = 0;
+  for (let i = 0; i < wires.length; i++) {
+    const w = wires[i]!;
+    let to = w.xMm;
+    if (i > 0) {
+      const d = distancesMm.get(w.id) ?? null;
+      to = prevNew + (d ?? w.xMm - prevOld);
+      if (d !== null && !(d > 0))
+        return { ok: false, error: 'A distância entre arames precisa ser maior que zero.' };
+    }
+    // Ruído de ponto flutuante não é movimento: dentro de meio milímetro o arame fica onde está.
+    if (Math.abs(to - w.xMm) < MOVE_EPS_MM) to = w.xMm;
+    if (to !== w.xMm && w.travado) {
+      lockedMoves++;
+      if (!allowLocked) to = w.xMm;
+    }
+    if (to > f.larguraMm || to < 0) {
+      return { ok: false, error: `O arame ${w.rotulo} sairia da largura da fachada.` };
+    }
+    if (i > 0 && !(to > prevNew)) {
+      return {
+        ok: false,
+        error: `O arame ${w.rotulo} ficaria na posição do anterior ou antes dele.`,
+      };
+    }
+    moves.push({ wireId: w.id, fromMm: w.xMm, toMm: to, locked: w.travado });
+    prevOld = w.xMm;
+    prevNew = to;
+  }
+  const byId = new Map(moves.map((m) => [m.wireId, m.toMm]));
+  const facade = { ...f, arames: f.arames.map((a) => ({ ...a, xMm: byId.get(a.id) ?? a.xMm })) };
+  return { ok: true, plan: { moves, lockedMoves }, facade };
+}

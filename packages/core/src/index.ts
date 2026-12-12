@@ -137,8 +137,11 @@ export {
 export { applyLayout, layoutImpact, type LayoutImpact } from './layout-apply';
 export {
   applyWirePlan,
+  planWireDistances,
   planWires,
   proposeWires,
+  type DistancePlan,
+  type DistanceResult,
   type WirePlan,
   type WireProposal,
   type WireProposalInput,
@@ -182,3 +185,17 @@ export {
   type ScenarioSuggestion,
   type Suggestion,
 } from './optimize';
+export {
+  applyFormChanges,
+  currentGapMm,
+  currentMeasureMm,
+  entryStatus,
+  formChanges,
+  lockedMoves,
+  parseDigits,
+  type DigitsRead,
+  type FormApply,
+  type FormChanges,
+  type FormEntry,
+  type RowStatus,
+} from './form-reading';

@@ -203,7 +203,7 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 - [ ] Taliscas (quantidade pela regra de distância máxima)
 - [x] Desenho de áreas (corte, cheia, tela), regiões automáticas e quantitativo de tela (Fase 5)
 - [x] Cenários, plano de acabamento deslocado, sugestão de plano ótimo e comparação com a superfície de controle (Fase 6)
-- [ ] Formulário PDF e importação por foto (OCR)
+- [x] Formulário PDF e importação por foto, com distância entre arames (conferência obrigatória; sem reconhecimento automático de manuscrito, ADR 0010)
 - [ ] Exportação (PDF, CSV, DXF)
 - [ ] App Android (futuro)
 

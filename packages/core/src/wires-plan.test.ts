@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { newFacade } from './project';
-import { applyWirePlan, planWires, proposeWires, type WireProposalInput } from './wires-plan';
+import type { Facade } from './model';
+import {
+  applyWirePlan,
+  planWireDistances,
+  planWires,
+  proposeWires,
+  type WireProposalInput,
+} from './wires-plan';
 
 const input = (over: Partial<WireProposalInput> = {}): WireProposalInput => ({
   larguraMm: 6000,
@@ -148,5 +155,77 @@ describe('plano de regeneração', () => {
     expect(same.acrescentar).toHaveLength(0);
     const other = planWires(f, [{ xMm: 1.001, sobreVao: false, travado: false }]);
     expect(other.acrescentar).toHaveLength(1);
+  });
+});
+
+describe('posição dos arames pelas distâncias (ADR 0010)', () => {
+  const f = (over: Partial<Facade> = {}): Facade => ({
+    id: 'f',
+    nome: 'F',
+    larguraMm: 10000,
+    partidaMm: 150,
+    pavimentos: [],
+    arames: [
+      { id: 'a', rotulo: 'A1', xMm: 0, travado: false },
+      { id: 'b', rotulo: 'A2', xMm: 3000, travado: false },
+      { id: 'c', rotulo: 'A3', xMm: 6000, travado: false },
+    ],
+    pontos: [],
+    vaos: [],
+    juntasVerticaisMm: [],
+    zonasTela: [],
+    areas: [],
+    ...over,
+  });
+  const xs = (r: ReturnType<typeof planWireDistances>) =>
+    r.ok ? r.facade.arames.map((a) => a.xMm) : r.error;
+
+  it('soma as distâncias a partir do primeiro arame; ausente mantém o espaçamento do par', () => {
+    expect(
+      xs(
+        planWireDistances(
+          f(),
+          new Map([
+            ['b', 2950],
+            ['c', 3100],
+          ]),
+          false,
+        ),
+      ),
+    ).toEqual([0, 2950, 6050]);
+    expect(xs(planWireDistances(f(), new Map([['b', 2950]]), false))).toEqual([0, 2950, 5950]);
+    expect(xs(planWireDistances(f(), new Map(), false))).toEqual([0, 3000, 6000]);
+  });
+
+  it('recusa arame fora da largura (limite exato aceita), distância zero e arames na mesma posição', () => {
+    expect(xs(planWireDistances(f(), new Map([['c', 7000]]), false))).toEqual([0, 3000, 10000]);
+    expect(planWireDistances(f(), new Map([['c', 7001]]), false)).toMatchObject({ ok: false });
+    expect(planWireDistances(f(), new Map([['b', 0]]), false)).toMatchObject({ ok: false });
+    expect(planWireDistances(f(), new Map([['b', -5]]), false)).toMatchObject({ ok: false });
+  });
+
+  it('arame travado só se move com confirmação explícita', () => {
+    const locked = f({
+      arames: f().arames.map((a) => (a.id === 'b' ? { ...a, travado: true } : a)),
+    });
+    const blocked = planWireDistances(locked, new Map([['b', 2900]]), false);
+    expect(xs(blocked)).toEqual([0, 3000, 6000]);
+    expect(blocked.ok && blocked.plan.lockedMoves).toBe(1);
+    const allowed = planWireDistances(locked, new Map([['b', 2900]]), true);
+    expect(xs(allowed)).toEqual([0, 2900, 5900]);
+  });
+
+  it('ruído de ponto flutuante não conta como movimento (nem de arame travado)', () => {
+    const odd = f({
+      arames: [
+        { id: 'a', rotulo: 'A1', xMm: 0.1, travado: false },
+        { id: 'b', rotulo: 'A2', xMm: 0.3, travado: true },
+        { id: 'c', rotulo: 'A3', xMm: 3000.3, travado: false },
+      ],
+    });
+    const r = planWireDistances(odd, new Map([['c', 3000]]), true);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.plan.moves.map((m) => m.toMm)).toEqual([0.1, 0.3, 3000.3]);
+    expect(r.plan.lockedMoves).toBe(0);
   });
 });
