@@ -61,7 +61,7 @@ function MeasureCell({ value, label, row, col, onCommit, onMove }: CellProps) {
       data-cell={`${row}:${col}`}
       aria-label={label}
       aria-invalid={invalid}
-      className={`w-16 px-2 text-right tabular-nums sm:w-20 sm:px-3 ${invalid ? 'border-red-600 dark:border-red-400' : ''}`}
+      className={`w-16 px-2 text-right tabular-nums sm:w-20 sm:px-3 ${invalid ? 'border-negative' : ''}`}
       inputMode="decimal"
       autoComplete="off"
       value={text}
