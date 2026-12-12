@@ -5,6 +5,12 @@
   "minTokens": 80,
   "threshold": 1,
   "reporters": ["console"],
-  "gitignore": true,
-  "ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/*.test.*"]
+  "gitignore": false,
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/evidencias/**",
+    "**/*.test.*"
+  ]
 }
