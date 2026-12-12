@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Lock, LockOpen, Trash2 } from 'lucide-react';
 import {
   appendWire,
   LIMITS,
@@ -41,8 +41,14 @@ function WireRow({ facade, wire }: { facade: Facade; wire: Wire }) {
     const taken = clash(facade, wire.id, rotulo.trim(), xMm);
     if (taken) return setError(taken);
     setError('');
-    const next = putWire(facade, { ...wire, rotulo: rotulo.trim(), xMm });
+    // Mexer à mão trava o arame: a proposta automática não o desfaz (ADR 0007).
+    const next = putWire(facade, { ...wire, rotulo: rotulo.trim(), xMm, travado: true });
     await update((p, now) => putFacade(p, next, now));
+  };
+  const toggleLock = async () => {
+    await update((p, now) =>
+      putFacade(p, putWire(facade, { ...wire, travado: !wire.travado }), now),
+    );
   };
   const remove = async () => {
     const points = facade.pontos.filter((p) => p.arameId === wire.id).length;
@@ -73,6 +79,24 @@ function WireRow({ facade, wire }: { facade: Facade; wire: Wire }) {
         <button
           type="button"
           className="ui-icon-btn"
+          aria-pressed={wire.travado}
+          aria-label={`${wire.travado ? 'Destravar' : 'Travar'} o arame ${wire.rotulo}`}
+          title={
+            wire.travado
+              ? 'Travado: a proposta não o move. Clique para destravar.'
+              : 'Destravado: a proposta pode movê-lo. Clique para travar.'
+          }
+          onClick={() => void toggleLock()}
+        >
+          {wire.travado ? (
+            <Lock aria-hidden className="h-5 w-5" />
+          ) : (
+            <LockOpen aria-hidden className="h-5 w-5" />
+          )}
+        </button>
+        <button
+          type="button"
+          className="ui-icon-btn"
           aria-label={`Remover o arame ${wire.rotulo}`}
           title="Remover arame (pede confirmação)"
           onClick={() => void remove()}
@@ -100,7 +124,13 @@ function AddWireForm({ facade }: { facade: Facade }) {
     const taken = clash(facade, null, label, xMm);
     if (taken) return setError(taken);
     setError('');
-    const next = appendWire(facade, { id: newId(), rotulo: label, xMm });
+    const id = newId();
+    const next = putWire(appendWire(facade, { id, rotulo: label, xMm }), {
+      id,
+      rotulo: label,
+      xMm,
+      travado: true,
+    });
     if (await update((p, now) => putFacade(p, next, now))) {
       setRotulo('');
       setPosicao('');
@@ -141,14 +171,15 @@ export function WiresCard({ facade }: { facade: Facade }) {
       <p className="text-xs ui-muted">
         Da esquerda para a direita: rótulo e posição (m) a partir da borda esquerda da fachada. As
         alterações são gravadas ao sair do campo; remover apaga também as medidas do arame e pede
-        confirmação.
+        confirmação. O cadeado trava o arame contra a proposta automática; o que você cria ou move
+        aqui já fica travado.
       </p>
       {wires.length === 0 ? (
         <Empty>Nenhum arame. Adicione o primeiro abaixo.</Empty>
       ) : (
         <ul className="divide-y divide-line">
           {wires.map((w) => (
-            <WireRow key={`${w.id}|${w.rotulo}|${w.xMm}`} facade={facade} wire={w} />
+            <WireRow key={`${w.id}|${w.rotulo}|${w.xMm}|${w.travado}`} facade={facade} wire={w} />
           ))}
         </ul>
       )}

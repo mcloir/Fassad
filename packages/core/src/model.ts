@@ -16,6 +16,8 @@ export const LIMITS = {
   arames: 500,
   pontosPorFachada: 100_000,
   vaos: 5_000,
+  juntas: 500,
+  zonasTela: 5_000,
   vertices: 200,
   cenarios: 100,
   nome: 120,
@@ -87,6 +89,10 @@ export const facadeSchema = z
     arames: z.array(wireSchema).max(LIMITS.arames),
     pontos: z.array(pointSchema).max(LIMITS.pontosPorFachada),
     vaos: z.array(openingSchema).max(LIMITS.vaos),
+    /** Posições x das juntas verticais (do DXF ou digitadas), ADR 0007. */
+    juntasVerticaisMm: z.array(coord).max(LIMITS.juntas).default([]),
+    /** Zonas de tela de projeto (polígonos, do DXF); a Fase 5 as quantifica. */
+    zonasTela: z.array(openingSchema).max(LIMITS.zonasTela).default([]),
   })
   .superRefine(checkFacade);
 
@@ -220,6 +226,11 @@ function checkFacade(f: Facade, ctx: Ctx) {
     ctx,
     'vaos',
   );
+  duplicates(
+    f.zonasTela.map((v) => v.id),
+    ctx,
+    'zonasTela',
+  );
   checkFloors(f, ctx);
   checkWires(f, ctx);
   // Arames × pavimentos × bases não passam do teto de pontos: planilha e grade têm tamanho limitado.
@@ -231,14 +242,17 @@ function checkFacade(f: Facade, ctx: Ctx) {
     });
   }
   const height = facadeHeightMm(f);
-  f.vaos.forEach((v, i) => {
-    const outside = v.poligono.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);
-    const message = outside
-      ? 'O vão sai dos limites da fachada.'
-      : polygonAreaMm2(v.poligono) <= 0
-        ? 'O vão não tem área.'
-        : null;
-    if (message) ctx.addIssue({ code: 'custom', path: ['vaos', i], message });
-  });
+  const shapes = { vaos: f.vaos, zonasTela: f.zonasTela };
+  for (const [key, list] of Object.entries(shapes)) {
+    list.forEach((v, i) => {
+      const outside = v.poligono.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);
+      const message = outside
+        ? 'A forma sai dos limites da fachada.'
+        : polygonAreaMm2(v.poligono) <= 0
+          ? 'A forma não tem área.'
+          : null;
+      if (message) ctx.addIssue({ code: 'custom', path: [key, i], message });
+    });
+  }
   checkPoints(f, ctx);
 }

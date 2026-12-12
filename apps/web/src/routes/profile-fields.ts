@@ -179,9 +179,18 @@ function setAt(obj: Record<string, unknown>, path: string, value: unknown) {
 const toText = (v: unknown) => (typeof v === 'number' ? String(v).replace('.', ',') : '');
 
 export function draftFromProfile(p: Profile): ProfileDraft {
-  const d: ProfileDraft = { nome: p.nome };
+  // O mapeamento de camadas do DXF não tem campo na tela: viaja no rascunho como texto JSON.
+  const d: ProfileDraft = { nome: p.nome, dxf: JSON.stringify(p.dxf.camadas) };
   for (const f of ALL_FIELDS) d[f.path] = toText(getAt(p, f.path));
   return d;
+}
+
+function dxfFromDraft(d: ProfileDraft): unknown {
+  try {
+    return JSON.parse(d.dxf ?? '{}') as unknown;
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -189,7 +198,7 @@ export function draftFromProfile(p: Profile): ProfileDraft {
  * texto que não é número vira NaN, que o esquema recusa no campo certo.
  */
 export function profileFromDraft(d: ProfileDraft): unknown {
-  const out: Record<string, unknown> = { nome: d.nome ?? '' };
+  const out: Record<string, unknown> = { nome: d.nome ?? '', dxf: { camadas: dxfFromDraft(d) } };
   for (const f of ALL_FIELDS) {
     const text = (d[f.path] ?? '').trim();
     const n = parseDecimal(text);

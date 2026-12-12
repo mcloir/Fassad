@@ -163,3 +163,23 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 ### Eren (1 rodada)
 
 - **RESISTIU**, cobertura parcial: não montou arquivos maliciosos nem exportações, e não testou o teto de medida plausível ao digitar. O achado `medida-implausivel-aceita-importacao` segue **a confirmar**.
+
+## Fase 4 — Projeto em DXF e proposta de arames (ADR 0007)
+
+### BOSS (rodada 4; a rodada 5 foi barrada pela trava do ciclo)
+
+- Rodada 4: REPROVADO (1 alta, 3 médias, 1 minor). Corrigidos: nomes de camada quebrando no celular (grade em coluna), "arames mantidos" sem explicação (texto "já na posição proposta ou travados"), zona de tela quase invisível (hachura proporcional ao desenho, com contorno), rótulos misturados após aplicar a proposta (renumeração da esquerda para a direita no padrão existente). O sufixo "(cópia N)" do nome do projeto vem do script de evidências, que recria o projeto de exemplo; não é defeito do app.
+- **Trava:** "2 rodadas seguidas sem reduzir críticas e altas". Não liberada (só o usuário libera). As correções não passaram por nova rodada do BOSS: **pendente de arbitragem** (ver `PENDENCIAS.md`).
+
+### Defender (3 rodadas): SEGURO
+
+- Rodada 1: espaçamento mínimo de taliscas gerando arames demais (alta), perda silenciosa de vãos, zonas e juntas, fachada obsoleta ao aplicar, camada `__proto__`, mais de 20 camadas por elemento. Corrigidos: contagem antes de alocar e piso de 1 mm no perfil; impacto completo na confirmação; aplicação sobre a fachada atual com reconferência; `Map` para as camadas; aviso e não guardar o mapeamento acima de 20.
+- Rodada 2 e 3: fachada obsoleta no impacto. Corrigido. Fechou SEGURO.
+
+### Arquiteto
+
+- 9 achados. Feitos: A1 (token de cor no esboço), A2/A3 (mapeamento no `core`, com `Map` e mescla), A5 (`LayoutOk`), parte de A8 e do A4 (cartão de arquivo extraído). Ficam para a próxima faxina: A4 (helper de confirmação), A6, A7, A9.
+
+### Eren (1 rodada): RESISTIU, cobertura parcial
+
+- Não chegou a "Aplicar à fachada", à proposta de arames nem às travas; exportações não testadas.

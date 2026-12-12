@@ -1,6 +1,12 @@
 export { classifyThickness, cutDepthMm, thicknessMm } from './thickness';
 export type { ThicknessClass, ThicknessParams } from './thickness';
-export { exampleProfile, profileSchema, thicknessParamsOf, type Profile } from './profile';
+export {
+  exampleProfile,
+  MAX_LAYERS_PER_ELEMENT,
+  profileSchema,
+  thicknessParamsOf,
+  type Profile,
+} from './profile';
 export {
   BASES,
   LIMITS,
@@ -96,3 +102,37 @@ export {
   type FacadeQuantities,
 } from './quantities';
 export { inspectAt, type Inspection, type InspectKind } from './inspect';
+export {
+  DRAWING_ELEMENTS,
+  DRAWING_UNITS,
+  drawingLayers,
+  elementOfLayer,
+  guessElement,
+  initialAssignment,
+  layerMapOf,
+  mergeLayerMap,
+  interpretDrawing,
+  type Drawing,
+  type DrawingElement,
+  type DrawingPoint,
+  type DrawingShape,
+  type DrawingUnit,
+  type LayerAssignment,
+  type LayerMap,
+  type LayerSummary,
+  type Layout,
+  type LayoutOk,
+  type LayoutOptions,
+  type LayoutReport,
+  type LayoutShape,
+} from './drawing';
+export { applyLayout, layoutImpact, type LayoutImpact } from './layout-apply';
+export {
+  applyWirePlan,
+  planWires,
+  proposeWires,
+  type WirePlan,
+  type WireProposal,
+  type WireProposalInput,
+  type WireProposalResult,
+} from './wires-plan';

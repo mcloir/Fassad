@@ -199,8 +199,8 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 - [x] `core`: modelo de dados, perfil de parâmetros, arquivo de projeto `.fassad.json` e dados sintéticos; telas de projetos, fachadas, pavimentos e perfil, salvas no navegador (Fase 1)
 - [x] Planilha-modelo (emissão e importação) e digitação em grade (Fase 2)
 - [x] Superfície de controle, mapa de espessura e de classes por fachada, inspeção de ponto e quantitativos básicos (Fase 3)
-- [ ] Leitura de DXF e mapeamento de _layers_
-- [ ] Proposta e edição de arames e taliscas
+- [x] Leitura de DXF (ASCII, 2D), mapeamento de _layers_ e proposta de arames (Fase 4)
+- [ ] Taliscas (quantidade pela regra de distância máxima)
 - [ ] Desenho de áreas (corte, cheia, tela) e quantitativos
 - [ ] Cenários e comparação com a superfície de controle
 - [ ] Formulário PDF e importação por foto (OCR)

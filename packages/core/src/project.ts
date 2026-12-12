@@ -28,6 +28,8 @@ export function newFacade(input: { id: string; nome: string; larguraMm: number }
     arames: [],
     pontos: [],
     vaos: [],
+    juntasVerticaisMm: [],
+    zonasTela: [],
   };
 }
 

@@ -241,6 +241,12 @@ fixos, capturas desktop e celular, claro e escuro) para o ciclo do BOSS.
   reconhecimento dos dígitos **localmente no navegador** (sem serviço externo; bibliotecas sem envio de
   dados), e **tela de conferência obrigatória** mostrando cada valor lido ao lado do recorte da imagem,
   com os de baixa confiança destacados. Nada é gravado sem confirmação.
+- **Distância entre arames no formulário** (pedido do usuário): cada folha traz, para cada arame, a
+  caixa por dígito da **distância ao arame anterior** (mm), junto do valor previsto pelo projeto. A
+  equipe de obra a preenche; no envio, a conferência mostra o valor lido ao lado do recorte e, **só
+  depois da confirmação**, o app atualiza as posições dos arames (cada x = soma das distâncias a partir
+  do primeiro arame). Arame travado ou com medidas só muda com confirmação explícita; distância
+  ilegível ou que deixe o arame fora da largura nunca é aplicada em silêncio.
 - Fotos: EXIF descartado; a imagem não é guardada além do necessário.
 - Aceite: formulário sintético preenchido e fotografado é lido com conferência; valor ilegível nunca vira
   número silenciosamente.

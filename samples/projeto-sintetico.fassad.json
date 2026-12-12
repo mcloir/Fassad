@@ -48,6 +48,15 @@
         "medidaMaximaMm": 500,
         "faixaEstruturaMm": 300
       },
+      "dxf": {
+        "camadas": {
+          "contorno": [],
+          "pavimentos": [],
+          "vaos": [],
+          "juntas": [],
+          "tela": []
+        }
+      },
       "otimizacao": {
         "pesoVolume": null,
         "pesoCorte": null,
@@ -1668,6 +1677,10 @@
             ]
           }
         ],
+        "juntasVerticaisMm": [
+          12000
+        ],
+        "zonasTela": [],
         "pontos": [
           {
             "arameId": "f1-a01",
@@ -5780,6 +5793,10 @@
             ]
           }
         ],
+        "juntasVerticaisMm": [
+          12000
+        ],
+        "zonasTela": [],
         "pontos": [
           {
             "arameId": "f2-a01",
@@ -9384,6 +9401,10 @@
             ]
           }
         ],
+        "juntasVerticaisMm": [
+          8000
+        ],
+        "zonasTela": [],
         "pontos": [
           {
             "arameId": "f3-a01",
@@ -12220,6 +12241,10 @@
             ]
           }
         ],
+        "juntasVerticaisMm": [
+          8000
+        ],
+        "zonasTela": [],
         "pontos": [
           {
             "arameId": "f4-a01",

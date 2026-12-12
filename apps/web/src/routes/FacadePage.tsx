@@ -15,6 +15,7 @@ import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { FloorsCard } from './FloorsCard';
 import { WiresCard } from './WiresCard';
+import { WiresProposalCard } from './WiresProposalCard';
 
 function FacadeCard({ project, facade }: { project: Project; facade: Facade }) {
   const update = useProjects((s) => s.update);
@@ -140,6 +141,12 @@ export function FacadePage() {
             >
               Ver mapa
             </LinkButton>
+            <LinkButton
+              to={`/projetos/${project.id}/fachadas/${facade.id}/dxf`}
+              variant="secondary"
+            >
+              Importar DXF
+            </LinkButton>
           </div>
         }
       />
@@ -155,6 +162,7 @@ export function FacadePage() {
         facade={facade}
       />
       <FloorsCard facade={facade} />
+      <WiresProposalCard project={project} facade={facade} />
       <WiresCard facade={facade} />
       <DeleteCard project={project} facade={facade} />
     </>

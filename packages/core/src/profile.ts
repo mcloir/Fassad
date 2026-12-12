@@ -15,6 +15,20 @@ const optionalWeight = z.number().gte(0).lte(1_000).nullable();
 /** Nome curto em uma linha: sem caracteres de controle nem de direção de texto. */
 export const SINGLE_LINE = /^[^\p{Cc}\u202A-\u202E\u2066-\u2069]*$/u;
 
+const layerName = z.string().trim().min(1).max(64).regex(SINGLE_LINE);
+/** Camadas por elemento no perfil. */
+export const MAX_LAYERS_PER_ELEMENT = 20;
+const layerList = z.array(layerName).max(MAX_LAYERS_PER_ELEMENT).default([]);
+/** Camadas do DXF por elemento da fachada (ADR 0007). */
+const layerMapSchema = z.strictObject({
+  contorno: layerList,
+  pavimentos: layerList,
+  vaos: layerList,
+  juntas: layerList,
+  tela: layerList,
+});
+const emptyLayerMap = () => ({ contorno: [], pavimentos: [], vaos: [], juntas: [], tela: [] });
+
 export const profileSchema = z
   .strictObject({
     nome: z.string().trim().min(1).max(120).regex(SINGLE_LINE),
@@ -41,7 +55,8 @@ export const profileSchema = z
         pilarMm: optionalPositiveMm,
       }),
     }),
-    referencias: z.strictObject({ taliscaHMm: positiveMm, taliscaVMm: positiveMm }),
+    // Piso de 1 mm: distância menor só gera arames demais (sanidade, não norma).
+    referencias: z.strictObject({ taliscaHMm: positiveMm.gte(1), taliscaVMm: positiveMm.gte(1) }),
     juntas: z.strictObject({ horizontalMaxMm: positiveMm, verticalMaxMm: positiveMm }),
     calculo: z.strictObject({
       resolucaoMm: positiveMm.gte(1),
@@ -58,6 +73,8 @@ export const profileSchema = z
         faixaEstruturaMm: optionalPositiveMm.default(null),
       })
       .default({ medidaMaximaMm: null, faixaEstruturaMm: null }),
+    /** Mapeamento camada → elemento do DXF (ADR 0007): nomes de camada por elemento; vazio = sem mapa. */
+    dxf: z.strictObject({ camadas: layerMapSchema }).default({ camadas: emptyLayerMap() }),
     otimizacao: z.strictObject({
       pesoVolume: optionalWeight,
       pesoCorte: optionalWeight,
@@ -120,6 +137,7 @@ export function exampleProfile(): Profile {
     calculo: { resolucaoMm: 100, tetoCelulas: null },
     // Valores de EXEMPLO (não são norma): confira o limite de medida e a faixa de estrutura do projeto.
     levantamento: { medidaMaximaMm: 500, faixaEstruturaMm: 300 },
+    dxf: { camadas: emptyLayerMap() },
     otimizacao: { pesoVolume: null, pesoCorte: null, pesoTela: null },
   };
 }

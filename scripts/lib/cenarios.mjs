@@ -5,6 +5,7 @@
  */
 import { join } from 'node:path';
 import { runSurveyScenarios } from './cenarios-levantamento.mjs';
+import { runDxfScenarios } from './cenarios-dxf.mjs';
 import { runMapScenarios } from './cenarios-mapa.mjs';
 
 /** Telas sem dados (navegador novo, IndexedDB vazio). */
@@ -130,4 +131,5 @@ export async function runScenarios({ page, base, root, rec, tag, table }) {
   await full(page, base, root, rec, tag);
   await runSurveyScenarios({ page, base, root, rec, tag });
   await runMapScenarios({ page, base, rec, tag });
+  await runDxfScenarios({ page, base, root, rec, tag });
 }

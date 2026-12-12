@@ -211,6 +211,9 @@ importers:
       '@fassad/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@fassad/dxf':
+        specifier: workspace:*
+        version: link:../../packages/dxf
       '@fassad/planilha':
         specifier: workspace:*
         version: link:../../packages/planilha
@@ -254,6 +257,15 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  packages/dxf:
+    dependencies:
+      '@fassad/core':
+        specifier: workspace:*
+        version: link:../core
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
 
   packages/planilha:
     dependencies:

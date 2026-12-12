@@ -40,6 +40,8 @@ function small(): Project {
         pavimentos: floors,
         arames: wires,
         vaos: [],
+        juntasVerticaisMm: [],
+        zonasTela: [],
         pontos: f.pontos
           .filter((pt) => keep.has(pt.pavimentoId) && keepW.has(pt.arameId))
           .map((pt) => ({
