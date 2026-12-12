@@ -17,6 +17,8 @@
 *.las
 *.laz
 *.ply
+# Arquivo de projeto do Fassad: é projeto real (só os sintéticos de samples/ entram).
+*.fassad.json
 
 private/
 data/
@@ -30,6 +32,7 @@ levantamentos/
 !samples/**/*.csv
 !samples/**/*.xlsx
 !samples/**/*.pdf
+!samples/**/*.fassad.json
 
 # ===== Segredos e ambiente =====
 .env

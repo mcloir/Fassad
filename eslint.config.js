@@ -18,6 +18,30 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
+  // Código do app e do núcleo (ADR 0003, revisão do Defender): nada de console (dados de projeto
+  // não vão para log), nada de Math.random (ids reais com crypto.randomUUID) e nada de HTML cru.
+  {
+    files: ['apps/*/src/**', 'packages/*/src/**'],
+    ignores: SEM_LIMITE_DE_TAMANHO,
+    rules: {
+      'no-console': 'error',
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Use crypto.randomUUID() (ids) ou o gerador com semente (dados sintéticos).',
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Texto do usuário ou de arquivo é sempre exibido como texto.',
+        },
+      ],
+    },
+  },
   // Scripts de linha de comando falam no terminal.
   { files: ['scripts/**'], rules: { 'no-console': 'off' } },
   // Limites de código de produção (ADR 0001). Linhas úteis: vazias e comentários não contam.

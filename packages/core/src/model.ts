@@ -1,0 +1,229 @@
+/**
+ * Modelo de dados do projeto (ADR 0003): Projeto → Fachadas → Pavimentos, Arames, Pontos e Vãos,
+ * mais o perfil de parâmetros e os cenários. Medidas em mm; x da esquerda para a direita e y de
+ * baixo para cima, a partir do canto inferior esquerdo da fachada.
+ *
+ * Os esquemas são estritos e limitados: o mesmo esquema valida o arquivo importado (entrada não
+ * confiável) e o registro lido do armazenamento local.
+ */
+import { z } from 'zod';
+import { profileSchema, SINGLE_LINE } from './profile';
+
+/** Limites de quantidade e de texto (ADR 0003). Sobem só por ADR. */
+export const LIMITS = {
+  fachadas: 50,
+  pavimentos: 200,
+  arames: 500,
+  pontosPorFachada: 100_000,
+  vaos: 5_000,
+  vertices: 200,
+  cenarios: 100,
+  nome: 120,
+  rotuloArame: 12,
+  observacao: 500,
+} as const;
+
+/** Faixas de sanidade de entrada (barram lixo; não são parâmetro técnico). */
+const MAX_COORD_MM = 1_000_000;
+const MAX_MEDIDA_MM = 10_000;
+
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const name = z.string().trim().min(1).max(LIMITS.nome).regex(SINGLE_LINE);
+/** Texto livre de várias linhas: aceita quebra de linha e tabulação, nenhum outro controle. */
+const note = z
+  .string()
+  .max(LIMITS.observacao)
+  .regex(/^(?:[^\p{Cc}\u202A-\u202E\u2066-\u2069]|[\n\t])*$/u);
+const coord = z.number().gte(0).lte(MAX_COORD_MM);
+const isoDate = z.iso.date();
+const isoDateTime = z.iso.datetime({ offset: true });
+
+export const BASES = ['alvenaria', 'estrutura'] as const;
+export type Base = (typeof BASES)[number];
+
+export const floorSchema = z.strictObject({
+  id,
+  nome: name,
+  cotaMm: z.number().gte(-MAX_COORD_MM).lte(MAX_COORD_MM),
+  alturaMm: z.number().gt(0).lte(MAX_COORD_MM),
+});
+
+export const wireSchema = z.strictObject({
+  id,
+  rotulo: z.string().trim().min(1).max(LIMITS.rotuloArame).regex(SINGLE_LINE),
+  xMm: coord,
+  travado: z.boolean(),
+});
+
+export const pointSchema = z.strictObject({
+  arameId: id,
+  pavimentoId: id,
+  base: z.enum(BASES),
+  /** null = sem medida (lacuna no mapa), nunca zero. */
+  medidaMm: z.number().gte(0).lte(MAX_MEDIDA_MM).nullable(),
+  data: isoDate.nullable(),
+  observacao: note,
+});
+
+export const openingSchema = z.strictObject({
+  id,
+  nome: name,
+  poligono: z
+    .array(z.strictObject({ xMm: coord, yMm: z.number().gte(-MAX_COORD_MM).lte(MAX_COORD_MM) }))
+    .min(3)
+    .max(LIMITS.vertices),
+});
+
+export const scenarioSchema = z.strictObject({ id, nome: name, observacao: note });
+
+export const facadeSchema = z
+  .strictObject({
+    id,
+    nome: name,
+    larguraMm: z.number().gt(0).lte(MAX_COORD_MM),
+    /** Valor de partida desta fachada; null = o padrão do perfil. */
+    partidaMm: z.number().gt(0).lte(MAX_MEDIDA_MM).nullable(),
+    pavimentos: z.array(floorSchema).max(LIMITS.pavimentos),
+    arames: z.array(wireSchema).max(LIMITS.arames),
+    pontos: z.array(pointSchema).max(LIMITS.pontosPorFachada),
+    vaos: z.array(openingSchema).max(LIMITS.vaos),
+  })
+  .superRefine(checkFacade);
+
+export const projectSchema = z
+  .strictObject({
+    id,
+    nome: name,
+    criadoEm: isoDateTime,
+    atualizadoEm: isoDateTime,
+    perfil: profileSchema,
+    fachadas: z.array(facadeSchema).max(LIMITS.fachadas),
+    cenarios: z.array(scenarioSchema).max(LIMITS.cenarios),
+  })
+  .superRefine((p, ctx) => {
+    duplicates(
+      p.fachadas.map((f) => f.id),
+      ctx,
+      'fachadas',
+    );
+    duplicates(
+      p.cenarios.map((c) => c.id),
+      ctx,
+      'cenarios',
+    );
+  });
+
+export type Floor = z.infer<typeof floorSchema>;
+export type Wire = z.infer<typeof wireSchema>;
+export type Point = z.infer<typeof pointSchema>;
+export type Opening = z.infer<typeof openingSchema>;
+export type Scenario = z.infer<typeof scenarioSchema>;
+export type Facade = z.infer<typeof facadeSchema>;
+export type Project = z.infer<typeof projectSchema>;
+
+type Ctx = z.RefinementCtx;
+
+function duplicates(ids: readonly string[], ctx: Ctx, path: string) {
+  const seen = new Set<string>();
+  ids.forEach((value, i) => {
+    if (seen.has(value)) {
+      ctx.addIssue({ code: 'custom', path: [path, i, 'id'], message: 'Identificador repetido.' });
+    }
+    seen.add(value);
+  });
+}
+
+/** Altura total da fachada: topo do pavimento mais alto (0 sem pavimentos). */
+export function facadeHeightMm(f: Pick<Facade, 'pavimentos'>): number {
+  return f.pavimentos.reduce((top, p) => Math.max(top, p.cotaMm + p.alturaMm), 0);
+}
+
+/** Área de um polígono simples (fórmula do laço), em mm², sempre positiva. */
+export function polygonAreaMm2(poly: ReadonlyArray<{ xMm: number; yMm: number }>): number {
+  let twice = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % poly.length]!;
+    twice += a.xMm * b.yMm - b.xMm * a.yMm;
+  }
+  return Math.abs(twice) / 2;
+}
+
+/** Pavimentos não se sobrepõem (podem ter vão entre si). */
+function checkFloors(f: Facade, ctx: Ctx) {
+  const order = f.pavimentos.map((p, i) => ({ p, i })).sort((a, b) => a.p.cotaMm - b.p.cotaMm);
+  for (let k = 1; k < order.length; k++) {
+    const below = order[k - 1]!;
+    const above = order[k]!;
+    if (below.p.cotaMm + below.p.alturaMm > above.p.cotaMm) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pavimentos', above.i, 'cotaMm'],
+        message: 'O pavimento se sobrepõe ao pavimento de baixo.',
+      });
+    }
+  }
+}
+
+function checkPoints(f: Facade, ctx: Ctx) {
+  const wires = new Set(f.arames.map((a) => a.id));
+  const floors = new Set(f.pavimentos.map((p) => p.id));
+  const keys = new Set<string>();
+  f.pontos.forEach((pt, i) => {
+    if (!wires.has(pt.arameId) || !floors.has(pt.pavimentoId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pontos', i],
+        message: 'O ponto aponta para um arame ou pavimento que não existe.',
+      });
+    }
+    const key = `${pt.arameId}\u0000${pt.pavimentoId}\u0000${pt.base}`;
+    if (keys.has(key)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pontos', i],
+        message: 'Há dois pontos no mesmo arame, pavimento e base.',
+      });
+    }
+    keys.add(key);
+  });
+}
+
+function checkFacade(f: Facade, ctx: Ctx) {
+  duplicates(
+    f.pavimentos.map((p) => p.id),
+    ctx,
+    'pavimentos',
+  );
+  duplicates(
+    f.arames.map((a) => a.id),
+    ctx,
+    'arames',
+  );
+  duplicates(
+    f.vaos.map((v) => v.id),
+    ctx,
+    'vaos',
+  );
+  checkFloors(f, ctx);
+  f.arames.forEach((a, i) => {
+    if (a.xMm > f.larguraMm) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['arames', i, 'xMm'],
+        message: 'O arame fica fora da largura da fachada.',
+      });
+    }
+  });
+  const height = facadeHeightMm(f);
+  f.vaos.forEach((v, i) => {
+    const outside = v.poligono.some((q) => q.xMm > f.larguraMm || q.yMm < 0 || q.yMm > height);
+    const message = outside
+      ? 'O vão sai dos limites da fachada.'
+      : polygonAreaMm2(v.poligono) <= 0
+        ? 'O vão não tem área.'
+        : null;
+    if (message) ctx.addIssue({ code: 'custom', path: ['vaos', i], message });
+  });
+  checkPoints(f, ctx);
+}

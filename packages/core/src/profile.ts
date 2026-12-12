@@ -1,0 +1,116 @@
+/**
+ * Perfil de parâmetros (PROMPT-APP §5, ADR 0003). Tudo que é normativo ou de projeto vive aqui,
+ * nunca fixo no cálculo. Medidas em mm. `null` = "a definir pelo usuário".
+ */
+import { z } from 'zod';
+import type { ThicknessParams } from './thickness';
+
+/** Faixa de sanidade de entrada para distâncias do perfil (até 10 m): barra lixo, não é norma. */
+const MAX_PROFILE_MM = 10_000;
+
+const positiveMm = z.number().gt(0).lte(MAX_PROFILE_MM);
+const optionalPositiveMm = positiveMm.nullable();
+const optionalWeight = z.number().gte(0).lte(1_000).nullable();
+
+/** Nome curto em uma linha: sem caracteres de controle nem de direção de texto. */
+export const SINGLE_LINE = /^[^\p{Cc}\u202A-\u202E\u2066-\u2069]*$/u;
+
+export const profileSchema = z
+  .strictObject({
+    nome: z.string().trim().min(1).max(120).regex(SINGLE_LINE),
+    partida: z.strictObject({ padraoMm: positiveMm }),
+    camadas: z.strictObject({
+      minimaMm: positiveMm,
+      maximaMm: positiveMm,
+      totalMaximaMm: positiveMm,
+      finalAlvoMm: positiveMm,
+    }),
+    tela: z.strictObject({
+      limiteMm: positiveMm,
+      fioMm: positiveMm,
+      malhaHMm: positiveMm,
+      malhaVMm: positiveMm,
+      larguraRoloMm: optionalPositiveMm,
+      /** Rótulo neutro até o dono dizer se é transpasse ou espaçamento (PROMPT-APP §12, item 2). */
+      afastamentoEntreTelasMm: optionalPositiveMm,
+      perdaPct: z.number().gte(0).lte(100).nullable(),
+      faixas: z.strictObject({
+        fundoVigaMm: optionalPositiveMm,
+        topoVigaMm: optionalPositiveMm,
+        eixoLajeMm: optionalPositiveMm,
+        pilarMm: optionalPositiveMm,
+      }),
+    }),
+    referencias: z.strictObject({ taliscaHMm: positiveMm, taliscaVMm: positiveMm }),
+    juntas: z.strictObject({ horizontalMaxMm: positiveMm, verticalMaxMm: positiveMm }),
+    calculo: z.strictObject({
+      resolucaoMm: positiveMm,
+      tetoCelulas: z.number().int().gt(0).lte(10_000_000).nullable(),
+    }),
+    otimizacao: z.strictObject({
+      pesoVolume: optionalWeight,
+      pesoCorte: optionalWeight,
+      pesoTela: optionalWeight,
+    }),
+  })
+  .superRefine((p, ctx) => {
+    const { minimaMm, maximaMm, totalMaximaMm, finalAlvoMm } = p.camadas;
+    if (minimaMm > maximaMm) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['camadas', 'maximaMm'],
+        message: 'O máximo da camada precisa ser maior ou igual ao mínimo.',
+      });
+    }
+    if (maximaMm > totalMaximaMm) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['camadas', 'totalMaximaMm'],
+        message: 'O máximo total precisa ser maior ou igual ao máximo da camada.',
+      });
+    }
+    if (finalAlvoMm < minimaMm || finalAlvoMm > maximaMm) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['camadas', 'finalAlvoMm'],
+        message: 'A camada final alvo precisa ficar entre o mínimo e o máximo da camada.',
+      });
+    }
+  });
+
+export type Profile = z.infer<typeof profileSchema>;
+
+/**
+ * Perfil de EXEMPLO (valores do PROMPT-APP §5, de um projeto típico). Não é norma: a interface
+ * mostra "valores de exemplo: confira a norma e o projeto". O que o §5 deixa "a definir" é null.
+ */
+export function exampleProfile(): Profile {
+  return {
+    nome: 'Perfil de exemplo',
+    partida: { padraoMm: 150 },
+    camadas: { minimaMm: 20, maximaMm: 50, totalMaximaMm: 80, finalAlvoMm: 30 },
+    tela: {
+      limiteMm: 50,
+      fioMm: 1.24,
+      malhaHMm: 25,
+      malhaVMm: 25,
+      larguraRoloMm: null,
+      afastamentoEntreTelasMm: null,
+      perdaPct: null,
+      faixas: { fundoVigaMm: null, topoVigaMm: null, eixoLajeMm: null, pilarMm: null },
+    },
+    referencias: { taliscaHMm: 2000, taliscaVMm: 2000 },
+    juntas: { horizontalMaxMm: 3000, verticalMaxMm: 6000 },
+    calculo: { resolucaoMm: 100, tetoCelulas: null },
+    otimizacao: { pesoVolume: null, pesoCorte: null, pesoTela: null },
+  };
+}
+
+/** Limites de classificação de espessura tirados do perfil. */
+export function thicknessParamsOf(profile: Profile): ThicknessParams {
+  return {
+    minLayerMm: profile.camadas.minimaMm,
+    maxLayerMm: profile.camadas.maximaMm,
+    maxTotalMm: profile.camadas.totalMaximaMm,
+  };
+}
