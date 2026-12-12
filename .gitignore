@@ -1,0 +1,65 @@
+# ===== Projetos e dados protegidos (propriedade intelectual) =====
+# Nunca versionar projetos, levantamentos ou documentos de obra.
+*.dwg
+*.dxf
+*.dwl
+*.dwl2
+*.bak
+*.pdf
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.rvt
+*.ifc
+*.skp
+*.e57
+*.las
+*.laz
+*.ply
+
+private/
+data/
+local/
+projetos/
+levantamentos/
+
+# Exceções: somente dados SINTÉTICOS em samples/
+!samples/
+!samples/**/*.dxf
+!samples/**/*.csv
+!samples/**/*.xlsx
+!samples/**/*.pdf
+
+# ===== Segredos e ambiente =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+
+# ===== Node / TypeScript =====
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# ===== Editor / SO =====
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Claude Code (configuração local) =====
+.claude/settings.local.json
