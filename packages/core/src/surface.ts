@@ -220,13 +220,38 @@ function markOpenings(s: Surface, openings: Opening[]) {
   }
 }
 
-/** Superfície de controle de uma fachada, com a classificação de cada célula pelo perfil. */
-export function buildSurface(f: Facade, profile: Profile, cellCap?: number): Surface {
+/** Coluna da malha: intervalo entre dois arames (-1 fora deles) e a fração dentro do intervalo. */
+function columnInterpolation(xs: Float64Array, wires: Facade['arames']) {
+  const nx = Math.max(0, xs.length - 1);
+  const nw = wires.length;
+  const wxs = Float64Array.from(wires.map((w) => w.xMm));
+  const j = new Int32Array(nx).fill(-1);
+  const fx = new Float64Array(nx);
+  for (let c = 0; nw >= 2 && c < nx; c++) {
+    const cx = (xs[c]! + xs[c + 1]!) / 2;
+    if (cx < wxs[0]! || cx > wxs[nw - 1]!) continue;
+    const k = Math.min(findCell(wxs, cx), nw - 2);
+    j[c] = k;
+    fx[c] = (cx - wxs[k]!) / (wxs[k + 1]! - wxs[k]!);
+  }
+  return { j, fx };
+}
+
+/** Bilinear de uma célula entre os quatro nós vizinhos; NaN se algum nó não tem medida. */
+function bilinear(m: Float64Array, nw: number, row: RowInfo, j: number, fx: number): number {
+  const a = row.k0 * nw + j;
+  const b = row.k1 * nw + j;
+  const low = m[a]! * (1 - fx) + m[a + 1]! * fx;
+  const high = m[b]! * (1 - fx) + m[b + 1]! * fx;
+  return low * (1 - row.fy) + high * row.fy;
+}
+
+/** Superfície vazia (sem espessuras) com a malha e os atributos da fachada. */
+function emptySurface(f: Facade, profile: Profile, cellCap: number | undefined): Surface {
   const floors = sortedFloors(f);
   const wires = sortedWires(f);
   const height = facadeHeightMm(f);
-  const lev = profile.levantamento;
-  const band = lev.faixaEstruturaMm ?? 0;
+  const band = profile.levantamento.faixaEstruturaMm ?? 0;
   const geo: Geometry = {
     floors,
     band,
@@ -237,61 +262,49 @@ export function buildSurface(f: Facade, profile: Profile, cellCap?: number): Sur
   };
   const cap = Math.min(cellCap ?? Infinity, profile.calculo.tetoCelulas ?? DEFAULT_CELL_CAP);
   const { xs, ys, step } = buildAxes(geo, profile.calculo.resolucaoMm, cap);
-  const nx = xs.length - 1;
-  const ny = Math.max(0, ys.length - 1);
-  const d0 = startOffsetMm(f, profile);
-  const layers = layerParamsOf(profile);
-  const s: Surface = {
+  const cells = (xs.length - 1) * Math.max(0, ys.length - 1);
+  return {
     facadeId: f.id,
     widthMm: f.larguraMm,
     heightMm: height,
     xs,
     ys,
-    t: new Float64Array(nx * ny).fill(Number.NaN),
-    kind: new Uint8Array(nx * ny),
-    rowFloor: new Int32Array(ny),
-    rowBase: new Uint8Array(ny),
+    t: new Float64Array(cells).fill(Number.NaN),
+    kind: new Uint8Array(cells),
+    rowFloor: new Int32Array(Math.max(0, ys.length - 1)),
+    rowBase: new Uint8Array(Math.max(0, ys.length - 1)),
     floors,
-    startMm: d0,
-    layers,
+    startMm: startOffsetMm(f, profile),
+    layers: layerParamsOf(profile),
     resolutionMm: profile.calculo.resolucaoMm,
     effectiveResolutionMm: step,
     dataRangeMm: wires.length >= 2 ? [wires[0]!.xMm, wires.at(-1)!.xMm] : null,
     ignoredStructure:
       band === 0 && f.pontos.some((p) => p.base === 'estrutura' && p.medidaMm !== null),
   };
-  const nodes = [
-    nodeMatrix(f, floors, wires, 'alvenaria', d0),
-    nodeMatrix(f, floors, wires, 'estrutura', d0),
-  ] as const;
-  const rowsInfo = rowInfos(ys, floors, band);
-  const thicknessParams = thicknessParamsOf(profile);
-  const wxs = Float64Array.from(wires.map((w) => w.xMm));
+}
+
+/** Superfície de controle de uma fachada, com a classificação de cada célula pelo perfil. */
+export function buildSurface(f: Facade, profile: Profile, cellCap?: number): Surface {
+  const s = emptySurface(f, profile, cellCap);
+  const wires = sortedWires(f);
+  const nx = columns(s);
   const nw = wires.length;
-  const colJ = new Int32Array(nx).fill(-1);
-  const colF = new Float64Array(nx);
-  for (let c = 0; nw >= 2 && c < nx; c++) {
-    const cx = (xs[c]! + xs[c + 1]!) / 2;
-    if (cx < wxs[0]! || cx > wxs[nw - 1]!) continue;
-    const j = Math.min(findCell(wxs, cx), nw - 2);
-    colJ[c] = j;
-    colF[c] = (cx - wxs[j]!) / (wxs[j + 1]! - wxs[j]!);
-  }
-  for (let r = 0; r < ny; r++) {
+  const nodes = [
+    nodeMatrix(f, s.floors, wires, 'alvenaria', s.startMm),
+    nodeMatrix(f, s.floors, wires, 'estrutura', s.startMm),
+  ] as const;
+  const rowsInfo = rowInfos(s.ys, s.floors, profile.levantamento.faixaEstruturaMm ?? 0);
+  const thicknessParams = thicknessParamsOf(profile);
+  const col = columnInterpolation(s.xs, wires);
+  for (let r = 0; r < rows(s); r++) {
     const info = rowsInfo[r]!;
     s.rowFloor[r] = info.floor;
     s.rowBase[r] = info.base;
     if (info.floor < 0) continue;
-    const m = nodes[info.base];
     for (let c = 0; c < nx; c++) {
-      const j = colJ[c]!;
-      if (j < 0) continue;
-      const a = info.k0 * nw + j;
-      const b = info.k1 * nw + j;
-      const fx = colF[c]!;
-      const low = m[a]! * (1 - fx) + m[a + 1]! * fx;
-      const high = m[b]! * (1 - fx) + m[b + 1]! * fx;
-      const t = low * (1 - info.fy) + high * info.fy;
+      if (col.j[c]! < 0) continue;
+      const t = bilinear(nodes[info.base], nw, info, col.j[c]!, col.fx[c]!);
       if (!Number.isFinite(t)) continue;
       s.t[r * nx + c] = t;
       s.kind[r * nx + c] = KIND_OF_CLASS[classifyThickness(t, thicknessParams)];

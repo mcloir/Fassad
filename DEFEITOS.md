@@ -158,3 +158,8 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 ### Arquiteto
 
 - 11 achados (A1 a A11); ficam para a faxina da Fase 3, em commit separado (prioridade A1: dividir `buildSurface`).
+- Faxina: A1 feito (`buildSurface` dividida em `emptySurface`, `columnInterpolation` e `bilinear`, sem mudar números). A2 a A11 seguem para a próxima faxina.
+
+### Eren (1 rodada)
+
+- **RESISTIU**, cobertura parcial: não montou arquivos maliciosos nem exportações, e não testou o teto de medida plausível ao digitar. O achado `medida-implausivel-aceita-importacao` segue **a confirmar**.
