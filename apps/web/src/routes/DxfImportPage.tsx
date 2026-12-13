@@ -18,7 +18,7 @@ import {
   type LayerAssignment,
   type Project,
 } from '@fassad/core';
-import { readDxf } from '@fassad/dxf';
+import { FILE_TOO_LARGE_DXF, MAX_DXF_BYTES, readDxf } from '@fassad/dxf';
 import { Button, Card, Columns, ErrorText, PageHeader } from '../ui/kit';
 import { readChosenBytes } from '../ui/file';
 import { parseDecimal } from '../ui/format';
@@ -47,7 +47,7 @@ function useDxfDraft(project: Project) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const read = await readChosenBytes(file);
+    const read = await readChosenBytes(file, MAX_DXF_BYTES, FILE_TOO_LARGE_DXF);
     if ('error' in read) return setError(read.error);
     const result = readDxf(read.bytes);
     if (!result.ok) return setError(result.error);

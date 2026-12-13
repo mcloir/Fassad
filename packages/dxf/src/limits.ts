@@ -4,6 +4,13 @@
  */
 import type { ReadResult } from '@fassad/core';
 
+/**
+ * Teto de tamanho do arquivo DXF. Desenhos de obra passam fácil de 20 MB, então não vale o limite geral;
+ * o que protege a leitura são os limites de entidades, vértices e camadas. Este teto só evita estourar
+ * o limite de texto do navegador (~512 MB).
+ */
+export const MAX_DXF_BYTES = 256 * 1024 * 1024;
+export const FILE_TOO_LARGE_DXF = `O arquivo DXF passa de ${MAX_DXF_BYTES / 1024 / 1024} MB.`;
 export const MAX_ENTITIES = 200_000;
 export const MAX_VERTICES = 500_000;
 export const MAX_LAYERS = 500;

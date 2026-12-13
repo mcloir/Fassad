@@ -19,7 +19,7 @@ import {
 import { readDxf } from './read';
 import { writeDxf } from './write';
 import { sampleDxf, SAMPLE_LAYERS, SAMPLE_OFFSET } from './samples';
-import { MAX_ENTITIES, MAX_LAYERS, MAX_VERTICES } from './limits';
+import { MAX_DXF_BYTES, MAX_ENTITIES, MAX_LAYERS, MAX_VERTICES } from './limits';
 
 const bytes = (text: string) => strToU8(text);
 const read = (text: string) => readDxf(bytes(text));
@@ -286,7 +286,7 @@ describe('DXF: arquivo hostil', () => {
   });
 
   it('arquivo acima do limite de tamanho', () => {
-    const big = { length: 20 * 1024 * 1024 + 1 } as unknown as Uint8Array;
+    const big = { length: MAX_DXF_BYTES + 1 } as unknown as Uint8Array;
     expect(refused(big)).toContain('MB');
   });
 

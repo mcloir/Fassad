@@ -5,8 +5,6 @@
  */
 import { strFromU8 } from 'fflate';
 import {
-  MAX_FILE_CHARS,
-  FILE_TOO_LARGE,
   type Drawing,
   type DrawingPoint,
   type DrawingShape,
@@ -16,8 +14,10 @@ import {
 import {
   BAD_NUMBER,
   BAD_STRUCTURE,
+  FILE_TOO_LARGE_DXF,
   IS_DWG,
   MAX_COORD,
+  MAX_DXF_BYTES,
   MAX_ENTITIES,
   MAX_LAYER_CHARS,
   MAX_LAYERS,
@@ -285,7 +285,7 @@ function readSections(pairs: Pairs, st: State): { entities: boolean } | { error:
 
 /** Lê o DXF. A estrutura mal formada ou qualquer limite estourado recusa o arquivo inteiro. */
 export function readDxf(bytes: Uint8Array): ReadResult<Drawing> {
-  if (bytes.length > MAX_FILE_CHARS) return fail(FILE_TOO_LARGE);
+  if (bytes.length > MAX_DXF_BYTES) return fail(FILE_TOO_LARGE_DXF);
   const head = strFromU8(bytes.subarray(0, 32), true);
   if (/^AC10\d\d/.test(head)) return fail(IS_DWG);
   if (head.startsWith('AutoCAD Binary DXF') || bytes.subarray(0, 1024).includes(0)) {

@@ -22,7 +22,8 @@ arquivo nunca interpretado, metadados descartados.
   (arcos, círculos, splines, blocos, hachuras, textos, cotas) são **ignoradas e contadas** no relatório;
   nenhum texto do arquivo é guardado, só os nomes das camadas (sem caracteres de controle e com até 64
   caracteres). Seções de cabeçalho e metadados são descartadas, exceto `$INSUNITS` (sugestão de unidade).
-- Limites: 20 MB (o do arquivo de projeto), 200.000 entidades, 1.000.000 de vértices, 500 camadas. A
+- Limites: 256 MB (só um teto de segurança: desenhos de obra passam de 20 MB; quem protege a leitura são
+  os limites seguintes), 200.000 entidades, 1.000.000 de vértices, 500 camadas. A
   leitura é linear e para no primeiro limite, sem alocar o que ainda não conferiu. Coordenada precisa
   ser finita e até 1e9 unidades de desenho; depois da escala, até o teto de 1.000.000 mm do modelo.
 - Mensagens de recusa nunca repetem conteúdo do arquivo.

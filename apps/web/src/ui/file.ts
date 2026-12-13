@@ -19,8 +19,10 @@ export async function readChosenFile(file: File): Promise<{ text: string } | { e
 /** Lê o arquivo escolhido como bytes (planilha XLSX ou CSV), recusando antes o que passa do limite. */
 export async function readChosenBytes(
   file: File,
+  maxBytes = MAX_FILE_CHARS,
+  tooLarge = FILE_TOO_LARGE,
 ): Promise<{ bytes: Uint8Array } | { error: string }> {
-  if (file.size > MAX_FILE_CHARS) return { error: FILE_TOO_LARGE };
+  if (file.size > maxBytes) return { error: tooLarge };
   try {
     return { bytes: new Uint8Array(await file.arrayBuffer()) };
   } catch {
