@@ -68,12 +68,14 @@ export function PointsCard({
     <Card className="space-y-3">
       <h2>Pontos medidos</h2>
       <p className="text-xs ui-muted">{GLYPH_NOTE}</p>
-      <Segmented
-        label="Valor mostrado nos pontos"
-        value={d.valueMode}
-        onChange={d.setValueMode}
-        options={VALUE_MODES}
-      />
+      <div className="max-w-full overflow-x-auto">
+        <Segmented
+          label="Valor mostrado nos pontos"
+          value={d.valueMode}
+          onChange={d.setValueMode}
+          options={VALUE_MODES}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant={d.magnet ? 'primary' : 'secondary'}

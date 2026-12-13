@@ -115,21 +115,25 @@ export function SlicerCard({
       </p>
       <ErrorText>{invalid ? 'Digite um número, por exemplo 2,5.' : ''}</ErrorText>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-xs sm:text-sm">
           <thead>
             <tr className="text-left ui-muted">
-              <th className="py-1 pr-3 font-medium">Item</th>
-              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Levantamento</th>
-              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Com ajuste</th>
+              <th className="py-1 pr-2 font-medium sm:pr-3">Item</th>
+              <th className="whitespace-nowrap py-1 pr-2 text-right sm:pr-3 font-medium">
+                Levantamento
+              </th>
+              <th className="whitespace-nowrap py-1 pr-2 text-right sm:pr-3 font-medium">
+                Com ajuste
+              </th>
               <th className="whitespace-nowrap py-1 text-right font-medium">Diferença</th>
             </tr>
           </thead>
           <tbody>
             {rowsOf(base, now).map(([name, a, b, d]) => (
               <tr key={name} className="border-t border-line">
-                <td className="py-1 pr-3">{name}</td>
-                <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">{a}</td>
-                <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">{b}</td>
+                <td className="py-1 pr-2 sm:pr-3">{name}</td>
+                <td className="whitespace-nowrap py-1 pr-2 text-right sm:pr-3 tabular-nums">{a}</td>
+                <td className="whitespace-nowrap py-1 pr-2 text-right sm:pr-3 tabular-nums">{b}</td>
                 <td className="whitespace-nowrap py-1 text-right tabular-nums">{d}</td>
               </tr>
             ))}
