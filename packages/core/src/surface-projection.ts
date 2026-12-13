@@ -202,6 +202,18 @@ function depthOf(mesh: TriMesh, f: Frame, s: MeshSurface): number {
   return sum / s.triangles.length;
 }
 
+/** Diferença de profundidade (mm) entre as superfícies do contorno, por laço (sem spread). */
+function depthSpread(mesh: TriMesh, f: Frame, list: readonly MeshSurface[]): number {
+  let deepest = -Infinity;
+  let shallowest = Infinity;
+  for (const s of list) {
+    const d = depthOf(mesh, f, s);
+    if (d > deepest) deepest = d;
+    if (d < shallowest) shallowest = d;
+  }
+  return deepest - shallowest;
+}
+
 function projectChecked(
   mesh: TriMesh,
   set: SurfaceSet,
@@ -258,13 +270,6 @@ function projectChecked(
   }
   if (!shapes.every((s) => s.points.every(inRange)))
     return fail('A projeção gerou uma coordenada inválida.');
-  let deepest = -Infinity;
-  let shallowest = Infinity;
-  for (const s of contorno) {
-    const d = depthOf(mesh, f, s);
-    if (d > deepest) deepest = d;
-    if (d < shallowest) shallowest = d;
-  }
   return {
     ok: true,
     value: {
@@ -274,7 +279,7 @@ function projectChecked(
         vaos: vaos.length - refused,
         vaosApproximated: approximated,
         vaosRefused: refused,
-        depthSpreadMm: deepest - shallowest,
+        depthSpreadMm: depthSpread(mesh, f, contorno),
       },
     },
   };
