@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type {
   ButtonHTMLAttributes,
+  ComponentProps,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
@@ -72,7 +73,7 @@ function fieldWith(className?: string): string {
   return `${base} ${className}`;
 }
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={fieldWith(className)} {...props} />;
 }
 

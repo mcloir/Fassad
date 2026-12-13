@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   entryOrDefault,
   newScenario,
@@ -39,6 +39,12 @@ export function ScenarioCard({
   const update = useProjects((s) => s.update);
   const [nome, setNome] = useState('');
   const [error, setError] = useState('');
+  const nameRef = useRef<HTMLInputElement>(null);
+  const needsNew = d.dirty && !d.scenario;
+  // Mexeu na Medição: leva o usuário ao campo de nome do novo cenário.
+  useEffect(() => {
+    if (needsNew) nameRef.current?.focus();
+  }, [needsNew]);
   const hasFloorAdjust = (d.entry?.deltasPavimento ?? []).some((x) => x.deltaMm !== 0);
   const saveNew = async () => {
     const label = uniqueName(
@@ -66,7 +72,7 @@ export function ScenarioCard({
           value={d.scenario?.id ?? ''}
           onChange={(e) => d.loadScenario(e.target.value || null)}
         >
-          <option value="">Levantamento (sem cenário)</option>
+          <option value="">Medição (levantamento, não editável)</option>
           {project.cenarios.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
@@ -78,7 +84,7 @@ export function ScenarioCard({
         <p className="text-sm text-attention">
           {d.scenario
             ? 'Alterações não salvas neste cenário.'
-            : 'O ajuste e o ponto crítico ainda não estão em nenhum cenário: use "Salvar como cenário".'}
+            : 'A Medição nunca é alterada. Dê um nome e salve estas mudanças como um novo cenário.'}
         </p>
       )}
       {hasFloorAdjust && (
@@ -97,10 +103,20 @@ export function ScenarioCard({
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[10rem] flex-1">
           <Field label="Nome do novo cenário">
-            <Input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} />
+            <Input
+              ref={nameRef}
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              maxLength={120}
+            />
           </Field>
         </div>
-        <Button onClick={() => void saveNew()}>Salvar como cenário</Button>
+        <Button
+          variant={d.dirty && !d.scenario ? 'primary' : 'secondary'}
+          onClick={() => void saveNew()}
+        >
+          Salvar como cenário
+        </Button>
       </div>
       <ErrorText>{error}</ErrorText>
     </Card>

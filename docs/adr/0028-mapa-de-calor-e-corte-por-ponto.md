@@ -26,6 +26,8 @@ protuberâncias (exemplo: partida 150 mm, medida 100 mm, protuberância de 50 mm
 - **Aceitar:** o cartão pré-visualiza "depois do corte"; "Aceitar corte" grava o corte no estado de trabalho
   e o mapa recalcula na hora; "Remover corte" (ou zero) desfaz.
 
+- **Medição intocável:** "Medição" (o levantamento, sem cenário) sempre existe e nunca é gravada nem editada. Qualquer mudança nela (corte, Δ, ponto crítico) mostra o aviso, leva o foco ao nome do novo cenário e torna "Salvar como cenário" o botão principal; "Atualizar este cenário" só vale para cenários salvos.
+
 ## Consequências
 
 - Os extremos (▲ e ▼) são reclassificados depois de cada corte: as novas protuberâncias aparecem sozinhas.

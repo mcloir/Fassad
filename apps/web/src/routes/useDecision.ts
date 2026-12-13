@@ -169,9 +169,16 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     setCuts(sortedCuts(e?.cortesPontos ?? []));
     setReload((n) => n + 1);
   };
+  // A Medição (sem cenário) nunca é gravada: o que difere do ponto de partida pede um novo cenário.
+  const baseDelta = entry ? entry.deltaMm : start.delta;
+  const baseCritical = entry
+    ? (entry.pontoCritico ?? null)
+    : start.draft
+      ? criticalFrom(start.draft, profile.camadas.minimaMm)
+      : null;
   const dirty =
-    delta !== (entry?.deltaMm ?? 0) ||
-    JSON.stringify(critical) !== JSON.stringify(entry?.pontoCritico ?? null) ||
+    delta !== baseDelta ||
+    JSON.stringify(critical) !== JSON.stringify(baseCritical) ||
     JSON.stringify(cuts) !== JSON.stringify(sortedCuts(entry?.cortesPontos ?? []));
 
   return {

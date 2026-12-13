@@ -184,7 +184,7 @@ export function ComparePage() {
     });
   const options = [
     <option key={BASELINE} value={BASELINE}>
-      Levantamento (superfície de controle)
+      Medição (superfície de controle)
     </option>,
     ...project.cenarios.map((c) => (
       <option key={c.id} value={c.id}>

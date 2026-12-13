@@ -133,7 +133,7 @@ export function ExportCard({ project }: { project: Project }) {
       {project.cenarios.length > 0 && (
         <Field label="Cenário dos quantitativos e do relatório">
           <Select value={scenarioId} onChange={(e) => setScenarioId(e.target.value)}>
-            <option value={BASELINE}>Levantamento (sem cenário)</option>
+            <option value={BASELINE}>Medição (levantamento, não editável)</option>
             {project.cenarios.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nome}
