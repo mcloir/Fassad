@@ -277,15 +277,18 @@ export function Workspace({
   main,
   aside,
   even = false,
+  stickyMain = false,
 }: {
   main: ReactNode;
   aside: ReactNode;
+  /** Em telas largas, a área principal fica à vista enquanto o painel rola (mapa ao lado dos ajustes). */
+  stickyMain?: boolean;
   /** Metade e metade (mapa estreito de fachada alta): o painel ganha espaço para duas colunas. */
   even?: boolean;
 }) {
   return (
     <div className={`ui-workspace ${even ? 'ui-workspace-even' : ''}`}>
-      <div className="space-y-4">{main}</div>
+      <div className={`space-y-4 ${stickyMain ? 'ui-main-sticky' : ''}`}>{main}</div>
       <aside className="ui-aside">{aside}</aside>
     </div>
   );

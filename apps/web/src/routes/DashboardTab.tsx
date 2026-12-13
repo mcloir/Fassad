@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import {
   projectAlerts,
@@ -10,8 +10,8 @@ import {
   type Project,
   type ProjectAlert,
 } from '@fassad/core';
-import { Card, Empty, LinkButton } from '../ui/kit';
-import { KIND_STYLES } from '../ui/classes';
+import { Button, Card, Empty, LinkButton } from '../ui/kit';
+import { CLASS_LABEL, KIND_LABEL, KIND_STYLES } from '../ui/classes';
 import { MapThumb } from '../ui/MapThumb';
 import { StackedBar } from '../ui/StackedBar';
 import { formatCount, formatM2, plural } from '../ui/units';
@@ -19,15 +19,17 @@ import { useAllQuantities, useFacadeSurface } from './useSurface';
 import { P } from './paths';
 
 const ALERT_TEXT: Record<AlertCode, (a: ProjectAlert) => string> = {
-  'fora-do-admissivel': (a) => `${formatM2(a.value ?? 0)} fora da espessura admissível`,
+  'fora-do-admissivel': (a) => `${formatM2(a.value ?? 0)} em «${CLASS_LABEL['out-of-range']}»`,
   'tela-inviavel': (a) =>
     `${formatM2(a.value ?? 0)} com tela cuja camada cheia não cabe nos limites`,
   'orcamento-estourado': () => 'Cálculo acima do orçamento: reduza a malha ou divida a fachada',
-  'sem-dado': (a) => `${formatM2(a.value ?? 0)} sem dado de medida`,
+  'sem-dado': (a) => `${formatM2(a.value ?? 0)} em «${KIND_LABEL['no-data']}»`,
   'malha-grosseira': (a) => `Malha de ${a.value} mm, mais grossa que a do perfil`,
   'fachada-incompleta': () => 'Faltam arames (mínimo 2) ou pavimentos',
   'levantamento-incompleto': (a) => `${plural(a.value ?? 0, 'ponto', 'pontos')} por medir`,
 };
+/** Alertas visíveis antes de "Mostrar todos" (os mais graves vêm primeiro). */
+const ALERTS_SHOWN = 6;
 const SEVERITY_LABEL = { alta: 'Alta', media: 'Média', info: 'Informativo' } as const;
 
 function ProgressCard({ project }: { project: Project }) {
@@ -60,6 +62,8 @@ function ProgressCard({ project }: { project: Project }) {
 
 function AlertsCard({ project, alerts }: { project: Project; alerts: ProjectAlert[] }) {
   const names = new Map(project.fachadas.map((f) => [f.id, f.nome]));
+  const [all, setAll] = useState(false);
+  const shown = all ? alerts : alerts.slice(0, ALERTS_SHOWN);
   return (
     <Card className="space-y-2">
       <h2>Alertas</h2>
@@ -67,7 +71,7 @@ function AlertsCard({ project, alerts }: { project: Project; alerts: ProjectAler
         <p className="text-sm ui-muted">Nenhum alerta.</p>
       ) : (
         <ul className="divide-y divide-line text-sm">
-          {alerts.map((a, i) => (
+          {shown.map((a, i) => (
             <li key={i} className="py-1.5">
               <span className="font-medium">{SEVERITY_LABEL[a.severity]}</span>
               {a.facadeId && <span> · {names.get(a.facadeId)}</span>}
@@ -75,6 +79,11 @@ function AlertsCard({ project, alerts }: { project: Project; alerts: ProjectAler
             </li>
           ))}
         </ul>
+      )}
+      {alerts.length > ALERTS_SHOWN && (
+        <Button variant="secondary" aria-pressed={all} onClick={() => setAll(!all)}>
+          {all ? 'Mostrar só os mais graves' : `Mostrar todos os ${alerts.length} alertas`}
+        </Button>
       )}
     </Card>
   );

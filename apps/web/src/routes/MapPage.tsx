@@ -91,6 +91,7 @@ function MapView({
       )}
       <Workspace
         even
+        stickyMain
         main={
           <Card className="space-y-2">
             {usable && !drawable ? (

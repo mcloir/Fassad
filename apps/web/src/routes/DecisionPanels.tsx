@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SNAP_RADIUS_PX, surveyPoints, type DecisionPoint, type Facade } from '@fassad/core';
 import { Button, Card, ErrorText, Field, Input, Segmented, Select } from '../ui/kit';
-import { decimalToField, formatMm, formatMmOne } from '../ui/format';
+import { decimalToField, formatMmOne } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
 import { VALUE_MODES, valueText } from './MapMarkers';
 import type { Decision } from './useDecision';
@@ -13,6 +13,26 @@ function kindText(d: DecisionPoint): string {
   if (d.extreme?.kind === 'protruding') return `▲ Saliente ${d.extreme.order}`;
   if (d.extreme?.kind === 'deep') return `▼ Reentrância ${d.extreme.order}`;
   return '●';
+}
+
+function ExtremesFilter({ facade, d }: { facade: Facade; d: Decision }) {
+  const surveyed = surveyPoints(facade.pontosMedicao);
+  if (surveyed.length < 2) return null;
+  return (
+    <Field label="Extremos entre">
+      <Select
+        value={d.extremesBase ?? ''}
+        onChange={(e) => d.setExtremesBase(e.target.value || null)}
+      >
+        <option value="">Todos os pontos de medição</option>
+        {surveyed.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.nome}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
 }
 
 /** Marcadores, valor exibido, ímã e a tabela de todos os pontos (alternativa acessível ao mapa). */
@@ -30,7 +50,6 @@ export function PointsCard({
   const wires = new Map(facade.arames.map((w) => [w.id, w.rotulo]));
   const floors = new Map(facade.pavimentos.map((p) => [p.id, p.nome]));
   const pms = new Map(facade.pontosMedicao.map((p) => [p.id, p.nome]));
-  const surveyed = surveyPoints(facade.pontosMedicao);
   const [all, setAll] = useState(false);
   const sorted = [...d.points].sort((a, b) => a.plannedMm - b.plannedMm);
   const highlighted = (r: DecisionPoint) =>
@@ -59,21 +78,7 @@ export function PointsCard({
           as setas saltam de ponto em ponto.
         </p>
       </div>
-      {surveyed.length > 1 && (
-        <Field label="Extremos entre">
-          <Select
-            value={d.extremesBase ?? ''}
-            onChange={(e) => d.setExtremesBase(e.target.value || null)}
-          >
-            <option value="">Todos os pontos de medição</option>
-            {surveyed.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
+      <ExtremesFilter facade={facade} d={d} />
       <Button variant="secondary" onClick={() => setAll(!all)} aria-pressed={all}>
         {all ? 'Mostrar só os destacados' : `Mostrar todos os ${sorted.length} pontos`}
       </Button>
@@ -84,7 +89,9 @@ export function PointsCard({
             <tr className="text-left ui-muted">
               <th className="py-1 pr-3 font-medium">Tipo</th>
               <th className="py-1 pr-3 font-medium">Ponto</th>
-              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Medida</th>
+              <th className="hidden whitespace-nowrap py-1 pr-3 text-right font-medium sm:table-cell">
+                Medida
+              </th>
               <th className="whitespace-nowrap py-1 text-right font-medium">Espessura total</th>
             </tr>
           </thead>
@@ -102,7 +109,7 @@ export function PointsCard({
                     {pms.size > 1 && ` · ${pms.get(r.point.base)}`}
                   </button>
                 </td>
-                <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">
+                <td className="hidden whitespace-nowrap py-1 pr-3 text-right tabular-nums sm:table-cell">
                   {valueText(r, 'raw')}
                 </td>
                 <td className="whitespace-nowrap py-1 text-right tabular-nums">
@@ -165,7 +172,7 @@ export function CriticalCard({
                 onChange={(e) => set({ cut: e.target.value })}
               />
             </Field>
-            <Field label="Espessura mínima (mm)" hint={`Partida: ${formatMm(minLayerMm)}`}>
+            <Field label="Espessura mínima (mm)" hint={`Partida: ${formatMmOne(minLayerMm)}`}>
               <Input
                 inputMode="decimal"
                 value={d.draft.eMin}

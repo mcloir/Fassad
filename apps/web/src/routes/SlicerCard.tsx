@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { clampSlice, sliceRange, type FacadeQuantities, type ThicknessStats } from '@fassad/core';
 import { Button, Card, ErrorText, Field, Input } from '../ui/kit';
 import { CLASS_LABEL } from '../ui/classes';
-import { decimalToField, formatMm, parseDecimal } from '../ui/format';
+import { decimalToField, formatMm, formatMmOne, parseDecimal } from '../ui/format';
 import { formatM2, formatM3 } from '../ui/units';
 
 export interface SliceView {
@@ -21,11 +21,12 @@ function rowsOf(base: SliceView, now: SliceView): Array<[string, string, string,
       formatM2(now.q[k]),
       signed(Math.round((now.q[k] - base.q[k]) * 100) / 100, formatM2),
     ] as [string, string, string, string];
-  const mean = (v: SliceView) => (v.stats.meanMm === null ? 'sem dado' : formatMm(v.stats.meanMm));
+  const mean = (v: SliceView) =>
+    v.stats.meanMm === null ? 'sem dado' : formatMmOne(v.stats.meanMm);
   const dMean =
     base.stats.meanMm === null || now.stats.meanMm === null
       ? '—'
-      : signed(Math.round((now.stats.meanMm - base.stats.meanMm) * 10) / 10, formatMm);
+      : signed(Math.round((now.stats.meanMm - base.stats.meanMm) * 10) / 10, formatMmOne);
   return [
     ['Espessura média', mean(base), mean(now), dMean],
     area('cutM2', CLASS_LABEL.cut),
