@@ -106,6 +106,36 @@ async function emptyProject(page, base, rec, tag) {
   await rec.shot(page, 'vazio', 'levantamento-grade', tag);
 }
 
+/** Pontos de medição (ADR 0021): projeto antigo, cota definida, segundo ponto e grade por ponto. */
+async function measurementPoints(page, base, rec, tag) {
+  await page.goto(`${base}/`);
+  await page.getByRole('button', { name: 'Criar projeto de exemplo' }).click();
+  await page.waitForURL(/\/projetos\/[^/]+$/);
+  await page
+    .getByRole('link', { name: /^Norte/ })
+    .first()
+    .click();
+  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await rec.shot(page, 'cheio', 'fachada-pontos-medicao-legado', tag);
+  await page.getByLabel('Cota da alvenaria acima do piso (mm)').fill('1400');
+  await page.getByRole('button', { name: 'Definir cota' }).click();
+  await sleep(400);
+  await page.getByLabel('Novo ponto').fill('Concreto');
+  await page.getByLabel('Cota acima do piso (mm)').last().fill('1400');
+  await page.getByRole('button', { name: 'Acrescentar' }).click();
+  await sleep(400);
+  await rec.shot(page, 'erro', 'fachada-pontos-medicao-cota-repetida', tag);
+  await page.getByLabel('Cota acima do piso (mm)').last().fill('2500');
+  await page.getByRole('button', { name: 'Acrescentar' }).click();
+  await sleep(400);
+  await rec.shot(page, 'cheio', 'fachada-pontos-medicao', tag);
+  await page.getByRole('link', { name: 'Digitar medidas' }).click();
+  await page.waitForURL(/\/levantamento$/);
+  await page.getByRole('radio', { name: 'Concreto' }).click();
+  await sleep(300);
+  await rec.shot(page, 'vazio', 'levantamento-grade-ponto-sem-medidas', tag);
+}
+
 export async function runSurveyScenarios({ page, base, root, rec, tag }) {
   await page.goto(`${base}/`);
   await page.getByRole('button', { name: 'Criar projeto de exemplo' }).click();
@@ -115,4 +145,5 @@ export async function runSurveyScenarios({ page, base, root, rec, tag }) {
   await wires(page, rec, tag, projectUrl);
   await imports(page, rec, tag, root, projectUrl);
   await emptyProject(page, base, rec, tag);
+  await measurementPoints(page, base, rec, tag);
 }

@@ -4,6 +4,7 @@ import {
   exportFileName,
   facadeHeightMm,
   LIMITS,
+  defaultPoints,
   newFacade,
   putFacade,
   renameProject,
@@ -75,7 +76,12 @@ function FacadesCard({ project }: { project: Project }) {
     if (!nome.trim()) return setError('Informe o nome da fachada.');
     if (larguraMm === null || larguraMm <= 0) return setError('Informe a largura em metros.');
     setError('');
-    const facade = newFacade({ id: newId(), nome, larguraMm });
+    const facade = newFacade({
+      id: newId(),
+      nome,
+      larguraMm,
+      pontosMedicao: defaultPoints(project.perfil.levantamento.pontosMedicaoPadrao, newId),
+    });
     if (await update((p, now) => putFacade(p, facade, now))) {
       setNome('');
       setLargura('');

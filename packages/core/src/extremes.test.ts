@@ -125,3 +125,12 @@ describe('facadeExtremes', () => {
     expect(est).toEqual([]);
   });
 });
+
+describe('facadeExtremes sem filtro de ponto', () => {
+  it('classifica todos os pontos colhidos juntos; a estrutura legada fica fora', () => {
+    const f = facade([[170, 180]]);
+    const p = exampleProfile();
+    const all = facadeExtremes(f, p, null);
+    expect(all).toEqual(facadeExtremes(f, p, 'alvenaria'));
+  });
+});

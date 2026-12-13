@@ -4,6 +4,7 @@
  * antes de `setPointHeight` e `removeMeasurementPoint` quando houver medidas.
  */
 import { isLegacy, LEGACY_STRUCTURE_ID, MAX_MEASUREMENT_POINTS } from './measurement-points';
+import { SINGLE_LINE } from './profile';
 import { LIMITS, type Facade, type MeasurementPoint } from './model';
 import { MAX_COORD_MM } from './units';
 
@@ -15,8 +16,7 @@ function nameError(f: Facade, nome: string, exceptId?: string): string | null {
   const t = nome.trim();
   if (t === '') return 'Dê um nome ao ponto de medição.';
   if (t.length > LIMITS.nomePonto) return `O nome passa de ${LIMITS.nomePonto} caracteres.`;
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001F\u007F-\u009F‪-‮⁦-⁩]/.test(t)) {
+  if (!SINGLE_LINE.test(t)) {
     return 'O nome tem caracteres que não podem ser usados.';
   }
   if (f.pontosMedicao.some((p) => p.id !== exceptId && p.nome === t)) {

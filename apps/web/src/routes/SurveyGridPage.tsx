@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import {
+  appliesTo,
   localIsoDate,
   parseMeasure,
   pointKey,
@@ -8,13 +9,14 @@ import {
   setMeasure,
   sortedFloors,
   sortedWires,
+  surveyPoints,
   facadeExtremes,
   type RankedPoint,
   type Base,
   type Facade,
   type Wire,
 } from '@fassad/core';
-import { Card, Empty, ErrorText, Input, PageHeader, Workspace } from '../ui/kit';
+import { Card, Empty, ErrorText, Input, PageHeader, Segmented, Workspace } from '../ui/kit';
 import { decimalToField } from '../ui/format';
 import { formatCount, formatLevel, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
@@ -24,6 +26,7 @@ import {
   ExtremeSummary,
   ExtremesCard,
   RankBadge,
+  rankKey,
   rankCellClass,
   rankLabel,
 } from './SurveyExtremes';
@@ -109,6 +112,16 @@ function GridHead({ wires }: { wires: Wire[] }) {
   );
 }
 
+function GridHint({ wires, floors }: { wires: number; floors: number }) {
+  return (
+    <p className="text-xs ui-muted">
+      {plural(wires, 'arame', 'arames')} nas colunas e {plural(floors, 'pavimento', 'pavimentos')}{' '}
+      nas linhas
+      {wires > 3 && ': role a tabela para o lado para ver todos os arames'}.
+    </p>
+  );
+}
+
 function Grid({
   facade,
   base,
@@ -124,7 +137,10 @@ function Grid({
   const [error, setError] = useState('');
   const table = useRef<HTMLTableElement>(null);
   // De cima para baixo, como se vê a fachada.
-  const floors = sortedFloors(facade).reverse();
+  const point = facade.pontosMedicao.find((p) => p.id === base);
+  const floors = sortedFloors(facade)
+    .filter((fl) => point && appliesTo(fl, point))
+    .reverse();
   const wires = sortedWires(facade);
   const points = new Map(
     facade.pontos.map((pt) => [pointKey({ ...pt, fachadaId: facade.id }), pt.medidaMm]),
@@ -157,11 +173,7 @@ function Grid({
   return (
     <>
       <ErrorText>{error}</ErrorText>
-      <p className="text-xs ui-muted">
-        {plural(wires.length, 'arame', 'arames')} nas colunas e{' '}
-        {plural(floors.length, 'pavimento', 'pavimentos')} nas linhas
-        {wires.length > 3 && ': role a tabela para o lado para ver todos os arames'}.
-      </p>
+      <GridHint wires={wires.length} floors={floors.length} />
       <div className="max-w-full scroll-pl-28 overflow-x-auto sm:scroll-pl-36">
         <table ref={table} className="border-separate border-spacing-0 text-sm">
           <caption className="sr-only">
@@ -198,7 +210,7 @@ function Grid({
                         col={c}
                         onCommit={(text) => commit(f.id, w.id, text, where)}
                         onMove={move}
-                        rank={ranks.get(`${w.id}|${f.id}`)}
+                        rank={ranks.get(`${w.id}|${f.id}|${base}`)}
                       />
                     </td>
                   );
@@ -217,7 +229,7 @@ export function SurveyGridPage() {
   const { project, loading } = useOpenProject(projectId);
   const storeError = useProjects((s) => s.error);
   const notice = useProjects((s) => s.notice);
-  const base: Base = 'alvenaria';
+  const [picked, setPicked] = useState<string | null>(null);
   const facade = project?.fachadas.find((f) => f.id === facadeId);
   const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
 
@@ -231,10 +243,14 @@ export function SurveyGridPage() {
       />
     );
   }
-  const slots = facade.arames.length * facade.pavimentos.length;
+  const choices = surveyPoints(facade.pontosMedicao);
+  const base: Base = choices.find((p) => p.id === picked)?.id ?? choices[0]?.id ?? 'alvenaria';
+  const point = choices.find((p) => p.id === base);
+  const applicable = facade.pavimentos.filter((fl) => point && appliesTo(fl, point));
+  const slots = facade.arames.length * applicable.length;
   const measured = facade.pontos.filter((p) => p.base === base && p.medidaMm !== null).length;
-  const ranked = facadeExtremes(facade, project.perfil, base);
-  const ranks = new Map(ranked.map((r) => [`${r.point.arameId}|${r.point.pavimentoId}`, r]));
+  const ranked = facadeExtremes(facade, project.perfil, null);
+  const ranks = new Map(ranked.map((r) => [rankKey(r.point), r]));
   return (
     <>
       <PageHeader title={`Levantamento: ${facade.nome}`} back={back} />
@@ -255,6 +271,14 @@ export function SurveyGridPage() {
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-3">
+                  {choices.length > 1 && (
+                    <Segmented
+                      label="Ponto de medição"
+                      value={base}
+                      options={choices.map((p) => ({ value: p.id, label: p.nome }))}
+                      onChange={setPicked}
+                    />
+                  )}
                   <p className="text-sm tabular-nums">
                     {formatCount(measured)} de {formatCount(slots)} pontos medidos
                   </p>

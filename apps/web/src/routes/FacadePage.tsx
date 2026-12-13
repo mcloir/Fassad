@@ -15,6 +15,7 @@ import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
 import { FloorsCard } from './FloorsCard';
+import { MeasurementPointsCard } from './MeasurementPointsCard';
 import { WiresCard } from './WiresCard';
 import { WiresProposalCard } from './WiresProposalCard';
 
@@ -170,6 +171,7 @@ export function FacadePage() {
           facade={facade}
         />
         <FloorsCard facade={facade} />
+        <MeasurementPointsCard facade={facade} />
         <WiresProposalCard project={project} facade={facade} />
         <WiresCard facade={facade} />
         <DeleteCard project={project} facade={facade} />

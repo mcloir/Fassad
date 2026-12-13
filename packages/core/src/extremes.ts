@@ -2,6 +2,7 @@
  * Pontos extremos do levantamento: os mais salientes da base (menor medida, logo menor espessura) e os
  * mais profundos (maior medida). Lógica pura; serve ao realce na grade e no desenho da elevação.
  */
+import { surveyPoints } from './measurement-points';
 import type { Base, Facade } from './model';
 import type { Profile } from './profile';
 import { measuredPoints, type MeasuredPoint } from './critical-point';
@@ -34,10 +35,21 @@ export function rankExtremes(points: readonly MeasuredPoint[], n = 3): RankedPoi
   return out;
 }
 
-/** Extremos de uma fachada para uma base (a grade de levantamento mostra uma base por vez). */
-export function facadeExtremes(f: Facade, profile: Profile, base: Base, n = 3): RankedPoint[] {
+/**
+ * Extremos de uma fachada. Com `base` (id de um ponto de medição), só os pontos dele; com `null`,
+ * todos os pontos colhidos juntos (ADR 0022: o ranking vale entre todos, com filtro por ponto).
+ */
+export function facadeExtremes(
+  f: Facade,
+  profile: Profile,
+  base: Base | null,
+  n = 3,
+): RankedPoint[] {
+  const surveyed = new Set(surveyPoints(f.pontosMedicao).map((p) => p.id));
   return rankExtremes(
-    measuredPoints(f, profile).filter((p) => p.base === base),
+    measuredPoints(f, profile).filter((p) =>
+      base === null ? surveyed.has(p.base) : p.base === base,
+    ),
     n,
   );
 }

@@ -1,6 +1,9 @@
 import {
   facadeHeightMm,
+  isLegacy,
   measuredPoints,
+  pointName,
+  surveyPoints,
   type Facade,
   type Project,
   type RankedPoint,
@@ -41,6 +44,10 @@ export function RankBadge({ rank }: { rank: Rank }) {
 
 export const rankLabel = (r: Rank) => `${NAME[r.kind]} ${r.order}`;
 
+/** Chave de um ponto medido (arame, pavimento e ponto de medição). */
+export const rankKey = (p: { arameId: string; pavimentoId: string; base: string }) =>
+  `${p.arameId}|${p.pavimentoId}|${p.base}`;
+
 /** Lista dos extremos com a posição (arame, pavimento) e a medida. */
 export function ExtremeSummary({ ranked, facade }: { ranked: RankedPoint[]; facade: Facade }) {
   const wires = new Map(facade.arames.map((w) => [w.id, w.rotulo]));
@@ -65,6 +72,8 @@ export function ExtremeSummary({ ranked, facade }: { ranked: RankedPoint[]; faca
                 <span>
                   {MARK[kind]}
                   {r.order} · {wires.get(r.point.arameId)} · {floors.get(r.point.pavimentoId)}
+                  {facade.pontosMedicao.length > 1 &&
+                    ` · ${pointName(facade.pontosMedicao, r.point.base)}`}
                 </span>
                 <span className="font-medium">{formatMm(r.point.medidaMm)}</span>
               </li>
@@ -86,12 +95,12 @@ export function ExtremesCard({
   facade: Facade;
   ranked: RankedPoint[];
 }) {
-  const key = (p: { arameId: string; pavimentoId: string }) => `${p.arameId}|${p.pavimentoId}`;
-  const byKey = new Map(ranked.map((r) => [key(r.point), r]));
+  const surveyed = new Set(surveyPoints(facade.pontosMedicao).map((p) => p.id));
+  const byKey = new Map(ranked.map((r) => [rankKey(r.point), r]));
   const pontos: SketchPoint[] = measuredPoints(facade, project.perfil)
-    .filter((p) => p.base === 'alvenaria')
+    .filter((p) => surveyed.has(p.base))
     .map((p) => {
-      const r = byKey.get(key(p));
+      const r = byKey.get(rankKey(p));
       return { xMm: p.xMm, yMm: p.yMm, extreme: r && { kind: r.kind, order: r.order } };
     });
   return (
@@ -118,7 +127,9 @@ export function ExtremesCard({
         }}
       />
       <p className="text-xs ui-muted">
-        Cada ponto fica na altura de medida do pavimento (no meio da faixa de alvenaria).
+        {isLegacy(facade.pontosMedicao)
+          ? 'Cada ponto fica na altura de medida do pavimento (no meio da faixa de alvenaria).'
+          : 'Cada ponto fica na cota do seu ponto de medição, acima do piso do pavimento.'}
       </p>
     </Card>
   );

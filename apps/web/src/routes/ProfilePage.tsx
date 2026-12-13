@@ -15,6 +15,7 @@ import { downloadJson, readChosenFile } from '../ui/file';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
+import { DefaultPointsCard } from './DefaultPointsCard';
 import {
   draftFromProfile,
   profileFromDraft,
@@ -63,6 +64,8 @@ function ProfileForm({ saved }: { saved: Profile }) {
   const [draft, setDraft] = useState<ProfileDraft>(() => draftFromProfile(saved));
   const [message, setMessage] = useState('');
   const [fileError, setFileError] = useState('');
+  // Muda quando o rascunho é trocado por inteiro (arquivo, valores de exemplo): refaz a lista de pontos.
+  const [loaded, setLoaded] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const candidate = useMemo(() => profileFromDraft(draft), [draft]);
   const errors = useMemo(() => profileErrors(candidate), [candidate]);
@@ -70,6 +73,11 @@ function ProfileForm({ saved }: { saved: Profile }) {
   const set = (path: string) => (e: ChangeEvent<HTMLInputElement>) => {
     setMessage('');
     setDraft((d) => ({ ...d, [path]: e.target.value }));
+  };
+
+  const replaceDraft = (p: Profile) => {
+    setDraft(draftFromProfile(p));
+    setLoaded((n) => n + 1);
   };
 
   const save = async () => {
@@ -87,7 +95,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
       'error' in read ? { ok: false as const, error: read.error } : readProfileFile(read.text);
     if (!parsed.ok) return setFileError(parsed.error);
     setFileError('');
-    setDraft(draftFromProfile(parsed.value));
+    replaceDraft(parsed.value);
     setMessage('Perfil carregado do arquivo, ainda não aplicado: confira os valores e salve.');
   };
 
@@ -101,6 +109,15 @@ function ProfileForm({ saved }: { saved: Profile }) {
         <ErrorText>{errors.get('nome') ? 'Informe um nome de uma linha.' : ''}</ErrorText>
       </Card>
       <ProfileGroups draft={draft} errors={errors} set={set} />
+      <DefaultPointsCard
+        key={loaded}
+        initial={draft.pontos ?? '[]'}
+        error={errors.get('levantamento.pontosMedicaoPadrao')}
+        onChange={(json) => {
+          setMessage('');
+          setDraft((d) => ({ ...d, pontos: json }));
+        }}
+      />
       <Card className="space-y-3">
         {message && <p className="text-sm text-positive">{message}</p>}
         <ErrorText>{fileError}</ErrorText>
@@ -116,7 +133,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
           <Button onClick={() => void save()} disabled={!dirty || errors.size > 0}>
             Salvar perfil
           </Button>
-          <Button variant="secondary" onClick={() => setDraft(draftFromProfile(exampleProfile()))}>
+          <Button variant="secondary" onClick={() => replaceDraft(exampleProfile())}>
             Voltar aos valores de exemplo
           </Button>
           <Button
