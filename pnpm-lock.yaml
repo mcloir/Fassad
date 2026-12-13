@@ -217,6 +217,9 @@ importers:
       '@fassad/forms':
         specifier: workspace:*
         version: link:../../packages/forms
+      '@fassad/modelo3d':
+        specifier: workspace:*
+        version: link:../../packages/modelo3d
       '@fassad/planilha':
         specifier: workspace:*
         version: link:../../packages/planilha

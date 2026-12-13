@@ -141,6 +141,9 @@ export function FacadePage() {
             <LinkButton to={P.importarDxf(project.id, facade.id)} variant="secondary">
               Importar DXF
             </LinkButton>
+            <LinkButton to={P.importarModelo(project.id, facade.id)} variant="secondary">
+              Importar modelo 3D
+            </LinkButton>
             <LinkButton to={P.areas(project.id, facade.id)} variant="secondary">
               Áreas
             </LinkButton>

@@ -12,6 +12,7 @@ export const P = {
   painel: home,
   importar: (id: string) => `${home(id)}/importar`,
   importarDxf: (id: string, fid: string) => `${home(id)}/importar/dxf/${fid}`,
+  importarModelo: (id: string, fid: string) => `${home(id)}/importar/modelo/${fid}`,
   geometria: (id: string, fid?: string) => `${home(id)}/geometria${opt(fid)}`,
   formularios: (id: string, fid?: string) => `${home(id)}/formularios${opt(fid)}`,
   grade: (id: string, fid: string) => `${home(id)}/formularios/${fid}/grade`,

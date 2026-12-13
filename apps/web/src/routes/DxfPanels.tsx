@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   drawingBounds,
+  LIMITS,
   DRAWING_ELEMENTS,
   DRAWING_UNITS,
   type Drawing,
@@ -11,7 +12,7 @@ import {
   type LayoutOk,
   type LayoutImpact,
 } from '@fassad/core';
-import { Card, Field, Input, Select } from '../ui/kit';
+import { Button, Card, ErrorText, Field, Input, Select } from '../ui/kit';
 import { FacadeSketch } from '../ui/FacadeSketch';
 import { formatM, plural } from '../ui/units';
 
@@ -244,4 +245,34 @@ export function describeLoss(i: LayoutImpact): string {
   if (i.zonasSubstituidas > 0) parts.push(`${i.zonasSubstituidas} zona(s) de tela substituída(s)`);
   if (i.juntasSubstituidas > 0) parts.push(`${i.juntasSubstituidas} junta(s) substituída(s)`);
   return parts.length ? `Serão afetados: ${parts.join(', ')}.` : '';
+}
+
+/** Fecha a importação: nome da fachada nova (se for o caso), erro de gravação e o botão de aplicar. */
+export function ApplyCard(props: {
+  isNew: boolean;
+  nome: string;
+  onNome: (v: string) => void;
+  error: string;
+  canApply: boolean;
+  onApply: () => void;
+}) {
+  return (
+    <Card className="space-y-3">
+      {props.isNew && (
+        <Field label="Nome da nova fachada">
+          <Input
+            value={props.nome}
+            maxLength={LIMITS.nome}
+            onChange={(e) => props.onNome(e.target.value)}
+          />
+        </Field>
+      )}
+      <ErrorText>{props.error}</ErrorText>
+      <div>
+        <Button disabled={!props.canApply} onClick={props.onApply}>
+          {props.isNew ? 'Criar fachada' : 'Aplicar à fachada'}
+        </Button>
+      </div>
+    </Card>
+  );
 }

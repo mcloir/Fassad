@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   applyLayout,
@@ -25,7 +25,7 @@ import {
   type Project,
 } from '@fassad/core';
 import { FILE_TOO_LARGE_DXF, MAX_DXF_BYTES, readDxf } from '@fassad/dxf';
-import { Button, Card, Columns, ErrorText, Field, Input, PageHeader } from '../ui/kit';
+import { Button, Card, Columns, ErrorText, PageHeader } from '../ui/kit';
 import { readChosenBytes } from '../ui/file';
 import { parseDecimal } from '../ui/format';
 import { newId } from '../state/ids';
@@ -33,7 +33,7 @@ import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
 import { GAP_OPTIONS, RegionCard, type RegionRect } from './DxfRegion';
-import { describeLoss, LayerTable, LayoutPreview, ScaleCard } from './DxfPanels';
+import { ApplyCard, describeLoss, LayerTable, LayoutPreview, ScaleCard } from './DxfPanels';
 import { NEW_FACADE, P } from './paths';
 
 export const DXF_ORIGIN_WARNING =
@@ -155,7 +155,7 @@ function FileCard({
 type LayoutResult = ReturnType<typeof interpretDrawing>;
 
 /** Grava o desenho na fachada (a atual ou uma nova) e, se pedido, guarda o mapeamento no perfil. */
-function useApplyDxf(args: {
+export function useApplyDxf(args: {
   project: Project;
   facade: Facade;
   isNew: boolean;
@@ -306,23 +306,14 @@ function DxfBody({ project, facade, isNew }: { project: Project; facade: Facade;
           )}
           {layout && !layout.ok && <ErrorText>{layout.error}</ErrorText>}
           {layout?.ok && <LayoutPreview layout={layout} impact={layoutImpact(facade, layout)} />}
-          <Card className="space-y-3">
-            {isNew && (
-              <Field label="Nome da nova fachada">
-                <Input
-                  value={nome}
-                  maxLength={LIMITS.nome}
-                  onChange={(e) => setNome(e.target.value)}
-                />
-              </Field>
-            )}
-            <ErrorText>{error}</ErrorText>
-            <div>
-              <Button disabled={layout?.ok !== true} onClick={() => void apply()}>
-                {isNew ? 'Criar fachada' : 'Aplicar à fachada'}
-              </Button>
-            </div>
-          </Card>
+          <ApplyCard
+            isNew={isNew}
+            nome={nome}
+            onNome={setNome}
+            error={error}
+            canApply={layout?.ok === true}
+            onApply={() => void apply()}
+          />
           <AdjustSection
             d={d}
             drawing={drawing}
@@ -338,8 +329,14 @@ function DxfBody({ project, facade, isNew }: { project: Project; facade: Facade;
   );
 }
 
-/** Fachada nova ainda não gravada: nasce na aplicação do desenho, com a largura vinda dele. */
-function NewDxfBody({ project }: { project: Project }) {
+/** Fachada nova ainda não gravada: nasce na aplicação da importação, com a largura vinda dela. */
+export function NewFacadeDraft({
+  project,
+  children,
+}: {
+  project: Project;
+  children: (draft: Facade) => ReactNode;
+}) {
   const [draft] = useState(() =>
     newFacade({
       id: newId(),
@@ -348,7 +345,7 @@ function NewDxfBody({ project }: { project: Project }) {
       pontosMedicao: defaultPoints(project.perfil.levantamento.pontosMedicaoPadrao, newId),
     }),
   );
-  return <DxfBody project={project} facade={draft} isNew />;
+  return children(draft);
 }
 
 /** Importa a elevação da fachada de um DXF: o desenho vira a fachada (existente ou nova) de uma vez. */
@@ -377,7 +374,9 @@ export function DxfImportPage() {
       {facade ? (
         <DxfBody key={facade.id} project={project} facade={facade} isNew={false} />
       ) : (
-        <NewDxfBody project={project} />
+        <NewFacadeDraft project={project}>
+          {(draft) => <DxfBody project={project} facade={draft} isNew />}
+        </NewFacadeDraft>
       )}
     </>
   );

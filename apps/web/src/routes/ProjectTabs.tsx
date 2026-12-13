@@ -349,6 +349,16 @@ export function ImportTab() {
               label: 'Nova fachada a partir do DXF',
             }}
           />
+          <FacadeLinks
+            project={project}
+            title="Geometria por modelo 3D (OBJ)"
+            hint="Escolha as superfícies do modelo que formam a fachada. No SketchUp, exporte como OBJ."
+            to={(f) => P.importarModelo(project.id, f)}
+            extra={{
+              to: P.importarModelo(project.id, NEW_FACADE),
+              label: 'Nova fachada a partir do modelo 3D',
+            }}
+          />
           <LinksCard
             title="Arquivo de projeto"
             text="Abre um arquivo .fassad.json como projeto novo, com conferência antes de gravar."

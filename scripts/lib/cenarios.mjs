@@ -8,6 +8,7 @@ import { runSurveyScenarios } from './cenarios-levantamento.mjs';
 import { runAreasScenarios } from './cenarios-areas.mjs';
 import { runScenariosFlow } from './cenarios-cenarios.mjs';
 import { runDxfScenarios } from './cenarios-dxf.mjs';
+import { runModeloScenarios } from './cenarios-modelo.mjs';
 import { runMapScenarios } from './cenarios-mapa.mjs';
 
 /** Telas sem dados (navegador novo, IndexedDB vazio). */
@@ -90,6 +91,7 @@ export async function runScenarios({ page, base, root, rec, tag }) {
   await runSurveyScenarios({ page, base, root, rec, tag });
   await runMapScenarios({ page, base, rec, tag });
   await runDxfScenarios({ page, base, root, rec, tag });
+  await runModeloScenarios({ page, base, rec, tag });
   await runAreasScenarios({ page, base, rec, tag });
   await runScenariosFlow({ page, base, rec, tag });
 }

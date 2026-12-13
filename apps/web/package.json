@@ -13,6 +13,7 @@
     "@fassad/core": "workspace:*",
     "@fassad/dxf": "workspace:*",
     "@fassad/forms": "workspace:*",
+    "@fassad/modelo3d": "workspace:*",
     "@fassad/planilha": "workspace:*",
     "lucide-react": "0.460.0",
     "react": "^19.3.1",

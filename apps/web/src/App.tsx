@@ -18,6 +18,7 @@ import { SurveyGridPage } from './routes/SurveyGridPage';
 import { FormPhotoPage } from './routes/FormPhotoPage';
 import { SurveyReviewPage } from './routes/SurveyReviewPage';
 import { DxfImportPage } from './routes/DxfImportPage';
+import { ModelImportPage } from './routes/ModelImportPage';
 import { AreasPage } from './routes/AreasPage';
 import { ScenariosPage } from './routes/ScenariosPage';
 import { ComparePage } from './routes/ComparePage';
@@ -49,6 +50,7 @@ export function App() {
             <Route index element={<DashboardTab />} />
             <Route path="importar" element={<ImportTab />} />
             <Route path="importar/dxf/:facadeId" element={<DxfImportPage />} />
+            <Route path="importar/modelo/:facadeId" element={<ModelImportPage />} />
             <Route path="geometria" element={<GeometryTab />} />
             <Route path="geometria/:facadeId" element={<FacadePage />} />
             <Route path="formularios" element={<FormsTab />} />
