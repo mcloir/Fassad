@@ -66,13 +66,42 @@ function evaluateCritical(
 }
 
 /**
+ * Ponto de partida sem cenário (ADR 0023): acabamento ancorado no ponto medido mais saliente, sem corte e
+ * com a espessura mínima do perfil. Sem medidas, ou se o Δ passar do intervalo, volta a Δ = 0.
+ */
+function anchoredStart(
+  facade: Facade,
+  profile: Profile,
+): { delta: number; draft: CriticalDraft | null } {
+  const p = findProminentPoint(facade, profile);
+  if (!p) return { delta: 0, draft: null };
+  const eMin = profile.camadas.minimaMm;
+  const r = criticalDelta({
+    tPointMm: p.tMm,
+    cutMm: 0,
+    eMinMm: eMin,
+    maxTotalMm: profile.camadas.totalMaximaMm,
+  });
+  if (!r.ok) return { delta: 0, draft: null };
+  return {
+    delta: r.deltaMm,
+    draft: {
+      point: { arameId: p.arameId, pavimentoId: p.pavimentoId, base: p.base },
+      cut: '0',
+      eMin: decimalToField(eMin),
+    },
+  };
+}
+
+/**
  * Estado de trabalho da aba Decisão: Δ, ponto crítico em edição, cenário ativo e opções de exibição.
  * Nada daqui é gravado até "Salvar" (ADR 0022).
  */
 export function useDecision(project: Project, facade: Facade, selected: MapPoint | null) {
   const profile = project.perfil;
-  const [delta, setDelta] = useState(0);
-  const [draft, setDraft] = useState<CriticalDraft | null>(null);
+  const [start] = useState(() => anchoredStart(facade, profile));
+  const [delta, setDelta] = useState(start.delta);
+  const [draft, setDraft] = useState<CriticalDraft | null>(start.draft);
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   const [valueMode, setValueMode] = useState<ValueMode>('total');
   const [magnet, setMagnet] = useState(true);
@@ -104,8 +133,9 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     const sc = project.cenarios.find((c) => c.id === id);
     const e = sc?.fachadas.find((x) => x.fachadaId === facade.id);
     setScenarioId(sc ? sc.id : null);
-    setDelta(e?.deltaMm ?? 0);
-    setDraft(e?.pontoCritico ? draftOf(e.pontoCritico) : null);
+    const a = sc ? null : anchoredStart(facade, profile);
+    setDelta(sc ? (e?.deltaMm ?? 0) : a!.delta);
+    setDraft(e?.pontoCritico ? draftOf(e.pontoCritico) : (a?.draft ?? null));
     setReload((n) => n + 1);
   };
   const dirty =

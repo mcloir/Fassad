@@ -35,7 +35,9 @@ Exemplo do dono nos testes (`wire-plane.test.ts`): `d₀ = 150`, saliência 100,
 mínimo 20 mm. Sem corte: `Δ = 70`, acabamento a 80 mm do arame, 90 mm no fundo. Cortando 40 mm: medida
 vai a 140, `Δ = 30`, acabamento a 120 mm, 50 mm no fundo.
 
-## Pendente
+## Estado inicial
 
-O estado inicial da aba Decisão ainda é `Δ = 0` (acabamento na referência), que mostra espessura negativa
-nas saliências. Âncora automática na saliência (corte 0, mínimo do perfil) aguarda o aval do dono.
+Sem cenário carregado, a aba Decisão abre com o acabamento ancorado no ponto medido mais saliente
+(corte 0, espessura mínima do perfil), aprovado pelo dono. Sem medidas, ou se o Δ passar do intervalo do
+perfil, abre com Δ = 0. Escolher "nenhum cenário" volta a esse estado; o Δ e o ponto crítico seguem
+editáveis e só são gravados ao salvar.
