@@ -294,3 +294,19 @@ export {
   type DrawingRegion,
   type RegionOptions,
 } from './drawing-regions';
+export {
+  groupSurfaces,
+  SURFACE_LIMITS,
+  SURFACE_TOLERANCES,
+  type MeshSurface,
+  type SurfaceSet,
+  type TriMesh,
+} from './surfaces';
+export {
+  projectSurfaces,
+  PROJECTED_LAYER_MAP,
+  PROJECTION_LIMITS,
+  type Projection,
+  type ProjectionInput,
+  type ProjectionReport,
+} from './surface-projection';
