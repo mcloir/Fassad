@@ -12,6 +12,7 @@ import {
   sumBuckets,
   sumMesh,
   SurfaceBudgetError,
+  taliscaCount,
   type Project,
   type ScenarioEvaluation,
 } from '@fassad/core';
@@ -58,6 +59,7 @@ function reportFor(project: Project, scenarioId: string, now: Date) {
       surface: e.surface,
       q: e.q,
       mesh: e.mesh,
+      taliscas: taliscaCount(e.facade, project.perfil).total,
       pontos: points.get(e.facade.id) ?? [],
     })),
   });
@@ -78,6 +80,7 @@ function quantitiesFor(project: Project, scenarioId: string) {
         project.perfil,
       ),
     },
+    new Map(ev.map((e) => [e.facade.id, taliscaCount(e.facade, project.perfil).total] as const)),
   );
 }
 

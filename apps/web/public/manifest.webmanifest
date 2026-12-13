@@ -1,0 +1,12 @@
+{
+  "name": "Fassad",
+  "short_name": "Fassad",
+  "description": "Mapa do substrato de fachadas e dimensionamento do revestimento argamassado.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00acff",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

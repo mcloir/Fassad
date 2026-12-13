@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { precachePlugin } from './precache-plugin';
 
 // O app roda só no navegador, sem backend: nada de rede para fora. A CSP rígida vale para
 // `vite preview` e para o build; o dev usa `devCsp`, que só abre o necessário para o HMR.
@@ -45,7 +46,7 @@ const securityHeaders = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), precachePlugin(csp)],
   server: {
     port: 5173,
     strictPort: true,

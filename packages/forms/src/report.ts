@@ -23,6 +23,8 @@ export interface ReportFacade {
   surface: Surface;
   q: FacadeQuantities;
   mesh: MeshQuantity;
+  /** Taliscas pela regra de distância máxima do perfil. */
+  taliscas: number;
   /** Linhas de `pointsTable` desta fachada, sem o cabeçalho. */
   pontos: readonly (readonly Cell[])[];
 }
@@ -200,6 +202,7 @@ function summaryPage(input: ReportInput, f: ReportFacade): PageCanvas {
     ['Tela bruta (com transpasse e perda)', m2(f.mesh.brutaM2)],
     ['Rolos de tela', f.mesh.rolos === null ? 'não calculado' : String(f.mesh.rolos)],
     ['Arames (quantidade)', String(q.wireCount)],
+    ['Taliscas (estimativa, distância máxima do perfil)', String(f.taliscas)],
     ['Comprimento total de arame', `${num(q.wireLengthM, 2)} m`],
   ];
   for (const [label, value] of lines) {

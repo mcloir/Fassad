@@ -212,3 +212,4 @@ export {
   type DrawPath,
   type DrawPoint,
 } from './export';
+export { taliscaCount, type TaliscaCount } from './taliscas';

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
+  taliscaCount,
   sumBuckets,
   sumMesh,
   type Bucket,
@@ -10,7 +11,7 @@ import {
 import { Card, Empty, Field, PageHeader, Select } from '../ui/kit';
 import { KIND_STYLES, OPENING_LABEL, swatchStyle } from '../ui/classes';
 import { formatMm } from '../ui/format';
-import { formatM, formatM2, formatM3 } from '../ui/units';
+import { formatCount, formatM, formatM2, formatM3 } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
 import { MeshCard } from './MeshCard';
 import { useAllQuantities } from './useSurface';
@@ -106,7 +107,15 @@ function AreasTable({
   );
 }
 
-function Materials({ b, q }: { b: Bucket; q?: FacadeQuantities | undefined }) {
+function Materials({
+  b,
+  q,
+  taliscas,
+}: {
+  b: Bucket;
+  q?: FacadeQuantities | undefined;
+  taliscas: number;
+}) {
   const rows: Array<[string, string]> = [
     ['Argamassa, total', formatM3(b.mortarM3)],
     ['  camada única', formatM3(b.singleMortarM3)],
@@ -116,6 +125,7 @@ function Materials({ b, q }: { b: Bucket; q?: FacadeQuantities | undefined }) {
     ['Corte: volume a remover da base', formatM3(b.cutVolumeM3)],
     ['Tela por espessura (sem transpasse nem perda)', formatM2(b.meshByThicknessM2)],
     [OPENING_LABEL, formatM2(b.openingM2)],
+    ['Taliscas (estimativa pela distância máxima do perfil)', formatCount(taliscas)],
   ];
   if (q) {
     rows.push(['Arames', `${q.wireCount} · ${formatM(q.wireLengthM * 1000)} de comprimento total`]);
@@ -182,6 +192,9 @@ export function QuantitiesPage() {
   const one = all.find((q) => q.facadeId === which);
   const total = sumBuckets(all);
   const shown = one ?? total;
+  const taliscas = project.fachadas
+    .filter((f) => !one || f.id === one.facadeId)
+    .reduce((n, f) => n + taliscaCount(f, project.perfil).total, 0);
   const resolutions = all.filter((q) => q.resolutionMm > project.perfil.calculo.resolucaoMm);
   return (
     <>
@@ -239,7 +252,7 @@ export function QuantitiesPage() {
           </Card>
           <Card className="space-y-3">
             <h2>Materiais e serviços</h2>
-            <Materials b={shown} q={one} />
+            <Materials b={shown} q={one} taliscas={taliscas} />
             <p className="text-xs ui-muted">
               Arame vai da base ao topo da fachada. A tela com transpasse, perda e rolos está no
               cartão abaixo.

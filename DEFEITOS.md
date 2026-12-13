@@ -210,3 +210,9 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 - BOSS: não rodou (trava do ciclo da Fase 4). PDF, CSV, XLSX e DXF gerados no navegador e conferidos; o PDF foi aberto e os mapas (cor e hachura) e o resumo estão legíveis.
 - Defender: rodada 1 SEGURO. Eren: rodada 1 RESISTIU (não exercitou XLSX/PDF abertos nem lógica de negócio; o Eren deixou o projeto de exemplo do navegador de teste com nomes de fórmula, sem relevância para o repositório).
 - Arquiteto: A1 (pontos por id de fachada), A9 (camada por protótipo), A6 (nota de truncamento) corrigidos. Faxina pendente: A2, A3 (orquestração fora da tela), A4 (formatador pt-BR único), A5 (constantes de layout, legenda única), A7, A8 (larguras reais Helvetica), A10.
+
+## Fase 9 e taliscas (ADR 0012 e 0013)
+
+- BOSS: não rodou (trava do ciclo da Fase 4). Verificação à mão: build servido em `vite preview`, service worker ativo com 6 arquivos no cache, e o app abriu com o servidor parado.
+- Defender: rodada 1 (CSP só nos cabeçalhos: baixa) corrigida com meta CSP no build; rodada 2 SEGURO. Eren: rodada 1 RESISTIU (não conseguiu desligar a rede; o teste offline foi feito à mão).
+- Arquiteto: A1 (teste de pureza do core em arquivo próprio, mais estrito), A5, A6 (taliscas como estimativa) corrigidos. Faxina pendente: A2 (lista de `public/`, `base`, `.map`), A3 (separar CSP do precache), A4 (`registerOffline` testável).

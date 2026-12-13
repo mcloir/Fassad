@@ -5,6 +5,7 @@ import {
   meshQuantity,
   pointsTable,
   syntheticProject,
+  taliscaCount,
   type Project,
 } from '@fassad/core';
 import { buildReport, MAX_REPORT_PAGES, type ReportInput } from './report';
@@ -31,6 +32,7 @@ function input(p: Project, over: Partial<ReportInput> = {}): ReportInput {
         surface,
         q: facadeQuantities(f, surface),
         mesh: meshQuantity(f, surface, p.perfil),
+        taliscas: taliscaCount(f, p.perfil).total,
         pontos: table.filter((r) => r[0] === f.nome),
       };
     }),
@@ -69,12 +71,12 @@ describe('relatório PDF', () => {
 
   it('é determinístico; texto com parênteses e controle não quebra o PDF', () => {
     const p = project();
-    const i = input(p, { projeto: 'Obra (A) \\ ‮\n' });
+    const i = input(p, { projeto: `Obra (A) \\ ${String.fromCharCode(0x202e)}\n` });
     const a = buildReport(i);
     const b = buildReport(i);
     if (!a.ok || !b.ok) throw new Error('falhou');
     expect(text(a.bytes)).toBe(text(b.bytes));
-    expect(text(a.bytes)).not.toContain('‮');
+    expect(text(a.bytes)).not.toContain(String.fromCharCode(0x202e));
   });
 
   it('sem fachadas ou páginas demais: erro, não PDF', () => {

@@ -76,6 +76,7 @@ export const QUANTITIES_HEADER = [
   'Tela líquida (m²)',
   'Tela bruta (m²)',
   'Rolos de tela',
+  'Taliscas',
 ] as const;
 
 const r = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
@@ -98,6 +99,7 @@ export function quantitiesTable(
   list: readonly FacadeQuantities[],
   meshes: ReadonlyMap<string, MeshQuantity>,
   total: { bucket: Bucket; mesh: MeshQuantity },
+  taliscas: ReadonlyMap<string, number> = new Map(),
 ): Cell[][] {
   const rows: Cell[][] = [[...QUANTITIES_HEADER]];
   for (const q of list) {
@@ -117,6 +119,7 @@ export function quantitiesTable(
     r(total.mesh.liquidaM2, 2),
     r(total.mesh.brutaM2, 2),
     total.mesh.rolos,
+    taliscas.size > 0 ? [...taliscas.values()].reduce((a, b) => a + b, 0) : null,
   ]);
   return rows;
 }

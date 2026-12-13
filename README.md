@@ -200,12 +200,12 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 - [x] Planilha-modelo (emissão e importação) e digitação em grade (Fase 2)
 - [x] Superfície de controle, mapa de espessura e de classes por fachada, inspeção de ponto e quantitativos básicos (Fase 3)
 - [x] Leitura de DXF (ASCII, 2D), mapeamento de _layers_ e proposta de arames (Fase 4)
-- [ ] Taliscas (quantidade pela regra de distância máxima)
+- [x] Taliscas (quantidade pela regra de distância máxima; premissa no ADR 0013)
 - [x] Desenho de áreas (corte, cheia, tela), regiões automáticas e quantitativo de tela (Fase 5)
 - [x] Cenários, plano de acabamento deslocado, sugestão de plano ótimo e comparação com a superfície de controle (Fase 6)
 - [x] Formulário PDF e importação por foto, com distância entre arames (conferência obrigatória; sem reconhecimento automático de manuscrito, ADR 0010)
 - [x] Exportação (relatório PDF, CSV, XLSX, DXF; ADR 0011)
-- [ ] App Android (futuro)
+- [ ] App Android (futuro; o `core` já é testado como livre de plataforma, ADR 0012)
 
 ## Contribuindo
 
