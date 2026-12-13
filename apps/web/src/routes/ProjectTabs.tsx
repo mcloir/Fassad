@@ -8,7 +8,6 @@ import {
   newFacade,
   putFacade,
   renameProject,
-  summarize,
   writeProjectFile,
   type Project,
 } from '@fassad/core';
@@ -33,6 +32,7 @@ import { ExportCard } from './ExportCard';
 import { FormCard } from './FormCard';
 import { SurveyCard } from './SurveyCard';
 import { QuantitiesPage } from './QuantitiesPage';
+import { DashboardView } from './DashboardTab';
 import { P } from './paths';
 
 function RenameCard({ project }: { project: Project }) {
@@ -262,40 +262,9 @@ function LinksCard({
   );
 }
 
-/** Aba Painel: resumo do projeto e atalhos (os indicadores e as miniaturas chegam na Fase 3). */
+/** Aba Painel: indicadores do projeto (ver DashboardView). */
 export function DashboardTab() {
-  return (
-    <ProjectTab>
-      {(project) => {
-        const s = summarize(project);
-        return (
-          <>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              {plural(s.fachadas, 'fachada', 'fachadas')} ·{' '}
-              {plural(s.pavimentos, 'pavimento', 'pavimentos')} ·{' '}
-              {plural(s.pontos, 'ponto', 'pontos')} ({plural(s.pontosMedidos, 'medido', 'medidos')})
-            </p>
-            <Columns>
-              <FacadeLinks
-                project={project}
-                title="Fachadas"
-                hint="Abre o mapa de espessura da fachada, na aba Decisão."
-                to={(f) => P.decisao(project.id, f)}
-              />
-              <LinksCard
-                title="Resultados"
-                text="Os quantitativos de todas as fachadas ficam numa tela só; os cenários guardam as decisões."
-                links={[
-                  { to: P.relatorios(project.id), label: 'Ver quantitativos' },
-                  { to: P.cenarios(project.id), label: 'Cenários e comparação' },
-                ]}
-              />
-            </Columns>
-          </>
-        );
-      }}
-    </ProjectTab>
-  );
+  return <ProjectTab>{(project) => <DashboardView project={project} />}</ProjectTab>;
 }
 
 /** Aba Importar: o que entra no projeto (geometria por DXF, arquivo de projeto, perfil). */

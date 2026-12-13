@@ -254,3 +254,14 @@ export {
   setPointHeight,
   type PointEdit,
 } from './measurement-ops';
+export {
+  ALERT_CODES,
+  percentDone,
+  projectAlerts,
+  surveyProgress,
+  type AlertCode,
+  type AlertSeverity,
+  type FacadeProgress,
+  type ProjectAlert,
+  type SurveyProgress,
+} from './dashboard';
