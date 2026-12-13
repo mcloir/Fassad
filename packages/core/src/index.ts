@@ -296,6 +296,7 @@ export {
 } from './drawing-regions';
 export {
   groupSurfaces,
+  weldVertices,
   SURFACE_LIMITS,
   SURFACE_TOLERANCES,
   type MeshSurface,
@@ -303,6 +304,7 @@ export {
   type TriMesh,
 } from './surfaces';
 export {
+  addFloorLines,
   projectSurfaces,
   PROJECTED_LAYER_MAP,
   PROJECTION_LIMITS,

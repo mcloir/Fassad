@@ -1,5 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { interpretDrawing, PROJECTED_LAYER_MAP, projectSurfaces } from '@fassad/core';
+import {
+  addFloorLines,
+  interpretDrawing,
+  PROJECTED_LAYER_MAP,
+  projectSurfaces,
+} from '@fassad/core';
 import { FILE_TOO_LARGE_OBJ, MAX_OBJ_BYTES, type ObjUnit, type UpAxis } from '@fassad/modelo3d';
 import { readChosenBytes } from '../ui/file';
 import { parseDecimal } from '../ui/format';
@@ -61,18 +66,22 @@ export function useModelDraft() {
   // A projeção acompanha a digitação das cotas sem travar a tela a cada tecla.
   const deferredFloors = useDeferredValue(floors);
   const pisos = useMemo(() => parseFloors(deferredFloors), [deferredFloors]);
-  const projection = useMemo(() => {
-    if (!data || pisos === null) return null;
+  // Geometria (contorno e vãos) só muda com a malha, os papéis e o lado; as cotas de piso entram depois.
+  const geometry = useMemo(() => {
+    if (!data) return null;
     const ids = (role: Role) => [...roles].filter(([, r]) => r === role).map(([id]) => id);
     const contorno = ids('contorno');
     if (contorno.length === 0) return null;
-    return projectSurfaces(data.mesh, data.set, {
-      contorno,
-      vaos: ids('vao'),
-      pisosMm: pisos,
-      invert,
-    });
-  }, [data, roles, pisos, invert]);
+    const input = { contorno, vaos: ids('vao'), pisosMm: [], invert };
+    return projectSurfaces(data.mesh, data.set, input, data.weld);
+  }, [data, roles, invert]);
+  const projection = useMemo(() => {
+    if (!geometry?.ok || pisos === null) return geometry;
+    const drawing = addFloorLines(geometry.value.drawing, pisos);
+    return drawing.ok
+      ? { ok: true as const, value: { ...geometry.value, drawing: drawing.value } }
+      : drawing;
+  }, [geometry, pisos]);
   const layout = useMemo(
     () =>
       projection?.ok

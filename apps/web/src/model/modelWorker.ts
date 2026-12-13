@@ -2,7 +2,7 @@
  * Worker de leitura de modelo 3D (ADR 0026): lê o OBJ e agrupa as superfícies fora da thread da tela.
  * Sem DOM e sem rede; devolve só a malha neutra e as superfícies. A tela encerra o worker para cancelar.
  */
-import { groupSurfaces } from '@fassad/core';
+import { groupSurfaces, weldVertices } from '@fassad/core';
 import { isPlausibleSize, meshSize, readObj } from '@fassad/modelo3d';
 import type { ModelRequest, ModelResponse } from './modelTypes';
 
@@ -22,6 +22,7 @@ function run({ bytes, unit, upAxis }: ModelRequest): ModelResponse {
     data: {
       mesh: { vertices: mesh.vertices, triangles: mesh.triangles },
       set,
+      weld: weldVertices(mesh),
       names,
       size,
       plausible: isPlausibleSize(size),

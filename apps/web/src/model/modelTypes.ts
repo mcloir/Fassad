@@ -11,6 +11,8 @@ export interface ModelRequest {
 export interface ModelData {
   mesh: { vertices: Float64Array; triangles: Uint32Array };
   set: SurfaceSet;
+  /** Soldagem de vértices calculada no worker (evita refazê-la na thread da tela). */
+  weld: Uint32Array;
   /** Nome do grupo da superfície (mesmo índice de `set.surfaces`), só para a lista; nunca persistir. */
   names: string[];
   size: MeshSize;

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { interpretDrawing } from './drawing';
-import { groupSurfaces, SURFACE_LIMITS, SURFACE_TOLERANCES, type TriMesh } from './surfaces';
+import {
+  groupSurfaces,
+  weldVertices,
+  SURFACE_LIMITS,
+  SURFACE_TOLERANCES,
+  type TriMesh,
+} from './surfaces';
 import {
   PROJECTED_LAYER_MAP,
+  addFloorLines,
   projectSurfaces,
   PROJECTION_LIMITS,
   type ProjectionInput,
@@ -256,4 +263,36 @@ describe('projectSurfaces', () => {
     const r = projectSurfaces(m, set, { contorno: [0], vaos: [], pisosMm: [], invert: false });
     expect(r.ok ? 'ok' : r.error).toBe('ok');
   }, 30_000);
+
+  it('addFloorLines troca as cotas sem refazer a geometria e valida', () => {
+    const { m, set } = setup();
+    const r = projectSurfaces(m, set, { contorno: [0], vaos: [], pisosMm: [], invert: false });
+    if (!r.ok) throw new Error(r.error);
+    const base = r.value.drawing;
+    const a = addFloorLines(base, [3000, 6000]);
+    if (!a.ok) throw new Error(a.error);
+    const floors = (d: typeof base) => d.shapes.filter((s) => s.layer === 'pavimentos');
+    expect(floors(a.value)).toHaveLength(2);
+    expect(floors(a.value)[0]!.points.map((p) => p.x)).toEqual([0, 10_000]);
+    const b = addFloorLines(a.value, [1000]);
+    if (!b.ok) throw new Error(b.error);
+    expect(floors(b.value)).toHaveLength(1);
+    expect(floors(base)).toHaveLength(0);
+    expect(addFloorLines(base, [NaN]).ok).toBe(false);
+    expect(addFloorLines(base, [2e6]).ok).toBe(false);
+    expect(
+      addFloorLines(
+        base,
+        Array.from({ length: PROJECTION_LIMITS.maxFloorLines + 1 }, () => 1),
+      ).ok,
+    ).toBe(false);
+  });
+
+  it('a soldagem passada de fora dá o mesmo resultado', () => {
+    const { m, set } = setup();
+    const input = { contorno: [0], vaos: [1], pisosMm: [3000], invert: false };
+    const a = projectSurfaces(m, set, input);
+    const b = projectSurfaces(m, set, input, weldVertices(m));
+    expect(b).toEqual(a);
+  });
 });

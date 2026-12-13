@@ -218,30 +218,24 @@ function projectChecked(
   mesh: TriMesh,
   set: SurfaceSet,
   input: ProjectionInput,
+  weld?: Uint32Array,
 ): ReadResult<Projection> {
   const contorno = pick(set, input.contorno);
   const vaos = pick(set, input.vaos);
   if (!contorno || !vaos) return fail('Superfície escolhida não existe na lista.');
   if (contorno.length === 0)
     return fail('Escolha ao menos uma superfície para o contorno da fachada.');
-  if (input.pisosMm.length > PROJECTION_LIMITS.maxFloorLines) return fail('Linhas de piso demais.');
-  if (input.pisosMm.some((z) => !Number.isFinite(z) || Math.abs(z) > MAX_COORD_MM)) {
-    return fail('Há uma cota de piso inválida.');
-  }
   const framed = frameOf(contorno, input.invert);
   if (!framed.ok) return framed;
   const f = framed.value;
-  const w = weldOf(mesh);
+  const w = weld ?? weldOf(mesh);
   const rep: number[] = [];
   w.forEach((id, i) => (rep[id] ??= i));
   const shapes: DrawingShape[] = [];
-  const outer: Pt[] = [];
   for (const s of contorno) {
     const pts = surfacePoints(mesh, f, s);
-    for (const p of pts) outer.push(p);
     shapes.push({ layer: PROJECTED_LAYERS.contorno, closed: true, points: rectangle(boxOf(pts)) });
   }
-  const box = boxOf(outer);
   let approximated = 0;
   let refused = 0;
   const cosSpread = Math.cos(rad(PROJECTION_LIMITS.maxSpreadDeg));
@@ -258,22 +252,17 @@ function projectChecked(
     const points = loop ? loop.map((id) => project(f, vertexAt(mesh, rep[id]!))) : rectangle(b);
     shapes.push({ layer: PROJECTED_LAYERS.vaos, closed: true, points });
   }
-  for (const z of input.pisosMm) {
-    shapes.push({
-      layer: PROJECTED_LAYERS.pavimentos,
-      closed: false,
-      points: [
-        { x: box.x0, y: z },
-        { x: box.x1, y: z },
-      ],
-    });
-  }
   if (!shapes.every((s) => s.points.every(inRange)))
     return fail('A projeção gerou uma coordenada inválida.');
+  const drawing = addFloorLines(
+    { shapes, ignoredEntities: 0, approximatedArcs: 0, suggestedUnit: 'mm' },
+    input.pisosMm,
+  );
+  if (!drawing.ok) return drawing;
   return {
     ok: true,
     value: {
-      drawing: { shapes, ignoredEntities: 0, approximatedArcs: 0, suggestedUnit: 'mm' },
+      drawing: drawing.value,
       report: {
         contorno: contorno.length,
         vaos: vaos.length - refused,
@@ -297,10 +286,15 @@ function weldOf(mesh: TriMesh): Uint32Array {
   return w;
 }
 
+/**
+ * `weld` (opcional) é a soldagem já calculada (por exemplo, no worker); sem ela, é calculada uma vez por
+ * malha e guardada.
+ */
 export function projectSurfaces(
   mesh: TriMesh,
   set: SurfaceSet,
   input: ProjectionInput,
+  weld?: Uint32Array,
 ): ReadResult<Projection> {
   try {
     if (!checked.has(mesh)) {
@@ -308,8 +302,39 @@ export function projectSurfaces(
       if (error) return fail(error);
       checked.add(mesh);
     }
-    return projectChecked(mesh, set, input);
+    return projectChecked(mesh, set, input, weld);
   } catch {
     return fail('Não foi possível projetar as superfícies escolhidas.');
   }
+}
+
+/**
+ * Acrescenta as linhas de piso (cotas Z em mm) a um desenho já projetado, na largura do contorno.
+ * Barato: só olha os retângulos do contorno, então trocar as cotas não refaz a geometria.
+ */
+export function addFloorLines(drawing: Drawing, pisosMm: readonly number[]): ReadResult<Drawing> {
+  if (pisosMm.length > PROJECTION_LIMITS.maxFloorLines) return fail('Linhas de piso demais.');
+  if (pisosMm.some((z) => !Number.isFinite(z) || Math.abs(z) > MAX_COORD_MM)) {
+    return fail('Há uma cota de piso inválida.');
+  }
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  for (const s of drawing.shapes) {
+    if (s.layer !== PROJECTED_LAYERS.contorno) continue;
+    for (const p of s.points) {
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+    }
+  }
+  const base = drawing.shapes.filter((s) => s.layer !== PROJECTED_LAYERS.pavimentos);
+  if (pisosMm.length === 0 || !(x1 > x0)) return { ok: true, value: { ...drawing, shapes: base } };
+  const floors: DrawingShape[] = pisosMm.map((z) => ({
+    layer: PROJECTED_LAYERS.pavimentos,
+    closed: false,
+    points: [
+      { x: x0, y: z },
+      { x: x1, y: z },
+    ],
+  }));
+  return { ok: true, value: { ...drawing, shapes: [...base, ...floors] } };
 }
