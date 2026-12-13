@@ -3,6 +3,7 @@ import { projectSchema } from './model';
 import { exampleProfile } from './profile';
 import {
   appendFloor,
+  copyFacade,
   newFacade,
   newProject,
   putFacade,
@@ -96,6 +97,57 @@ describe('operações sobre o projeto', () => {
     const copy = uniqueName(long, [long]);
     expect(copy).toHaveLength(120);
     expect(copy.endsWith(' (cópia)')).toBe(true);
+  });
+
+  it('copiar fachada: estrutura com ids novos, sem medidas nem áreas', () => {
+    const p = syntheticProject({ id: 'x', now: T0 });
+    const src = p.fachadas[0]!;
+    let n = 0;
+    const copy = copyFacade(src, { id: 'nova', nome: '  Cópia  ', newId: () => `n${++n}` });
+    expect(copy.id).toBe('nova');
+    expect(copy.nome).toBe('Cópia');
+    expect(copy.larguraMm).toBe(src.larguraMm);
+    expect(copy.partidaMm).toBe(src.partidaMm);
+    expect(copy.pavimentos.map((f) => [f.nome, f.cotaMm, f.alturaMm])).toEqual(
+      src.pavimentos.map((f) => [f.nome, f.cotaMm, f.alturaMm]),
+    );
+    expect(copy.arames.map((a) => [a.rotulo, a.xMm])).toEqual(
+      src.arames.map((a) => [a.rotulo, a.xMm]),
+    );
+    expect(copy.pontosMedicao).toEqual(src.pontosMedicao);
+    expect(copy.pontos).toEqual([]);
+    expect(copy.areas).toEqual([]);
+    const ids = [...copy.pavimentos, ...copy.arames, ...copy.vaos, ...copy.zonasTela].map(
+      (i) => i.id,
+    );
+    const old = new Set(
+      [...src.pavimentos, ...src.arames, ...src.vaos, ...src.zonasTela].map((i) => i.id),
+    );
+    expect(ids.every((i) => !old.has(i))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+    const full = putFacade(p, copy, T1);
+    expect(projectSchema.safeParse(full).success).toBe(true);
+  });
+
+  it('copiar fachada com medidas: refaz as referências e não altera o original', () => {
+    const p = syntheticProject({ id: 'x', now: T0 });
+    const src = p.fachadas[0]!;
+    const before = JSON.stringify(src);
+    let n = 0;
+    const copy = copyFacade(src, {
+      id: 'nova',
+      nome: 'C',
+      newId: () => `n${++n}`,
+      comMedidas: true,
+    });
+    expect(copy.pontos).toHaveLength(src.pontos.length);
+    expect(copy.pontos.map((pt) => pt.medidaMm)).toEqual(src.pontos.map((pt) => pt.medidaMm));
+    expect(copy.areas).toHaveLength(src.areas.length);
+    expect(projectSchema.safeParse(putFacade(p, copy, T1)).success).toBe(true);
+    copy.pavimentos[0]!.nome = 'alterado';
+    const vertex = copy.vaos[0]?.poligono[0];
+    if (vertex) vertex.xMm = -1;
+    expect(JSON.stringify(src)).toBe(before);
   });
 
   it('valor de partida: o da fachada ou o padrão do perfil', () => {

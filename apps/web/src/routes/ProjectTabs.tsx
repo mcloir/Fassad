@@ -4,8 +4,10 @@ import {
   exportFileName,
   facadeHeightMm,
   LIMITS,
+  copyFacade,
   defaultPoints,
   newFacade,
+  uniqueName,
   putFacade,
   renameProject,
   writeProjectFile,
@@ -67,10 +69,45 @@ function RenameCard({ project }: { project: Project }) {
   );
 }
 
+/** Linha de uma fachada: o link para a geometria e o botão que a copia. */
+function FacadeRow({
+  project,
+  facade: f,
+  onCopy,
+}: {
+  project: Project;
+  facade: Project['fachadas'][number];
+  onCopy: (f: Project['fachadas'][number]) => void;
+}) {
+  return (
+    <li className="flex items-center gap-2">
+      <Link
+        to={P.geometria(project.id, f.id)}
+        className="block min-w-0 flex-1 rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+      >
+        <span className="block font-medium text-accent">{f.nome}</span>
+        <span className="block text-xs ui-muted">
+          {formatM(f.larguraMm)} de largura · {formatM(facadeHeightMm(f))} de altura ·{' '}
+          {plural(f.pavimentos.length, 'pavimento', 'pavimentos')} ·{' '}
+          {plural(f.arames.length, 'arame', 'arames')}
+        </span>
+      </Link>
+      <Button
+        variant="secondary"
+        aria-label={`Copiar a fachada ${f.nome}`}
+        onClick={() => onCopy(f)}
+      >
+        Copiar
+      </Button>
+    </li>
+  );
+}
+
 export function FacadesCard({ project }: { project: Project }) {
   const update = useProjects((s) => s.update);
   const [nome, setNome] = useState('');
   const [largura, setLargura] = useState('');
+  const [comMedidas, setComMedidas] = useState(false);
   const [error, setError] = useState('');
   const add = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,29 +126,47 @@ export function FacadesCard({ project }: { project: Project }) {
       setLargura('');
     }
   };
+  const copy = async (source: Project['fachadas'][number]) => {
+    if (project.fachadas.length >= LIMITS.fachadas) {
+      return setError(`O projeto já tem o máximo de ${LIMITS.fachadas} fachadas.`);
+    }
+    setError('');
+    const copia = copyFacade(source, {
+      id: newId(),
+      nome: uniqueName(
+        source.nome,
+        project.fachadas.map((f) => f.nome),
+        LIMITS.nome,
+      ),
+      newId,
+      comMedidas,
+    });
+    await update((p, now) => putFacade(p, copia, now));
+  };
   return (
     <Card className="space-y-3">
       <h2>Fachadas</h2>
       {project.fachadas.length === 0 ? (
         <Empty>Nenhuma fachada. Cadastre a primeira abaixo.</Empty>
       ) : (
-        <ul className="-mx-1 divide-y divide-line">
-          {project.fachadas.map((f) => (
-            <li key={f.id}>
-              <Link
-                to={P.geometria(project.id, f.id)}
-                className="block rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <span className="block font-medium text-accent">{f.nome}</span>
-                <span className="block text-xs ui-muted">
-                  {formatM(f.larguraMm)} de largura · {formatM(facadeHeightMm(f))} de altura ·{' '}
-                  {plural(f.pavimentos.length, 'pavimento', 'pavimentos')} ·{' '}
-                  {plural(f.arames.length, 'arame', 'arames')}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="-mx-1 divide-y divide-line">
+            {project.fachadas.map((f) => (
+              <FacadeRow key={f.id} project={project} facade={f} onCopy={(x) => void copy(x)} />
+            ))}
+          </ul>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={comMedidas}
+              onChange={(e) => setComMedidas(e.target.checked)}
+            />
+            <span>
+              Ao copiar, levar também as medidas e as áreas de decisão. Sem marcar, a cópia leva só
+              a estrutura (pavimentos, arames, vãos e pontos de medição) para medir de novo.
+            </span>
+          </label>
+        </>
       )}
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)} noValidate>
         <div className="min-w-40 flex-1">

@@ -52,6 +52,8 @@ export {
   removeWire,
   sortedWires,
   newFacade,
+  copyFacade,
+  type CopyFacadeInput,
   newProject,
   putFacade,
   putScenario,

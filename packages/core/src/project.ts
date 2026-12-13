@@ -49,6 +49,53 @@ export function newFacade(input: {
   };
 }
 
+export interface CopyFacadeInput {
+  id: string;
+  nome: string;
+  /** Gera ids novos (pavimentos, arames, vãos…); o original nunca é compartilhado. */
+  newId: () => string;
+  /** Leva também as medidas e as áreas de decisão; sem isto, só a estrutura (cadastro). */
+  comMedidas?: boolean;
+}
+
+/**
+ * Copia uma fachada para acelerar o cadastro de outra parecida (ADR 0024). Leva largura, valor de
+ * partida, pontos de medição, pavimentos, arames, vãos, juntas e zonas de tela, tudo com ids novos.
+ * Medidas e áreas de decisão só vão se `comMedidas`; elas dependem do levantamento de cada fachada.
+ */
+export function copyFacade(source: Facade, input: CopyFacadeInput): Facade {
+  const { newId } = input;
+  const floorIds = new Map(source.pavimentos.map((p) => [p.id, newId()]));
+  const wireIds = new Map(source.arames.map((a) => [a.id, newId()]));
+  const withId = <T extends { id: string }>(item: T): T => ({ ...item, id: newId() });
+  const polygon = <T extends { id: string; poligono: { xMm: number; yMm: number }[] }>(
+    item: T,
+  ): T => ({
+    ...withId(item),
+    poligono: item.poligono.map((v) => ({ ...v })),
+  });
+  return {
+    id: input.id,
+    nome: input.nome.trim(),
+    larguraMm: source.larguraMm,
+    partidaMm: source.partidaMm,
+    pontosMedicao: source.pontosMedicao.map((m) => ({ ...m })),
+    pavimentos: source.pavimentos.map((p) => ({ ...p, id: floorIds.get(p.id)! })),
+    arames: source.arames.map((a) => ({ ...a, id: wireIds.get(a.id)! })),
+    pontos: input.comMedidas
+      ? source.pontos.map((pt) => ({
+          ...pt,
+          arameId: wireIds.get(pt.arameId)!,
+          pavimentoId: floorIds.get(pt.pavimentoId)!,
+        }))
+      : [],
+    vaos: source.vaos.map(polygon),
+    juntasVerticaisMm: [...source.juntasVerticaisMm],
+    zonasTela: source.zonasTela.map(polygon),
+    areas: input.comMedidas ? source.areas.map(polygon) : [],
+  };
+}
+
 const touch = (p: Project, now: Date): Project => ({ ...p, atualizadoEm: now.toISOString() });
 
 export function renameProject(p: Project, nome: string, now: Date): Project {
