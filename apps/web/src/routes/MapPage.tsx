@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { finishDistanceMm, inspectAt, type Facade, type Project, type Surface } from '@fassad/core';
+import {
+  finishDistanceMm,
+  inspectAt,
+  type DecisionPoint,
+  type Facade,
+  type Project,
+  type Surface,
+} from '@fassad/core';
 import { Card, Columns, Empty, PageHeader, Segmented, Toolbar, Workspace } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
 import { formatMm } from '../ui/format';
@@ -67,10 +74,10 @@ function MapView({
   const { surface, q } = sliced;
   const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
   const usable = surface.dataRangeMm !== null && q.coatableM2 - q.noDataM2 > 0;
-  const ratio = surface.heightMm / surface.widthMm;
-  const drawable = ratio <= MAX_RATIO && ratio >= 1 / MAX_RATIO;
+  const drawable = isDrawable(surface);
   const info = selected ? inspectAt(surface, selected.xMm, selected.yMm) : null;
   const limits = project.perfil.camadas;
+  const selectedKey = keyAt(d.points, selected);
   return (
     <>
       <PageHeader title={`Mapa: ${facade.nome}`} back={back} />
@@ -92,40 +99,44 @@ function MapView({
       )}
       <Workspace
         even
-        stickyMain
         main={
-          <Card className="space-y-2">
-            {usable && !drawable ? (
-              <Empty>
-                A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)}) é
-                extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os
-                quantitativos continuam valendo.
-              </Empty>
-            ) : !usable ? (
-              <Empty>
-                {measured === 0
-                  ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
-                  : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
-                <Link
-                  to={project ? P.grade(project.id, facade.id) : back}
-                  className="font-medium text-accent"
-                >
-                  Ir para o levantamento
-                </Link>
-              </Empty>
-            ) : (
-              <MapCanvas
-                facade={facade}
-                surface={surface}
-                mode={mode}
-                selected={selected}
-                onSelect={setSelected}
-                points={d.points}
-                magnet={d.magnet}
-                valueMode={d.valueMode}
-              />
+          <>
+            <Card className="space-y-2">
+              {usable && !drawable ? (
+                <Empty>
+                  A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)})
+                  é extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os
+                  quantitativos continuam valendo.
+                </Empty>
+              ) : !usable ? (
+                <Empty>
+                  {measured === 0
+                    ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
+                    : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
+                  <Link
+                    to={project ? P.grade(project.id, facade.id) : back}
+                    className="font-medium text-accent"
+                  >
+                    Ir para o levantamento
+                  </Link>
+                </Empty>
+              ) : (
+                <MapCanvas
+                  facade={facade}
+                  surface={surface}
+                  mode={mode}
+                  selected={selected}
+                  onSelect={setSelected}
+                  points={d.points}
+                  magnet={d.magnet}
+                  valueMode={d.valueMode}
+                />
+              )}
+            </Card>
+            {usable && drawable && (
+              <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={setSelected} />
             )}
-          </Card>
+          </>
         }
         aside={
           usable && (
@@ -136,7 +147,6 @@ function MapView({
               built={built}
               sliced={sliced}
               selected={selected}
-              onSelect={setSelected}
               info={info}
               mode={mode}
             />
@@ -146,6 +156,16 @@ function MapView({
     </>
   );
 }
+
+/** A proporção da fachada cabe no desenho do mapa. */
+const isDrawable = (s: Surface) => {
+  const ratio = s.heightMm / s.widthMm;
+  return ratio <= MAX_RATIO && ratio >= 1 / MAX_RATIO;
+};
+
+/** Chave do ponto medido que está exatamente sob o ponto selecionado, se houver. */
+const keyAt = (points: readonly DecisionPoint[], at: MapPoint | null) =>
+  points.find((x) => x.point.xMm === at?.xMm && x.point.yMm === at?.yMm)?.key ?? null;
 
 type Computed = Extract<Built, { surface: Surface }>;
 
@@ -157,7 +177,6 @@ function DecisionAside({
   built,
   sliced,
   selected,
-  onSelect,
   info,
   mode,
 }: {
@@ -167,14 +186,10 @@ function DecisionAside({
   built: Computed;
   sliced: Computed;
   selected: MapPoint | null;
-  onSelect: (p: MapPoint) => void;
   info: ReturnType<typeof inspectAt> | null;
   mode: MapMode;
 }) {
   const limits = project.perfil.camadas;
-  const selectedKey =
-    d.points.find((x) => x.point.xMm === selected?.xMm && x.point.yMm === selected?.yMm)?.key ??
-    null;
   return (
     <Columns>
       <ScenarioCard project={project} facade={facade} d={d} />
@@ -194,7 +209,6 @@ function DecisionAside({
       />
       <Inspector info={info} />
       <MapLegend surface={sliced.surface} q={sliced.q} mode={mode} />
-      <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={onSelect} />
       <p className="text-xs ui-muted">
         Os quantitativos desta fachada estão na tela{' '}
         <Link to={P.relatorios(project.id)} className="font-medium text-accent">

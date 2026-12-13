@@ -344,7 +344,7 @@ export function DecisionTab() {
             title="Cenários"
             text="Guardam as decisões (plano de acabamento e áreas) para comparar."
             links={[
-              { to: P.cenarios(project.id), label: 'Cenários' },
+              { to: P.cenarios(project.id), label: 'Abrir cenários' },
               { to: P.comparar(project.id), label: 'Comparar' },
             ]}
           />

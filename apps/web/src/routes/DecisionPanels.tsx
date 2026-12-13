@@ -221,7 +221,8 @@ export function CriticalCard({
           {res?.ok ? (
             <div className="space-y-2">
               <p className="text-sm">
-                Δ = {d.draft.eMin} − {decimalToField(point.point.tMm)} − {d.draft.cut} ={' '}
+                Δ = {d.draft.eMin} (espessura mínima) − {decimalToField(point.point.tMm)} (espessura
+                do ponto no levantamento) − {d.draft.cut} (corte) ={' '}
                 <b>{formatMmOne(res.deltaMm)}</b>
               </p>
               <p className="text-sm">
