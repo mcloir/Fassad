@@ -76,3 +76,7 @@ estrutura, mas **não diz onde, dentro do pavimento, fica cada uma**.
   estrutura, teto de células e a soma por classe = área revestível.
 - Aberto ao dono: a faixa de estrutura (e se há mais de uma medida por pavimento), e se a lacuna deve
   ser preenchida pelo vizinho mais próximo em vez de ficar "sem dado".
+
+## Emenda
+
+[ADR 0021](0021-pontos-de-medicao-nomeados-com-cota-sobre-o-piso.md) (proposto) substitui a regra de onde ficam alvenaria e estrutura por zonas entre pontos de medição (ponto médio entre cotas); o texto acima vale como modo legado.

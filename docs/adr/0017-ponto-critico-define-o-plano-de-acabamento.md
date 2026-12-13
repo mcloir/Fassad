@@ -52,3 +52,7 @@ flutuante; `floorAdjustMm`; |Δ| igual a `totalMaximaMm` aceito e `+0,1` recusad
 ADR; cálculo do Δ com testes; busca do ponto; tela (cartão irmão do slicer, botão no inspetor, marcador
 com forma e rótulo); cenário salvo; faxina. A tela entra no `gerar-evidencias.mjs` (cenários: ponto
 definido, Δ fora do intervalo, fachada sem medidas).
+
+## Emenda
+
+[ADR 0022](0022-aba-decisao-ponto-critico-elevacao-cenarios-e-ima.md) (proposto) completa este ADR com a tela, o salvamento em cenário e o ímã, fecha a "Interpretação a confirmar" (classificação segue o perfil e a tela avisa a divergência) e mede o encaixe pela distância ao marcador.

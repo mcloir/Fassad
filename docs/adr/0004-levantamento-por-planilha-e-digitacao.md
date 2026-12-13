@@ -176,3 +176,7 @@ repetir a de outro arame. Todo campo mostra a unidade no rótulo. Tudo passa por
   relatório orienta a emitir uma planilha nova.
 - Gravar a cada célula regrava o projeto inteiro no IndexedDB; aceitável nos limites atuais. Se ficar
   lento, revisitar com gravação em lote (novo ADR).
+
+## Emenda
+
+[ADR 0021](0021-pontos-de-medicao-nomeados-com-cota-sobre-o-piso.md) (proposto) renomeia a coluna "Base" para "Ponto de medição" (a importação aceita o cabeçalho antigo) e acrescenta a coluna "Cota do ponto (mm)".

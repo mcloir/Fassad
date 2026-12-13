@@ -62,3 +62,7 @@ Status: aceito. Fase 7 do [PROMPT-APP](../PROMPT-APP.md), com o pedido do usuár
 
 - Biblioteca e licença do reconhecimento de manuscrito; quantos pontos por arame e pavimento a
   equipe mede (§12 item 5); como a equipe identifica os arames em campo (§12 item 6).
+
+## Emenda
+
+[ADR 0021](0021-pontos-de-medicao-nomeados-com-cota-sobre-o-piso.md) (proposto) passa a folha a N grupos de medida, um por ponto de medição aplicável, com nome e cota no cabeçalho.

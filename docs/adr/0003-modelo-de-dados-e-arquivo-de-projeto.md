@@ -129,3 +129,7 @@ Projeto ─ perfil (parâmetros) ─ fachadas[] ─ pavimentos[] (cota do piso, 
 - O formato do arquivo é contrato público: mudar exige nova versão e migração, registradas em ADR.
 - Arquivos grandes demais ou com mais elementos que os limites são recusados mesmo se válidos; os
   limites podem subir por ADR se o uso real pedir.
+
+## Emenda
+
+[ADR 0021](0021-pontos-de-medicao-nomeados-com-cota-sobre-o-piso.md) (proposto) troca a `base` fixa por pontos de medição nomeados com cota sobre o piso e eleva `FORMAT_VERSION` a 2, com migração exata dos arquivos v1. O que está acima vale como modo legado.

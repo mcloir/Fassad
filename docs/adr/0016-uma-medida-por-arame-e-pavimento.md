@@ -22,3 +22,7 @@ pavimento.
 O esquema do arquivo de projeto ainda aceita `base: "estrutura"` e `levantamento.faixaEstruturaMm`, para
 abrir projetos antigos sem erro. O motor de superfície continua entendendo a faixa se o campo existir
 no arquivo, mas nenhuma tela o preenche. Remover de vez o campo `base` exigiria migração de arquivo (ADR 0003) e fica para quando for necessário.
+
+## Emenda
+
+[ADR 0021](0021-pontos-de-medicao-nomeados-com-cota-sobre-o-piso.md) (proposto) supera em parte esta decisão: o número de medidas por arame e pavimento passa a ser o dos pontos de medição aplicáveis (padrão 2, mínimo 1).
