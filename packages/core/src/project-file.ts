@@ -6,11 +6,13 @@
  */
 import type { z } from 'zod';
 import { projectSchema, type Project } from './model';
+import { migrateProject } from './measurement-points';
 import { profileSchema, type Profile } from './profile';
 
 export const PROJECT_FORMAT = 'fassad-projeto';
 export const PROFILE_FORMAT = 'fassad-perfil';
-export const FORMAT_VERSION = 1;
+/** Versão 2 (ADR 0021): fachadas com `pontosMedicao`. A versão 1 é lida e migrada. */
+export const FORMAT_VERSION = 2;
 /** Tamanho máximo do texto do arquivo (caracteres ≈ bytes): 20 MB. */
 export const MAX_FILE_CHARS = 20 * 1024 * 1024;
 
@@ -119,7 +121,7 @@ function validate<T>(schema: z.ZodType<T>, value: unknown, what: string): ReadRe
 /** Lê o texto de um arquivo de projeto. */
 export function readProjectFile(text: string): ReadResult<Project> {
   const env = readEnvelope(text, PROJECT_FORMAT);
-  return env.ok ? validate(projectSchema, env.value, 'Projeto') : env;
+  return env.ok ? validate(projectSchema, migrateProject(env.value), 'Projeto') : env;
 }
 
 /** Lê o texto de um arquivo de perfil avulso. */
@@ -130,7 +132,7 @@ export function readProfileFile(text: string): ReadResult<Profile> {
 
 /** Confere um projeto já em memória ou vindo do armazenamento local (mesmo esquema do arquivo). */
 export function checkProject(value: unknown): ReadResult<Project> {
-  return validate(projectSchema, value, 'Projeto');
+  return validate(projectSchema, migrateProject(value), 'Projeto');
 }
 
 /** Confere um projeto alterado no app; a recusa explica por que a alteração não foi gravada. */

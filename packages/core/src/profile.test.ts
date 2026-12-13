@@ -86,6 +86,7 @@ describe('perfil de parâmetros', () => {
     expect(r.success && r.data.levantamento).toEqual({
       medidaMaximaMm: null,
       faixaEstruturaMm: null,
+      pontosMedicaoPadrao: exampleProfile().levantamento.pontosMedicaoPadrao,
     });
   });
 

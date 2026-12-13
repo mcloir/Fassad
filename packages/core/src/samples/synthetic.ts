@@ -4,6 +4,7 @@
  * reentrâncias plausíveis. Determinístico: a mesma semente gera sempre o mesmo projeto.
  */
 import type { Base, Facade, Floor, Opening, Point, Project, Wire } from '../model';
+import { legacyPoints } from '../measurement-points';
 import { exampleProfile } from '../profile';
 
 /** Gerador pseudoaleatório pequeno e determinístico (mulberry32). Nunca use para ids reais. */
@@ -134,6 +135,7 @@ export function syntheticProject(input: { id: string; now: Date; seed?: number }
       nome: def.nome,
       larguraMm: def.larguraMm,
       partidaMm: def.partidaMm,
+      pontosMedicao: legacyPoints(),
       pavimentos,
       arames,
       vaos: openings(prefix, arames, pavimentos),

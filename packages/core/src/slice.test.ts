@@ -4,6 +4,7 @@ import { exampleProfile } from './profile';
 import { evaluateFacade } from './scenario';
 import { buildSurface } from './surface';
 import { clampSlice, combineMeans, sliceFacade, sliceRange, thicknessStats } from './slice';
+import { legacyPoints } from './measurement-points';
 
 /** Fachada de 2 m x 2 m, dois pavimentos de 1 m e dois arames; `ts[i]` é a espessura do pavimento i. */
 function facade(ts: number[]): Facade {
@@ -16,6 +17,7 @@ function facade(ts: number[]): Facade {
     nome: 'F',
     larguraMm: 2000,
     partidaMm: 150,
+    pontosMedicao: legacyPoints(),
     pavimentos: ts.map((_, i) => ({
       id: `p${i}`,
       nome: `P${i}`,

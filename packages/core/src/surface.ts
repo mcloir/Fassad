@@ -5,7 +5,21 @@
  * pavimentos, sem extrapolar além dos arames das bordas. Lógica pura; medidas em mm.
  */
 import { round3 as r3 } from './units';
-import { facadeHeightMm, type Facade, type Floor, type Opening } from './model';
+import {
+  facadeHeightMm,
+  type Facade,
+  type Floor,
+  type MeasurementPoint,
+  type Opening,
+} from './model';
+import {
+  applicablePoints,
+  appliesTo,
+  isLegacy,
+  LEGACY_STRUCTURE_ID,
+  pointHeightMm,
+  zoneEdgesMm,
+} from './measurement-points';
 import { thicknessParamsOf, type Profile } from './profile';
 import { sortedFloors, sortedWires, startOffsetMm } from './project';
 import { layerParamsOf, type LayerParams } from './layers';
@@ -41,9 +55,12 @@ export interface Surface {
   /** Espessura no centro da célula (NaN sem dado ou vão), linha a linha de baixo para cima. */
   t: Float64Array;
   kind: Uint8Array;
-  /** Pavimento (índice em `floors`) e base (0 alvenaria, 1 estrutura) de cada linha; -1 fora de pavimento. */
+  /** Pavimento (índice em `floors`) de cada linha; -1 fora de pavimento. */
   rowFloor: Int32Array;
+  /** Ponto de medição (índice em `pointIds`) de cada linha; `NO_POINT` sem ponto aplicável. */
   rowBase: Uint8Array;
+  /** Ids dos pontos de medição da fachada, na ordem usada por `rowBase`. */
+  pointIds: string[];
   floors: Floor[];
   startMm: number;
   layers: LayerParams;
@@ -55,6 +72,9 @@ export interface Surface {
   /** Há medidas de estrutura, mas o perfil não define a faixa de estrutura: elas não entram no mapa. */
   ignoredStructure: boolean;
 }
+
+/** Valor de `rowBase` quando nenhum ponto de medição se aplica à linha. */
+export const NO_POINT = 255;
 
 export const columns = (s: Pick<Surface, 'xs'>) => Math.max(0, s.xs.length - 1);
 export const rows = (s: Pick<Surface, 'ys'>) => Math.max(0, s.ys.length - 1);
@@ -87,6 +107,7 @@ function breakpoints(step: number, max: number, extra: number[]): Float64Array {
 interface Geometry {
   floors: Floor[];
   band: number;
+  points: MeasurementPoint[];
   width: number;
   height: number;
   xExtra: number[];
@@ -133,26 +154,48 @@ function nodeMatrix(f: Facade, floors: Floor[], wires: Facade['arames'], base: s
   return m;
 }
 
-/** Altura (mm) do centro de cada pavimento para a base: faixa de estrutura embaixo, alvenaria acima. */
-function nodeHeights(floors: Floor[], band: number, base: 0 | 1): number[] {
-  return floors.map((p) => {
-    const b = Math.min(band, p.alturaMm);
-    return base === 1 ? p.cotaMm + b / 2 : p.cotaMm + (b + p.alturaMm) / 2;
+/** Nós de um ponto de medição: pavimento (índice) e altura, só onde o ponto se aplica. */
+function nodeHeights(floors: Floor[], pm: MeasurementPoint, band: number) {
+  const out: Array<{ k: number; y: number }> = [];
+  floors.forEach((p, k) => {
+    if (appliesTo(p, pm)) out.push({ k, y: pointHeightMm(p, pm, band) });
   });
+  return out;
+}
+
+/** Ponto de medição que manda numa linha do pavimento (índice em `points`) ou -1. */
+function rowPoint(points: MeasurementPoint[], floor: Floor, cy: number, band: number): number {
+  if (isLegacy(points)) {
+    // Legado (ADR 0006): faixa de estrutura embaixo, alvenaria acima; sem o ponto, sem dado.
+    const wanted = band > 0 && cy < floor.cotaMm + band ? LEGACY_STRUCTURE_ID : 'alvenaria';
+    return points.findIndex((p) => p.id === wanted);
+  }
+  const list = applicablePoints(points, floor);
+  if (list.length === 0) return -1;
+  const edges = zoneEdgesMm(floor, points);
+  let zone = 0;
+  while (zone < edges.length && cy >= edges[zone]!) zone++;
+  return points.indexOf(list[zone]!);
 }
 
 interface RowInfo {
   floor: number;
-  base: 0 | 1;
+  /** Índice do ponto de medição (-1 sem ponto aplicável). */
+  point: number;
   /** Linhas de nós acima e abaixo da linha e a fração entre elas. */
   k0: number;
   k1: number;
   fy: number;
 }
 
-function rowInfos(ys: Float64Array, floors: Floor[], band: number): RowInfo[] {
+function rowInfos(
+  ys: Float64Array,
+  floors: Floor[],
+  points: MeasurementPoint[],
+  band: number,
+): RowInfo[] {
   const n = Math.max(0, ys.length - 1);
-  const nodes = [nodeHeights(floors, band, 0), nodeHeights(floors, band, 1)] as const;
+  const nodes = points.map((pm) => nodeHeights(floors, pm, band));
   const out: RowInfo[] = [];
   let fi = 0;
   for (let r = 0; r < n; r++) {
@@ -160,15 +203,20 @@ function rowInfos(ys: Float64Array, floors: Floor[], band: number): RowInfo[] {
     while (fi < floors.length && floors[fi]!.cotaMm + floors[fi]!.alturaMm <= cy) fi++;
     const inside = fi < floors.length && floors[fi]!.cotaMm <= cy;
     const floor = inside ? fi : -1;
-    const base: 0 | 1 = inside && band > 0 && cy < floors[fi]!.cotaMm + band ? 1 : 0;
-    const y = nodes[base];
+    const point = inside ? rowPoint(points, floors[fi]!, cy, band) : -1;
+    const y = point >= 0 ? nodes[point]! : [];
+    if (y.length === 0) {
+      out.push({ floor, point: -1, k0: 0, k1: 0, fy: 0 });
+      continue;
+    }
     let a = -1;
-    while (a + 1 < y.length && y[a + 1]! <= cy) a++;
-    if (a < 0) out.push({ floor, base, k0: 0, k1: 0, fy: 0 });
-    else if (a + 1 >= y.length) out.push({ floor, base, k0: a, k1: a, fy: 0 });
+    while (a + 1 < y.length && y[a + 1]!.y <= cy) a++;
+    if (a < 0) out.push({ floor, point, k0: y[0]!.k, k1: y[0]!.k, fy: 0 });
+    else if (a + 1 >= y.length) out.push({ floor, point, k0: y[a]!.k, k1: y[a]!.k, fy: 0 });
     else {
-      const gap = y[a + 1]! - y[a]!;
-      out.push({ floor, base, k0: a, k1: a + 1, fy: gap > 0 ? (cy - y[a]!) / gap : 0 });
+      const gap = y[a + 1]!.y - y[a]!.y;
+      const fy = gap > 0 ? (cy - y[a]!.y) / gap : 0;
+      out.push({ floor, point, k0: y[a]!.k, k1: y[a + 1]!.k, fy });
     }
   }
   return out;
@@ -275,7 +323,12 @@ function emptySurface(f: Facade, profile: Profile, cellCap: number | undefined):
     width: f.larguraMm,
     height,
     xExtra: wires.map((w) => w.xMm),
-    yExtra: floors.flatMap((p) => [p.cotaMm, p.cotaMm + p.alturaMm, p.cotaMm + band]),
+    points: f.pontosMedicao,
+    yExtra: floors.flatMap((p) => [
+      p.cotaMm,
+      p.cotaMm + p.alturaMm,
+      ...(isLegacy(f.pontosMedicao) ? [p.cotaMm + band] : zoneEdgesMm(p, f.pontosMedicao)),
+    ]),
   };
   const cap = Math.min(cellCap ?? Infinity, profile.calculo.tetoCelulas ?? DEFAULT_CELL_CAP);
   const { xs, ys, step } = buildAxes(geo, profile.calculo.resolucaoMm, cap);
@@ -289,7 +342,8 @@ function emptySurface(f: Facade, profile: Profile, cellCap: number | undefined):
     t: new Float64Array(cells).fill(Number.NaN),
     kind: new Uint8Array(cells),
     rowFloor: new Int32Array(Math.max(0, ys.length - 1)),
-    rowBase: new Uint8Array(Math.max(0, ys.length - 1)),
+    rowBase: new Uint8Array(Math.max(0, ys.length - 1)).fill(NO_POINT),
+    pointIds: f.pontosMedicao.map((p) => p.id),
     floors,
     startMm: startOffsetMm(f, profile),
     layers: layerParamsOf(profile),
@@ -297,7 +351,9 @@ function emptySurface(f: Facade, profile: Profile, cellCap: number | undefined):
     effectiveResolutionMm: step,
     dataRangeMm: wires.length >= 2 ? [wires[0]!.xMm, wires.at(-1)!.xMm] : null,
     ignoredStructure:
-      band === 0 && f.pontos.some((p) => p.base === 'estrutura' && p.medidaMm !== null),
+      band === 0 &&
+      isLegacy(f.pontosMedicao) &&
+      f.pontos.some((p) => p.base === LEGACY_STRUCTURE_ID && p.medidaMm !== null),
   };
 }
 
@@ -307,21 +363,19 @@ export function buildSurface(f: Facade, profile: Profile, cellCap?: number): Sur
   const wires = sortedWires(f);
   const nx = columns(s);
   const nw = wires.length;
-  const nodes = [
-    nodeMatrix(f, s.floors, wires, 'alvenaria', s.startMm),
-    nodeMatrix(f, s.floors, wires, 'estrutura', s.startMm),
-  ] as const;
-  const rowsInfo = rowInfos(s.ys, s.floors, profile.levantamento.faixaEstruturaMm ?? 0);
+  const nodes = f.pontosMedicao.map((pm) => nodeMatrix(f, s.floors, wires, pm.id, s.startMm));
+  const band = profile.levantamento.faixaEstruturaMm ?? 0;
+  const rowsInfo = rowInfos(s.ys, s.floors, f.pontosMedicao, band);
   const thicknessParams = thicknessParamsOf(profile);
   const col = columnInterpolation(s.xs, wires);
   for (let r = 0; r < rows(s); r++) {
     const info = rowsInfo[r]!;
     s.rowFloor[r] = info.floor;
-    s.rowBase[r] = info.base;
-    if (info.floor < 0) continue;
+    s.rowBase[r] = info.point >= 0 ? info.point : NO_POINT;
+    if (info.floor < 0 || info.point < 0) continue;
     for (let c = 0; c < nx; c++) {
       if (col.j[c]! < 0) continue;
-      const t = bilinear(nodes[info.base], nw, info, col.j[c]!, col.fx[c]!);
+      const t = bilinear(nodes[info.point]!, nw, info, col.j[c]!, col.fx[c]!);
       if (!Number.isFinite(t)) continue;
       s.t[r * nx + c] = t;
       s.kind[r * nx + c] = KIND_OF_CLASS[classifyThickness(t, thicknessParams)];

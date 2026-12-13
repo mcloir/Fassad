@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { MAX_COORD_MM } from './units';
 import { profileSchema, SINGLE_LINE } from './profile';
+import { legacyPoints, MAX_MEASUREMENT_POINTS } from './measurement-points';
 
 /** Limites de quantidade e de texto (ADR 0003). Sobem só por ADR. */
 export const LIMITS = {
@@ -25,6 +26,7 @@ export const LIMITS = {
   deltaMm: 1_000,
   nome: 120,
   rotuloArame: 12,
+  nomePonto: 40,
   observacao: 500,
 } as const;
 
@@ -42,10 +44,18 @@ const coord = z.number().gte(0).lte(MAX_COORD_MM);
 const isoDate = z.iso.date();
 const isoDateTime = z.iso.datetime({ offset: true });
 
-export const BASES = ['alvenaria', 'estrutura'] as const;
-export type Base = (typeof BASES)[number];
-/** Bases medidas hoje (ADR 0016): uma medida por arame e pavimento. `estrutura` só vale para ler projetos antigos. */
-export const SURVEY_BASES: readonly Base[] = ['alvenaria'];
+/** Id de um ponto de medição da fachada (ADR 0021); em projeto antigo é `alvenaria` ou `estrutura`. */
+export type Base = string;
+
+/**
+ * Ponto de medição (ADR 0021): nome e cota (mm) acima do piso do pavimento. `null` = modo legado
+ * (centro do pavimento), só para projetos migrados.
+ */
+export const measurementPointSchema = z.strictObject({
+  id,
+  nome: z.string().trim().min(1).max(LIMITS.nomePonto).regex(SINGLE_LINE),
+  alturaMm: z.number().gt(0).lte(MAX_COORD_MM).nullable(),
+});
 
 export const floorSchema = z.strictObject({
   id,
@@ -64,7 +74,8 @@ export const wireSchema = z.strictObject({
 export const pointSchema = z.strictObject({
   arameId: id,
   pavimentoId: id,
-  base: z.enum(BASES),
+  /** Id do ponto de medição da fachada (ADR 0021); o nome do campo é o da chave persistida (ADR 0003). */
+  base: id,
   /** null = sem medida (lacuna no mapa), nunca zero. */
   medidaMm: z.number().gte(0).lte(MAX_MEDIDA_MM).nullable(),
   data: isoDate.nullable(),
@@ -126,6 +137,12 @@ export const facadeSchema = z
     partidaMm: z.number().gt(0).lte(MAX_MEDIDA_MM).nullable(),
     pavimentos: z.array(floorSchema).max(LIMITS.pavimentos),
     arames: z.array(wireSchema).max(LIMITS.arames),
+    /** Pontos de medição (ADR 0021); ausente = o ponto único legado `alvenaria`. */
+    pontosMedicao: z
+      .array(measurementPointSchema)
+      .min(1)
+      .max(MAX_MEASUREMENT_POINTS)
+      .default(legacyPoints),
     pontos: z.array(pointSchema).max(LIMITS.pontosPorFachada),
     vaos: z.array(openingSchema).max(LIMITS.vaos),
     /** Posições x das juntas verticais (do DXF ou digitadas), ADR 0007. */
@@ -164,6 +181,7 @@ export const projectSchema = z
 export type Floor = z.infer<typeof floorSchema>;
 export type Wire = z.infer<typeof wireSchema>;
 export type Point = z.infer<typeof pointSchema>;
+export type MeasurementPoint = z.infer<typeof measurementPointSchema>;
 export type Opening = z.infer<typeof openingSchema>;
 export type Area = z.infer<typeof areaSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
@@ -216,7 +234,38 @@ function checkFloors(f: Facade, ctx: Ctx) {
   }
 }
 
+/** Ids e nomes únicos; todas as cotas nulas (legado) ou todas numéricas e distintas. */
+function checkMeasurementPoints(f: Facade, ctx: Ctx) {
+  const pts = f.pontosMedicao;
+  duplicates(
+    pts.map((p) => p.id),
+    ctx,
+    'pontosMedicao',
+  );
+  const names = new Set<string>();
+  const heights = new Set<number>();
+  const nulls = pts.filter((p) => p.alturaMm === null).length;
+  if (nulls > 0 && nulls < pts.length) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['pontosMedicao'],
+      message: 'Os pontos de medição misturam cota informada e cota antiga.',
+    });
+  }
+  pts.forEach((p, i) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: ['pontosMedicao', i, path], message });
+    if (names.has(p.nome)) issue('nome', 'Há dois pontos de medição com o mesmo nome.');
+    if (p.alturaMm !== null && heights.has(p.alturaMm)) {
+      issue('alturaMm', 'Há dois pontos de medição na mesma cota.');
+    }
+    names.add(p.nome);
+    if (p.alturaMm !== null) heights.add(p.alturaMm);
+  });
+}
+
 function checkPoints(f: Facade, ctx: Ctx) {
+  const ids = new Set(f.pontosMedicao.map((p) => p.id));
   const wires = new Set(f.arames.map((a) => a.id));
   const floors = new Set(f.pavimentos.map((p) => p.id));
   const keys = new Set<string>();
@@ -226,6 +275,13 @@ function checkPoints(f: Facade, ctx: Ctx) {
         code: 'custom',
         path: ['pontos', i],
         message: 'O ponto aponta para um arame ou pavimento que não existe.',
+      });
+    }
+    if (!ids.has(pt.base)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pontos', i, 'base'],
+        message: 'O ponto aponta para um ponto de medição que não existe.',
       });
     }
     const key = `${pt.arameId}\u0000${pt.pavimentoId}\u0000${pt.base}`;
@@ -334,12 +390,13 @@ function checkFacade(f: Facade, ctx: Ctx) {
   );
   checkFloors(f, ctx);
   checkWires(f, ctx);
-  // Arames × pavimentos × bases não passam do teto de pontos: planilha e grade têm tamanho limitado.
-  if (f.arames.length * f.pavimentos.length * SURVEY_BASES.length > LIMITS.pontosPorFachada) {
+  checkMeasurementPoints(f, ctx);
+  // Arames × pavimentos × pontos de medição não passam do teto: planilha e grade têm tamanho limitado.
+  if (f.arames.length * f.pavimentos.length * f.pontosMedicao.length > LIMITS.pontosPorFachada) {
     ctx.addIssue({
       code: 'custom',
       path: ['arames'],
-      message: 'Arames × pavimentos × bases passam do limite de pontos por fachada.',
+      message: 'Arames × pavimentos × pontos de medição passam do limite de pontos por fachada.',
     });
   }
   const shapes = { vaos: f.vaos, zonasTela: f.zonasTela, areas: f.areas };

@@ -9,6 +9,7 @@ import {
 } from './critical-point';
 import type { Facade } from './model';
 import { exampleProfile } from './profile';
+import { legacyPoints } from './measurement-points';
 
 const base: CriticalInput = { tPointMm: 12, cutMm: 5, eMinMm: 20, maxTotalMm: 80 };
 
@@ -108,6 +109,7 @@ function facade(m: Array<Array<number | null>>, partidaMm: number | null = 150):
     nome: 'F',
     larguraMm: 2000,
     partidaMm,
+    pontosMedicao: legacyPoints(),
     pavimentos: m.map((_, i) => ({ id: `p${i}`, nome: `P${i}`, cotaMm: i * 1000, alturaMm: 1000 })),
     arames,
     pontos: m.flatMap((row, i) =>
@@ -204,7 +206,7 @@ describe('nearestMeasuredPoint', () => {
   });
 
   it('célula sem medida cai no vizinho medido', () => {
-    expect(nearestMeasuredPoint(f, profile, 2000, 1500)).toMatchObject({
+    expect(nearestMeasuredPoint(f, profile, 2000, 1400)).toMatchObject({
       arameId: 'w2',
       pavimentoId: 'p0',
     });

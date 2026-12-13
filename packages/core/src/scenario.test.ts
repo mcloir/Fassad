@@ -16,6 +16,7 @@ import {
   scenarioFacade,
   thicknessDiff,
 } from './scenario';
+import { legacyPoints } from './measurement-points';
 
 /** Fachada de 2 m com `ts.length` pavimentos de 1 m, dois arames; `ts[i]` é a espessura do pavimento i. */
 function facade(ts: number[], over: Partial<Facade> = {}): Facade {
@@ -44,6 +45,7 @@ function facade(ts: number[], over: Partial<Facade> = {}): Facade {
     nome: 'F',
     larguraMm: 2000,
     partidaMm: 150,
+    pontosMedicao: legacyPoints(),
     pavimentos,
     arames,
     pontos,

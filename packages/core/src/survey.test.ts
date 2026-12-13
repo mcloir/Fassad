@@ -198,7 +198,7 @@ describe('planilha-modelo', () => {
     const f = p.fachadas[0]!;
     const [w1, w2] = sortedWires(f);
     const table = surveyTable(p);
-    expect(table.slice(1).map((r) => [r[cols.Arame], r[cols.Base]])).toEqual([
+    expect(table.slice(1).map((r) => [r[cols.Arame], r[cols['Ponto de medição']]])).toEqual([
       [w1!.rotulo, 'Alvenaria'],
       [w1!.rotulo, 'Alvenaria'],
       [w2!.rotulo, 'Alvenaria'],

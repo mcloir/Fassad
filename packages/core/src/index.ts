@@ -8,8 +8,8 @@ export {
   type Profile,
 } from './profile';
 export {
-  BASES,
-  SURVEY_BASES,
+  measurementPointSchema,
+  type MeasurementPoint,
   LIMITS,
   facadeHeightMm,
   polygonAreaMm2,
@@ -69,7 +69,6 @@ export {
 } from './project';
 export { SYNTHETIC_SEED, syntheticProject } from './samples/synthetic';
 export {
-  BASE_LABEL,
   MAX_REPORTED,
   SURVEY_HEADER,
   SURVEY_INSTRUCTIONS,
@@ -232,3 +231,17 @@ export {
   reportParameters,
 } from './export';
 export { taliscaCount, type TaliscaCount } from './taliscas';
+export {
+  appliesTo,
+  applicablePoints,
+  defaultPoints,
+  isLegacy,
+  legacyPoints,
+  MAX_MEASUREMENT_POINTS,
+  migrateProject,
+  pointHeightMm,
+  pointName,
+  surveyPoints,
+  surveyPointsFor,
+  zoneEdgesMm,
+} from './measurement-points';

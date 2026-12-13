@@ -90,7 +90,15 @@ describe('modelo do projeto', () => {
 
   it('dois pontos na mesma chave (arame, pavimento, base) são recusados; bases diferentes, não', () => {
     expect(valid(facade({ pontos: [point(), point()] }))).toBe(false);
-    expect(valid(facade({ pontos: [point(), point({ base: 'estrutura' })] }))).toBe(true);
+    const dois = [
+      { id: 'alvenaria', nome: 'Alvenaria', alturaMm: null },
+      { id: 'estrutura', nome: 'Estrutura', alturaMm: null },
+    ];
+    expect(
+      valid(facade({ pontosMedicao: dois, pontos: [point(), point({ base: 'estrutura' })] })),
+    ).toBe(true);
+    // base que não é ponto de medição da fachada
+    expect(valid(facade({ pontos: [point({ base: 'estrutura' })] }))).toBe(false);
   });
 
   it('ids repetidos são recusados', () => {

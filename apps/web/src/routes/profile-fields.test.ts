@@ -14,7 +14,7 @@ describe('rascunho do perfil', () => {
   it('todos os campos numéricos do perfil estão na tela', () => {
     const paths = PROFILE_GROUPS.flatMap((g) => g.fields.map((f) => f.path));
     expect(paths).toHaveLength(new Set(paths).size);
-    expect(Object.keys(draftFromProfile(exampleProfile())).length).toBe(paths.length + 2);
+    expect(Object.keys(draftFromProfile(exampleProfile())).length).toBe(paths.length + 3);
   });
 
   it('campo obrigatório vazio ou com texto vira erro no próprio campo', () => {

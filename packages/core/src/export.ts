@@ -9,7 +9,7 @@ import type { LayerParams } from './layers';
 import { sortedFloors, sortedWires } from './project';
 import type { Bucket, FacadeQuantities } from './quantities';
 import type { MeshQuantity } from './mesh';
-import { BASE_LABEL } from './survey';
+import { pointName } from './measurement-points';
 import { roundTo } from './units';
 import { formatSurveyDate, localIsoDate, type Cell } from './survey-values';
 
@@ -18,7 +18,7 @@ export const POINTS_HEADER = [
   'Pavimento',
   'Arame',
   'Posição do arame (mm)',
-  'Base',
+  'Ponto de medição',
   'Medida (mm)',
   'Data (dd/mm/aaaa)',
   'Observação',
@@ -47,7 +47,7 @@ export function pointsByFacade(project: Pick<Project, 'fachadas'>): Map<string, 
           floors.get(pt.pavimentoId)!.p.nome,
           w.rotulo,
           w.xMm,
-          BASE_LABEL[pt.base],
+          pointName(f.pontosMedicao, pt.base),
           pt.medidaMm,
           pt.data ? formatSurveyDate(pt.data) : '',
           pt.observacao,

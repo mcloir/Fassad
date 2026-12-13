@@ -96,7 +96,7 @@ describe('applyFormChanges', () => {
       [
         { key: `d:${b!.id}`, valueMm: gb - 50 },
         { key: `d:${c!.id}`, valueMm: gc + 50 },
-        { key: `m:${w}:${fl}:estrutura`, valueMm: 77 },
+        { key: `m:${w}:${fl}:alvenaria`, valueMm: 77 },
       ],
       null,
     );
@@ -108,7 +108,7 @@ describe('applyFormChanges', () => {
     expect(g[2]!.xMm).toBe(a!.xMm + gb - 50 + gc + 50);
     expect(
       r.project.fachadas[0]!.pontos.find(
-        (x) => x.arameId === w && x.pavimentoId === fl && x.base === 'estrutura',
+        (x) => x.arameId === w && x.pavimentoId === fl && x.base === 'alvenaria',
       )?.medidaMm,
     ).toBe(77);
     expect(r.movedWires).toBeGreaterThan(0);

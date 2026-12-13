@@ -3,6 +3,7 @@ import type { MeasuredPoint } from './critical-point';
 import { facadeExtremes, rankExtremes } from './extremes';
 import type { Facade } from './model';
 import { exampleProfile } from './profile';
+import { legacyPoints } from './measurement-points';
 
 const pt = (i: number, tMm: number, over: Partial<MeasuredPoint> = {}): MeasuredPoint => ({
   arameId: `w${i}`,
@@ -69,6 +70,7 @@ function facade(rows: Array<Array<number | null>>): Facade {
     nome: 'F',
     larguraMm: 1000,
     partidaMm: 150,
+    pontosMedicao: legacyPoints(),
     pavimentos: rows.map((_, i) => ({
       id: `p${i}`,
       nome: `P${i}`,

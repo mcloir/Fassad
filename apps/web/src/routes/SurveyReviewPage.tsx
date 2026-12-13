@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { BASE_LABEL, MAX_REPORTED, type SurveyReport } from '@fassad/core';
+import { MAX_REPORTED, type SurveyReport } from '@fassad/core';
 import { Button, Card, Columns, Empty, ErrorText, PageHeader } from '../ui/kit';
 import { formatMm } from '../ui/format';
 import { formatCount, plural } from '../ui/units';
@@ -84,7 +84,7 @@ function OverwrittenCard({ report }: { report: SurveyReport }) {
       <ul className="divide-y divide-line text-sm">
         {report.overwritten.map((o, i) => (
           <li key={i} className="py-1.5">
-            {o.fachada} · {o.pavimento} · arame {o.arame} · {BASE_LABEL[o.base]}:{' '}
+            {o.fachada} · {o.pavimento} · arame {o.arame} · {o.ponto}:{' '}
             <span className="tabular-nums">
               {formatMm(o.antes)} → {formatMm(o.depois)}
             </span>

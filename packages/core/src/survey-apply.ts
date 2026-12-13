@@ -1,5 +1,6 @@
 /** Aplicação das medidas da planilha e da grade ao projeto (sem leitura de arquivo). */
-import { SURVEY_BASES, type Base, type Facade, type Project } from './model';
+import { surveyPointsFor } from './measurement-points';
+import type { Base, Facade, Project } from './model';
 
 export interface PointKey {
   fachadaId: string;
@@ -64,7 +65,7 @@ function applyToFacade(f: Facade, list: readonly SurveyUpdate[]): Facade {
   return { ...f, pontos };
 }
 
-/** Pontos arame × pavimento × base sem medida (ausentes ou com medida vazia). */
+/** Pontos arame × pavimento × ponto de medição sem medida (ausentes ou com medida vazia). */
 export function missingPoints(project: Pick<Project, 'fachadas'>): number {
   let missing = 0;
   for (const f of project.fachadas) {
@@ -75,7 +76,7 @@ export function missingPoints(project: Pick<Project, 'fachadas'>): number {
     );
     for (const wire of f.arames) {
       for (const floor of f.pavimentos) {
-        for (const base of SURVEY_BASES) {
+        for (const { id: base } of surveyPointsFor(f.pontosMedicao, floor)) {
           const key = pointKey({ fachadaId: f.id, arameId: wire.id, pavimentoId: floor.id, base });
           if (!measured.has(key)) missing++;
         }

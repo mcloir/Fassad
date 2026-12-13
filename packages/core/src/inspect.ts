@@ -2,9 +2,9 @@
  * Inspeção de um ponto da fachada (PROMPT-APP §6, Fase 3): dado x e y em mm, devolve medida,
  * espessura, classe e composição das camadas daquela célula. Lógica pura.
  */
-import { BASES, type Base } from './model';
+import type { Base } from './model';
 import { planLayers, type LayerPlan } from './layers';
-import { columns, findCell, KIND, rows, type Surface } from './surface';
+import { columns, findCell, KIND, NO_POINT, rows, type Surface } from './surface';
 
 export type InspectKind = 'no-data' | 'opening' | LayerPlan['kind'];
 
@@ -49,7 +49,7 @@ export function inspectAt(s: Surface, xMm: number, yMm: number): Inspection | nu
     xMm,
     yMm,
     floorName: floor?.nome ?? null,
-    base: floor ? BASES[s.rowBase[r]! === 1 ? 1 : 0] : null,
+    base: floor && s.rowBase[r]! !== NO_POINT ? (s.pointIds[s.rowBase[r]!] ?? null) : null,
     thicknessMm: has ? t : null,
     measureMm: has ? t + s.startMm : null,
     cutDepthMm: has && kind === 'cut' ? s.layers.minLayerMm - t : null,

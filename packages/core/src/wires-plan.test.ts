@@ -8,6 +8,7 @@ import {
   proposeWires,
   type WireProposalInput,
 } from './wires-plan';
+import { legacyPoints } from './measurement-points';
 
 const input = (over: Partial<WireProposalInput> = {}): WireProposalInput => ({
   larguraMm: 6000,
@@ -164,6 +165,7 @@ describe('posição dos arames pelas distâncias (ADR 0010)', () => {
     nome: 'F',
     larguraMm: 10000,
     partidaMm: 150,
+    pontosMedicao: legacyPoints(),
     pavimentos: [],
     arames: [
       { id: 'a', rotulo: 'A1', xMm: 0, travado: false },

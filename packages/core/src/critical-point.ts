@@ -3,6 +3,7 @@
  * a espessura mínima `e_min` que quer nele; o plano de acabamento sai daí: `Δ = e_min − t_p − c`, e o resto
  * da fachada herda `t' = t + Δ` (a mesma regra do ajuste e do cenário). Lógica pura.
  */
+import { pointHeightMm } from './measurement-points';
 import type { Base, Facade } from './model';
 import type { Profile } from './profile';
 import { startOffsetMm } from './project';
@@ -70,7 +71,7 @@ export interface MeasuredPoint {
   base: Base;
   xMm: number;
   cotaMm: number;
-  /** Altura (mm) em que o ponto é medido na fachada: o centro da faixa da base dentro do pavimento. */
+  /** Altura (mm) em que o ponto é medido na fachada (cota do piso + cota do ponto; legado: centro da faixa). */
   yMm: number;
   medidaMm: number;
   /** `t = m − d₀` no levantamento (a única função que a profundidade de saque vai alterar). */
@@ -81,30 +82,26 @@ export interface MeasuredPoint {
 export const candidateThickness = (medidaMm: number, partidaMm: number): number =>
   thicknessMm(medidaMm, partidaMm);
 
-/** Altura do ponto no pavimento: estrutura na faixa de baixo, alvenaria no resto (como a superfície). */
-function nodeHeightMm(fl: { cotaMm: number; alturaMm: number }, band: number, base: Base): number {
-  const b = Math.min(band, fl.alturaMm);
-  return base === 'estrutura' ? fl.cotaMm + b / 2 : fl.cotaMm + (b + fl.alturaMm) / 2;
-}
-
 /** Pontos com medida, com posição (x do arame, cota do pavimento) e espessura. Dados órfãos ficam fora. */
 export function measuredPoints(f: Facade, profile: Profile): MeasuredPoint[] {
   const d0 = startOffsetMm(f, profile);
   const band = profile.levantamento.faixaEstruturaMm ?? 0;
   const wires = new Map(f.arames.map((w) => [w.id, w]));
   const floors = new Map(f.pavimentos.map((p) => [p.id, p]));
+  const pms = new Map(f.pontosMedicao.map((m) => [m.id, m]));
   const out: MeasuredPoint[] = [];
   for (const p of f.pontos) {
     const w = wires.get(p.arameId);
     const fl = floors.get(p.pavimentoId);
-    if (p.medidaMm === null || !w || !fl || bad(p.medidaMm)) continue;
+    const pm = pms.get(p.base);
+    if (p.medidaMm === null || !w || !fl || !pm || bad(p.medidaMm)) continue;
     out.push({
       arameId: p.arameId,
       pavimentoId: p.pavimentoId,
       base: p.base,
       xMm: w.xMm,
       cotaMm: fl.cotaMm,
-      yMm: nodeHeightMm(fl, band, p.base),
+      yMm: pointHeightMm(fl, pm, band),
       medidaMm: p.medidaMm,
       tMm: candidateThickness(p.medidaMm, d0),
     });
@@ -126,7 +123,8 @@ export function findProminentPoint(f: Facade, profile: Profile): MeasuredPoint |
 
 /**
  * Ponto medido mais próximo de um clique em (x, y) do mapa: o ponto crítico é sempre medido (ADR 0017).
- * Distância: x do arame e faixa do pavimento (0 dentro dele); empate: menor `t`, depois menor x e cota.
+ * Distância euclidiana até o marcador do ponto (x do arame, altura do ponto de medição); empate:
+ * menor `t`, depois menor x e cota.
  */
 export function nearestMeasuredPoint(
   f: Facade,
@@ -135,12 +133,7 @@ export function nearestMeasuredPoint(
   yMm: number,
 ): MeasuredPoint | null {
   if (bad(xMm) || bad(yMm)) return null;
-  const heights = new Map(f.pavimentos.map((p) => [p.id, p.alturaMm]));
-  const dist = (p: MeasuredPoint) => {
-    const h = heights.get(p.pavimentoId) ?? 0;
-    const dy = yMm < p.cotaMm ? p.cotaMm - yMm : yMm > p.cotaMm + h ? yMm - p.cotaMm - h : 0;
-    return (p.xMm - xMm) ** 2 + dy ** 2;
-  };
+  const dist = (p: MeasuredPoint) => (p.xMm - xMm) ** 2 + (p.yMm - yMm) ** 2;
   let best: MeasuredPoint | null = null;
   for (const p of measuredPoints(f, profile)) {
     if (best === null) best = p;

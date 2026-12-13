@@ -13,6 +13,12 @@ const optionalPositiveMm = positiveMm.nullable();
 const optionalDelta = z.number().min(-1_000).max(1_000).nullable();
 const optionalWeight = z.number().gte(0).lte(1_000).nullable();
 
+/** Padrão de EXEMPLO dos pontos de medição (ADR 0021): alvenaria a 1400 mm e concreto a 2500 mm do piso. */
+const defaultMeasurementPoints = () => [
+  { nome: 'Alvenaria', alturaMm: 1400 },
+  { nome: 'Concreto', alturaMm: 2500 },
+];
+
 /** Nome curto em uma linha: sem caracteres de controle nem de direção de texto. */
 export const SINGLE_LINE = /^[^\p{Cc}\u202A-\u202E\u2066-\u2069]*$/u;
 
@@ -74,8 +80,26 @@ export const profileSchema = z
       .strictObject({
         medidaMaximaMm: optionalPositiveMm,
         faixaEstruturaMm: optionalPositiveMm.default(null),
+        /**
+         * Pontos de medição de uma fachada nova (ADR 0021): nome e cota (mm) acima do piso. O
+         * padrão (alvenaria e concreto) tem valores de EXEMPLO; ajuste à prática do projeto.
+         */
+        pontosMedicaoPadrao: z
+          .array(
+            z.strictObject({
+              nome: z.string().trim().min(1).max(40).regex(SINGLE_LINE),
+              alturaMm: positiveMm,
+            }),
+          )
+          .min(1)
+          .max(8)
+          .default(defaultMeasurementPoints),
       })
-      .default({ medidaMaximaMm: null, faixaEstruturaMm: null }),
+      .default({
+        medidaMaximaMm: null,
+        faixaEstruturaMm: null,
+        pontosMedicaoPadrao: defaultMeasurementPoints(),
+      }),
     /** Mapeamento camada → elemento do DXF (ADR 0007): nomes de camada por elemento; vazio = sem mapa. */
     dxf: z.strictObject({ camadas: layerMapSchema }).default({ camadas: emptyLayerMap() }),
     otimizacao: z.strictObject({
@@ -146,7 +170,11 @@ export function exampleProfile(): Profile {
     juntas: { horizontalMaxMm: 3000, verticalMaxMm: 6000 },
     calculo: { resolucaoMm: 100, tetoCelulas: null },
     // Valores de EXEMPLO (não são norma): confira o limite de medida do projeto.
-    levantamento: { medidaMaximaMm: 500, faixaEstruturaMm: null },
+    levantamento: {
+      medidaMaximaMm: 500,
+      faixaEstruturaMm: null,
+      pontosMedicaoPadrao: defaultMeasurementPoints(),
+    },
     dxf: { camadas: emptyLayerMap() },
     otimizacao: {
       pesoVolume: null,

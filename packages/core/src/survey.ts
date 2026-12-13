@@ -3,15 +3,8 @@
  * tabela preenchida (entrada não confiável, já extraída do arquivo pelo adaptador) com relatório, e
  * as regras de valor usadas também pela grade de digitação. Medidas em mm.
  */
-import {
-  BASES,
-  SURVEY_BASES,
-  type Base,
-  type Facade,
-  type Floor,
-  type Project,
-  type Wire,
-} from './model';
+import { type Base, type Facade, type Floor, type Project, type Wire } from './model';
+import { surveyPointsFor } from './measurement-points';
 import { sortedFloors, sortedWires } from './project';
 import { applySurvey, missingPoints, pointKey, type SurveyUpdate } from './survey-apply';
 import {
@@ -47,16 +40,15 @@ export const SURVEY_HEADER = [
   'Cota do piso (m)',
   'Arame',
   'Posição do arame (m)',
-  'Base',
+  'Ponto de medição',
+  'Cota do ponto (mm)',
   'Medida (mm)',
   'Data (dd/mm/aaaa)',
   'Observação',
 ] as const;
 
-export const BASE_LABEL: Record<Base, string> = { alvenaria: 'Alvenaria', estrutura: 'Estrutura' };
-
 export const SURVEY_INSTRUCTIONS = [
-  'Planilha de levantamento do Fassad: uma linha por ponto (arame × pavimento × base).',
+  'Planilha de levantamento do Fassad: uma linha por ponto (arame × pavimento × ponto de medição).',
   'Preencha só as colunas Medida (mm), Data (dd/mm/aaaa) e Observação.',
   'Medida: distância do arame até a base, em milímetros. Use vírgula para decimais, sem ponto de milhar (ex.: 142,5).',
   'Medida em branco: a linha é ignorada e o ponto fica como está no projeto.',
@@ -71,7 +63,7 @@ const HEADER_SEARCH_ROWS = 50;
 
 const ID = '[A-Za-z0-9_-]{1,64}';
 const MAX_KEY_CHARS = 200;
-const KEY = new RegExp(`^(${ID}):(${ID}):(${ID}):(${BASES.join('|')})$`);
+const KEY = new RegExp(`^(${ID}):(${ID}):(${ID}):(${ID})$`);
 
 // ---------------------------------------------------------------- emissão
 
@@ -84,7 +76,8 @@ export function surveyTable(project: Project): Cell[][] {
     const points = new Map(f.pontos.map((pt) => [pointKey({ ...pt, fachadaId: f.id }), pt]));
     for (const wire of sortedWires(f)) {
       for (const floor of sortedFloors(f)) {
-        for (const base of SURVEY_BASES) {
+        for (const pm of surveyPointsFor(f.pontosMedicao, floor)) {
+          const base = pm.id;
           const key = pointKey({ fachadaId: f.id, arameId: wire.id, pavimentoId: floor.id, base });
           const pt = points.get(key);
           rows.push([
@@ -94,7 +87,8 @@ export function surveyTable(project: Project): Cell[][] {
             toM(floor.cotaMm),
             wire.rotulo,
             toM(wire.xMm),
-            BASE_LABEL[base],
+            pm.nome,
+            pm.alturaMm ?? '',
             pt?.medidaMm ?? null,
             pt?.data ? formatSurveyDate(pt.data) : '',
             pt?.observacao ?? '',
@@ -134,11 +128,12 @@ export interface SurveyReport {
     fachada: string;
     pavimento: string;
     arame: string;
-    base: Base;
+    /** Nome do ponto de medição. */
+    ponto: string;
     antes: number;
     depois: number;
   }[];
-  /** Pontos (arame × pavimento × base) que continuam sem medida depois de aplicar a planilha. */
+  /** Pontos (arame × pavimento × ponto de medição) que continuam sem medida depois de aplicar a planilha. */
   missing: number;
 }
 
@@ -146,7 +141,17 @@ export type SurveyRead =
   { ok: true; updates: SurveyUpdate[]; report: SurveyReport } | { ok: false; error: string };
 
 type Column =
-  'key' | 'facade' | 'floor' | 'level' | 'wire' | 'position' | 'base' | 'measure' | 'date' | 'note';
+  | 'key'
+  | 'facade'
+  | 'floor'
+  | 'level'
+  | 'wire'
+  | 'position'
+  | 'base'
+  | 'pointLevel'
+  | 'measure'
+  | 'date'
+  | 'note';
 const COLUMN_OF: Record<string, Column> = {
   'chave (não altere)': 'key',
   fachada: 'facade',
@@ -155,6 +160,8 @@ const COLUMN_OF: Record<string, Column> = {
   arame: 'wire',
   'posição do arame (m)': 'position',
   base: 'base',
+  'ponto de medição': 'base',
+  'cota do ponto (mm)': 'pointLevel',
   'medida (mm)': 'measure',
   'data (dd/mm/aaaa)': 'date',
   observação: 'note',
@@ -188,6 +195,9 @@ interface Target {
   floor: Floor;
   wire: Wire;
   base: Base;
+  /** Nome e cota (mm) do ponto de medição; cota null no modo legado. */
+  pointName: string;
+  pointLevelMm: number | null;
   /** Medida atual do ponto (null = sem medida). */
   current: number | null;
 }
@@ -200,14 +210,23 @@ function targetsOf(project: Project): Map<string, Target> {
     );
     for (const wire of facade.arames) {
       for (const floor of facade.pavimentos) {
-        for (const base of SURVEY_BASES) {
+        for (const pm of surveyPointsFor(facade.pontosMedicao, floor)) {
+          const base = pm.id;
           const key = pointKey({
             fachadaId: facade.id,
             arameId: wire.id,
             pavimentoId: floor.id,
             base,
           });
-          out.set(key, { facade, floor, wire, base, current: measures.get(key) ?? null });
+          out.set(key, {
+            facade,
+            floor,
+            wire,
+            base,
+            pointName: pm.nome,
+            pointLevelMm: pm.alturaMm,
+            current: measures.get(key) ?? null,
+          });
         }
       }
     }
@@ -243,12 +262,13 @@ function readRow(
     sameMeters(at('level'), target.floor.cotaMm) &&
     cellText(at('wire')) === target.wire.rotulo &&
     sameMeters(at('position'), target.wire.xMm) &&
-    cellText(at('base')) === BASE_LABEL[base];
+    cellText(at('base')) === target.pointName &&
+    sameLevel(at('pointLevel'), target.pointLevelMm);
   if (!same) {
     return {
       kind: 'error',
       motivo:
-        'A linha não confere com o projeto (fachada, pavimento, arame ou base mudou); emita uma planilha nova.',
+        'A linha não confere com o projeto (fachada, pavimento, arame ou ponto de medição mudou); emita uma planilha nova.',
     };
   }
   const measure = parseMeasure(rawMeasure, ceilingMm);
@@ -274,6 +294,17 @@ function readRow(
 
 /** Tolerância (mm) para a planilha conferir cota e posição com o projeto: arredondamento ao centímetro. */
 const SAME_METERS_TOL_MM = 5;
+
+/** Tolerância (mm) da cota do ponto de medição na planilha (ADR 0021). */
+const SAME_LEVEL_TOL_MM = 0.5;
+
+/** Cota do ponto na planilha (mm) confere com o projeto; legado (null) exige a célula vazia ou ausente. */
+function sameLevel(cell: Cell, mm: number | null): boolean {
+  const text = typeof cell === 'number' ? String(cell) : cellText(cell);
+  if (mm === null) return text === '';
+  if (!/^\d{1,5}(?:[.,]\d{1,3})?$/.test(text)) return false;
+  return Math.abs(Number(text.replace(',', '.')) - mm) <= SAME_LEVEL_TOL_MM + 1e-9;
+}
 
 /** Cota ou posição da planilha (m, número ou texto com vírgula) confere com o projeto (± 0,005 m). */
 function sameMeters(cell: Cell, mm: number): boolean {
@@ -353,7 +384,7 @@ export function readSurveyTable(project: Project, table: Cell[][]): SurveyRead {
             fachada: t.facade.nome,
             pavimento: t.floor.nome,
             arame: t.wire.rotulo,
-            base: t.base,
+            ponto: t.pointName,
             antes: t.current,
             depois: result.update.medidaMm,
           });

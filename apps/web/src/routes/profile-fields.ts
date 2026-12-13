@@ -208,17 +208,26 @@ const toText = (v: unknown) => (typeof v === 'number' ? decimalToField(v) : '');
 
 export function draftFromProfile(p: Profile): ProfileDraft {
   // O mapeamento de camadas do DXF não tem campo na tela: viaja no rascunho como texto JSON.
-  const d: ProfileDraft = { nome: p.nome, dxf: JSON.stringify(p.dxf.camadas) };
+  const d: ProfileDraft = {
+    nome: p.nome,
+    dxf: JSON.stringify(p.dxf.camadas),
+    pontos: JSON.stringify(p.levantamento.pontosMedicaoPadrao),
+  };
   for (const f of ALL_FIELDS) d[f.path] = toText(getAt(p, f.path));
   return d;
 }
 
-function dxfFromDraft(d: ProfileDraft): unknown {
+function parseJson(text: string): unknown {
   try {
-    return JSON.parse(d.dxf ?? '{}') as unknown;
+    return JSON.parse(text) as unknown;
   } catch {
-    return {};
+    return null;
   }
+}
+
+function dxfFromDraft(d: ProfileDraft): unknown {
+  const v = parseJson(d.dxf ?? '{}');
+  return v ?? {};
 }
 
 /**
@@ -234,5 +243,7 @@ export function profileFromDraft(d: ProfileDraft): unknown {
   }
   // Sem faixa de estrutura: uma única medida por ponto (ADR 0016).
   setAt(out, 'levantamento.faixaEstruturaMm', null);
+  // Pontos de medição de uma fachada nova (ADR 0021): lista guardada no rascunho; o esquema confere.
+  if (d.pontos !== undefined) setAt(out, 'levantamento.pontosMedicaoPadrao', parseJson(d.pontos));
   return out;
 }

@@ -3,6 +3,7 @@
  * projeto. Só números inteiros em mm; texto vazio é "em branco" e nunca vira número. Nada é
  * gravado aqui: devolve as mudanças para a tela confirmar.
  */
+import { surveyPointsFor } from './measurement-points';
 import type { Base, Facade, Project } from './model';
 import { putFacade, sortedWires } from './project';
 import { parseMeasure } from './survey-values';
@@ -44,7 +45,7 @@ type Parsed =
 function parseKey(key: string): Parsed | null {
   const [t, w, f, b] = key.split(':');
   if (t === 'd' && w && f === undefined) return { kind: 'd', wireId: w };
-  if (t === 'm' && w && f && (b === 'alvenaria' || b === 'estrutura'))
+  if (t === 'm' && w && f && b && /^[A-Za-z0-9_-]{1,64}$/.test(b))
     return { kind: 'm', wireId: w, floorId: f, base: b };
   return null;
 }
@@ -82,6 +83,8 @@ export function entryStatus(
   if (k.kind === 'm') {
     if (!f.arames.some((w) => w.id === k.wireId) || !f.pavimentos.some((p) => p.id === k.floorId))
       return 'invalida';
+    const floor = f.pavimentos.find((p) => p.id === k.floorId)!;
+    if (!surveyPointsFor(f.pontosMedicao, floor).some((p) => p.id === k.base)) return 'invalida';
     if (!parseMeasure(valueMm, ceilingMm).ok) return 'invalida';
     const cur = currentMeasureMm(f, k.wireId, k.floorId, k.base);
     return cur === null ? 'nova' : cur === valueMm ? 'igual' : 'alterada';

@@ -1,6 +1,6 @@
 {
   "formato": "fassad-projeto",
-  "versao": 1,
+  "versao": 2,
   "projeto": {
     "id": "exemplo-sintetico",
     "nome": "Edifício Exemplo (dados sintéticos)",
@@ -47,7 +47,17 @@
       },
       "levantamento": {
         "medidaMaximaMm": 500,
-        "faixaEstruturaMm": null
+        "faixaEstruturaMm": null,
+        "pontosMedicaoPadrao": [
+          {
+            "nome": "Alvenaria",
+            "alturaMm": 1400
+          },
+          {
+            "nome": "Concreto",
+            "alturaMm": 2500
+          }
+        ]
       },
       "dxf": {
         "camadas": {
@@ -74,6 +84,13 @@
         "nome": "Norte",
         "larguraMm": 24000,
         "partidaMm": null,
+        "pontosMedicao": [
+          {
+            "id": "alvenaria",
+            "nome": "Alvenaria",
+            "alturaMm": null
+          }
+        ],
         "pavimentos": [
           {
             "id": "f1-p01",
@@ -2943,6 +2960,13 @@
         "nome": "Sul",
         "larguraMm": 24000,
         "partidaMm": null,
+        "pontosMedicao": [
+          {
+            "id": "alvenaria",
+            "nome": "Alvenaria",
+            "alturaMm": null
+          }
+        ],
         "pavimentos": [
           {
             "id": "f2-p01",
@@ -5812,6 +5836,13 @@
         "nome": "Leste",
         "larguraMm": 16000,
         "partidaMm": 160,
+        "pontosMedicao": [
+          {
+            "id": "alvenaria",
+            "nome": "Alvenaria",
+            "alturaMm": null
+          }
+        ],
         "pavimentos": [
           {
             "id": "f3-p01",
@@ -7789,6 +7820,13 @@
         "nome": "Oeste",
         "larguraMm": 16000,
         "partidaMm": null,
+        "pontosMedicao": [
+          {
+            "id": "alvenaria",
+            "nome": "Alvenaria",
+            "alturaMm": null
+          }
+        ],
         "pavimentos": [
           {
             "id": "f4-p01",

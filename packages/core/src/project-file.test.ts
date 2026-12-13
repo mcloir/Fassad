@@ -42,7 +42,7 @@ describe('arquivo de projeto', () => {
       false,
     );
     const future = readProjectFile(
-      JSON.stringify({ formato: 'fassad-projeto', versao: 2, projeto: {} }),
+      JSON.stringify({ formato: 'fassad-projeto', versao: 3, projeto: {} }),
     );
     expect(future).toEqual({ ok: false, error: expect.stringMatching(/versão mais nova/) });
   });

@@ -45,7 +45,7 @@ const hasInk = (r: PhotoRow) => r.ink.some((i) => i !== 'blank');
 function previous(f: Facade, key: string): number | null {
   const [t, w, fl, b] = key.split(':');
   if (t === 'd') return w ? currentGapMm(f, w) : null;
-  return w && fl && (b === 'alvenaria' || b === 'estrutura') ? currentMeasureMm(f, w, fl, b) : null;
+  return w && fl && b ? currentMeasureMm(f, w, fl, b) : null;
 }
 
 function useRowState(project: Project, facade: Facade, rows: PhotoRow[]) {

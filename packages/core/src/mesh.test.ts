@@ -6,6 +6,7 @@ import { exampleProfile, type Profile } from './profile';
 import { syntheticProject } from './samples/synthetic';
 import { buildSurface, KIND } from './surface';
 import { projectSchema } from './model';
+import { legacyPoints } from './measurement-points';
 
 /** Fachada de 2 m × 1 m (um pavimento), dois arames, espessura uniforme `t` de alvenaria. */
 function facade(t: number, over: Partial<Facade> = {}): Facade {
@@ -22,6 +23,7 @@ function facade(t: number, over: Partial<Facade> = {}): Facade {
     nome: 'F',
     larguraMm: 2000,
     partidaMm: 150,
+    pontosMedicao: legacyPoints(),
     pavimentos: [{ id: 'p1', nome: 'P1', cotaMm: 0, alturaMm: 1000 }],
     arames: [
       { id: 'a', rotulo: 'A1', xMm: 0, travado: false },

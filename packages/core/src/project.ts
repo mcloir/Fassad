@@ -2,8 +2,8 @@
  * Operações puras sobre o projeto: criam cópias, nunca alteram o original. Os ids vêm de quem
  * chama (no app, `crypto.randomUUID()`; nos dados sintéticos, o gerador com semente).
  */
+import { legacyPoints, surveyPointsFor } from './measurement-points';
 import {
-  SURVEY_BASES,
   facadeHeightMm,
   type Facade,
   type Floor,
@@ -26,12 +26,19 @@ export function newProject(input: { id: string; nome: string; now: Date }): Proj
   };
 }
 
-export function newFacade(input: { id: string; nome: string; larguraMm: number }): Facade {
+export function newFacade(input: {
+  id: string;
+  nome: string;
+  larguraMm: number;
+  /** Pontos de medição (ADR 0021); sem eles, o ponto único legado (centro do pavimento). */
+  pontosMedicao?: Facade['pontosMedicao'] | undefined;
+}): Facade {
   return {
     id: input.id,
     nome: input.nome.trim(),
     larguraMm: input.larguraMm,
     partidaMm: null,
+    pontosMedicao: input.pontosMedicao ?? legacyPoints(),
     pavimentos: [],
     arames: [],
     pontos: [],
@@ -193,8 +200,10 @@ export function summarize(p: Pick<Project, 'fachadas'>): ProjectSummary {
   for (const f of p.fachadas) {
     s.pavimentos += f.pavimentos.length;
     s.arames += f.arames.length;
-    // Ponto = arame × pavimento × base: existe mesmo antes de ter medida (ADR 0004).
-    s.pontos += f.arames.length * f.pavimentos.length * SURVEY_BASES.length;
+    // Ponto = arame × pavimento × ponto de medição aplicável: existe mesmo antes de ter medida (ADR 0004).
+    for (const fl of f.pavimentos) {
+      s.pontos += f.arames.length * surveyPointsFor(f.pontosMedicao, fl).length;
+    }
     s.pontosMedidos += f.pontos.filter((pt) => pt.medidaMm !== null).length;
     s.vaos += f.vaos.length;
   }

@@ -15,6 +15,7 @@ import {
   SurfaceBudgetError,
 } from './surface';
 import { checkProject, profileErrors } from './project-file';
+import { legacyPoints } from './measurement-points';
 
 /** Fachada de 1 m × 1 m (um pavimento) com dois arames, em x = 0 e x = 1000. */
 function facade(over: Partial<Facade> = {}): Facade {
@@ -23,6 +24,7 @@ function facade(over: Partial<Facade> = {}): Facade {
     nome: 'F',
     larguraMm: 1000,
     partidaMm: 150,
+    pontosMedicao: legacyPoints(),
     pavimentos: [{ id: 'p1', nome: 'P1', cotaMm: 0, alturaMm: 1000 }],
     arames: [
       { id: 'a', rotulo: 'A1', xMm: 0, travado: false },
@@ -198,7 +200,11 @@ describe('faixa de estrutura', () => {
       pt(w, 'p1', 'alvenaria', alv + 150),
       pt(w, 'p1', 'estrutura', est + 150),
     ]);
-    return { ...f, pontos };
+    const pontosMedicao = [
+      ...legacyPoints(),
+      { id: 'estrutura', nome: 'Estrutura', alturaMm: null },
+    ];
+    return { ...f, pontosMedicao, pontos };
   };
 
   it('usa a estrutura na faixa de baixo do pavimento e a alvenaria no resto', () => {
