@@ -1,18 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import {
-  inspectAt,
-  type Facade,
-  type FacadeQuantities,
-  type Project,
-  type Surface,
-} from '@fassad/core';
+import { inspectAt, type Facade, type Project, type Surface } from '@fassad/core';
 import { Card, Empty, PageHeader, Segmented, Toolbar } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
 import { formatMm } from '../ui/format';
 import { formatM } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
-import { useFacadeSurface } from './useSurface';
+import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
+import { SlicerCard } from './SlicerCard';
 import { MapCanvas, type MapPoint } from './MapCanvas';
 import { Inspector, MapLegend } from './MapPanels';
 
@@ -58,12 +53,14 @@ function MapView({
 }: {
   project: Project;
   facade: Facade;
-  built: { surface: Surface; q: FacadeQuantities };
+  built: Extract<Built, { surface: Surface }>;
   back: string;
 }) {
   const [mode, setMode] = useState<MapMode>('classes');
   const [selected, setSelected] = useState<MapPoint | null>(null);
-  const { surface, q } = built;
+  const [delta, setDelta] = useState(0);
+  const sliced = useSlicedSurface(project, facade, built, delta);
+  const { surface, q } = sliced;
   const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
   const usable = surface.dataRangeMm !== null && q.coatableM2 - q.noDataM2 > 0;
   const ratio = surface.heightMm / surface.widthMm;
@@ -125,6 +122,13 @@ function MapView({
       </Card>
       {usable && (
         <>
+          <SlicerCard
+            deltaMm={delta}
+            maxTotalMm={limits.totalMaximaMm}
+            onChange={setDelta}
+            base={built}
+            now={sliced}
+          />
           <div className="grid gap-4 lg:grid-cols-2">
             <Inspector info={info} />
             <MapLegend surface={surface} q={q} mode={mode} />

@@ -30,3 +30,4 @@ e perguntas em aberto do PROMPT-APP §12. Nada foi enviado ao remoto (o push só
 - BOSS (tarefa nova liberada pelo usuário): rodada 1 REPROVADO (4 médias corrigidas), rodada 2 APROVADO; divergências no DEFEITOS.md. Faxina `AreasPage` (painel automático em `AutoPanel.tsx`) feita. **Ainda abertos, só refatoração de tela e sem defeito aberto:** elevação SVG compartilhada, hook de rota, formatador pt-BR único, constantes de layout e legenda do PDF. Cada um muda a tela e pede nova rodada de evidências e BOSS.
 
 - **Cortes e saques (ADR 0014, proposto):** confirmar formato do corte (DXF ou só digitação), referência da profundidade, largura parcial e tolerância no saque.
+- **Pano de ataque (ADR 0015, proposto):** pano é só seleção ou guarda estado de execução? Podem se sobrepor?

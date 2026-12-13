@@ -54,9 +54,19 @@ Limites exatos da faixa do saque (inclusivo nas duas pontas), profundidade zero,
 sobrepõem, saque fora da fachada (recusado), soma com `Δ`, DXF de corte hostil (mesmos casos do ADR 0007)
 e arquivo antigo sem `saques`. Dados só sintéticos, em `samples/`.
 
-## Em aberto para o dono
+## Respostas do dono
 
-1. O corte vem em **DXF**? Se vier só em PDF ou imagem, a entrada é digitação dos saques.
-2. A profundidade do saque é **sempre medida contra o plano principal** do projeto?
-3. Saque vale a **fachada inteira** na altura indicada, ou costuma ser parcial em largura?
-4. A tolerância de prumo entra no saque (arame no saque tem tolerância própria) ou só o deslocamento?
+1. O corte vem em **DXF adicional**. A **planta baixa** também pode ser importada, com a orientação da
+   fachada (para onde está voltada) e por onde passa o corte, para o app posicionar cada corte.
+2. Profundidade sempre medida contra o **plano principal** do projeto.
+3. O saque pode ser **parcial ou de largura total** (o modelo já tem `xIniMm`/`xFimMm` opcionais).
+4. No saque valem **os mesmos condicionantes** do perfil: só o deslocamento muda, não há tolerância própria.
+
+Decisão sobre modelo 3D: **não agora**. O saque como deslocamento do plano por faixa (2,5D) cobre o
+que o cálculo precisa; um 3D completo só entraria se a planta baixa mostrar que a fachada tem
+dobras que a faixa não descreve. Reavaliar depois da primeira importação real de corte.
+
+## Em aberto
+
+- Ordem de implementação: modelo e edição manual de saques primeiro; leitura do DXF do corte e da
+  planta baixa depois (precisa de um DXF de corte sintético em `samples/`).

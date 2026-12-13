@@ -4,10 +4,12 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type RefObject,
 } from 'react';
 import { type Facade, type Surface } from '@fassad/core';
 import { drawMap, type MapMode } from '../ui/map-draw';
+import { HoverTip, type HoverAt } from './MapHover';
 
 export interface MapPoint {
   xMm: number;
@@ -148,15 +150,20 @@ export function MapCanvas({
     yMm: Math.min(heightMm, Math.max(0, p.yMm)),
   });
 
-  const pick = (e: MouseEvent) => {
+  const [hover, setHover] = useState<HoverAt | null>(null);
+  const at = (e: MouseEvent | PointerEvent) => {
     const r = box.current!.getBoundingClientRect();
-    onSelect(
-      clamp({
+    return {
+      ...clamp({
         xMm: ((e.clientX - r.left) / r.width) * widthMm,
         yMm: heightMm - ((e.clientY - r.top) / r.height) * heightMm,
       }),
-    );
+      px: e.clientX - r.left,
+      py: e.clientY - r.top,
+      boxW: r.width,
+    };
   };
+  const pick = (e: MouseEvent) => onSelect(at(e));
 
   const onKey = (e: KeyboardEvent) => {
     const dir = ARROWS[e.key];
@@ -180,11 +187,14 @@ export function MapCanvas({
           style={{ aspectRatio: `${widthMm} / ${heightMm}` }}
           role="application"
           tabIndex={0}
-          aria-label={`Mapa da fachada ${facade.nome}. Clique, ou use as setas, para inspecionar um ponto.`}
+          aria-label={`Mapa da fachada ${facade.nome}. Passe o mouse para ver o ponto; clique, ou use as setas, para fixar e inspecionar.`}
           onClick={pick}
+          onPointerMove={(e) => setHover(e.pointerType === 'mouse' ? at(e) : null)}
+          onPointerLeave={() => setHover(null)}
           onKeyDown={onKey}
         >
           <canvas ref={canvas} className="block h-full w-full border border-line" />
+          {hover && <HoverTip surface={surface} at={hover} />}
           <Overlay
             facade={facade}
             surface={surface}

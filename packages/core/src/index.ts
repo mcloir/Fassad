@@ -179,6 +179,14 @@ export {
   type ThicknessDiff,
 } from './scenario';
 export {
+  clampSlice,
+  combineMeans,
+  sliceFacade,
+  sliceRange,
+  thicknessStats,
+  type ThicknessStats,
+} from './slice';
+export {
   suggestPlane,
   suggestScenario,
   type PlaneSuggestion,

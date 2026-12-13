@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { taliscaCount, sumBuckets, sumMesh, type Bucket, type Project } from '@fassad/core';
+import {
+  combineMeans,
+  taliscaCount,
+  sumBuckets,
+  sumMesh,
+  type Bucket,
+  type Project,
+  type ThicknessStats,
+} from '@fassad/core';
 import { Card, Empty, Field, PageHeader, Select } from '../ui/kit';
 import { KIND_STYLES, OPENING_LABEL, swatchStyle } from '../ui/classes';
 import { formatMm } from '../ui/format';
@@ -11,6 +19,7 @@ import { MeshCard } from './MeshCard';
 import { useAllQuantities } from './useSurface';
 
 const ALL = 'todas';
+const NONE: ThicknessStats = { areaM2: 0, meanMm: null, floors: [] };
 
 const AREA_COLUMNS: ReadonlyArray<{ kind: number; key: keyof Bucket }> = [
   { kind: 2, key: 'cutM2' },
@@ -171,10 +180,38 @@ function ProfileLine({ project }: { project: Project }) {
   );
 }
 
+/** Espessura média do revestimento (média ponderada pela área), da fachada ou do projeto. */
+function MeanLine({
+  stats,
+  facadeId,
+}: {
+  stats: Map<string, ThicknessStats>;
+  facadeId: string | undefined;
+}) {
+  const m = combineMeans(facadeId ? [stats.get(facadeId) ?? NONE] : [...stats.values()]);
+  return (
+    <p className="text-sm">
+      <span className="ui-muted">Espessura média do revestimento: </span>
+      <span className="font-medium tabular-nums">
+        {m.meanMm === null ? 'sem dado' : formatMm(m.meanMm)}
+      </span>
+      {m.meanMm !== null && (
+        <span className="ui-muted"> (média pela área, em {formatM2(m.areaM2)} com medida)</span>
+      )}
+    </p>
+  );
+}
+
+/** Taliscas (estimativa) de uma fachada, ou de todas sem `facadeId`. */
+const taliscasOf = (project: Project, facadeId: string | undefined) =>
+  project.fachadas
+    .filter((f) => !facadeId || f.id === facadeId)
+    .reduce((n, f) => n + taliscaCount(f, project.perfil).total, 0);
+
 export function QuantitiesPage() {
   const { projectId } = useParams();
   const { project, loading } = useOpenProject(projectId);
-  const { list: all, meshes, failed } = useAllQuantities(project);
+  const { list: all, meshes, stats, failed } = useAllQuantities(project);
   const [which, setWhich] = useState(ALL);
   const back = project ? `/projetos/${project.id}` : '/';
 
@@ -192,9 +229,7 @@ export function QuantitiesPage() {
   const one = all.find((q) => q.facadeId === which);
   const shown = one ?? sumBuckets(all);
   const wires = wireTotals(one ? [one] : all);
-  const taliscas = project.fachadas
-    .filter((f) => !one || f.id === one.facadeId)
-    .reduce((n, f) => n + taliscaCount(f, project.perfil).total, 0);
+  const taliscas = taliscasOf(project, one?.facadeId);
   const resolutions = all.filter((q) => q.resolutionMm > project.perfil.calculo.resolucaoMm);
   return (
     <>
@@ -244,6 +279,7 @@ export function QuantitiesPage() {
                 total={shown}
               />
             )}
+            <MeanLine stats={stats} facadeId={one?.facadeId} />
             <p className="text-xs ui-muted">
               A soma das classes e do "sem dado" é a área revestível: a fachada menos os vãos. "Sem
               dado" é lacuna de medida, borda além dos arames extremos ou trecho fora de pavimento:
