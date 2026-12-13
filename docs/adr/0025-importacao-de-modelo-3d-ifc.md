@@ -93,10 +93,20 @@ dependência. A escolha depende de IFC de teste do dono (pergunta aberta abaixo)
 - Aumenta a superfície de ataque: é a maior do projeto depois do DXF com blocos.
 - OBJ (SketchUp sem IFC) fica para uma segunda fase, sem semântica: classificação manual na seleção.
 
-## Em aberto para o dono
+## Respostas do dono
 
-1. Algum IFC exportado do seu fluxo (Revit, ArchiCAD, SketchUp Pro) usa breps ou só extrusões? Isso
-   decide a opção A ou B. Os arquivos reais **não** entram no repositório; basta dizer as classes e
-   representações presentes (ou gerar um sintético equivalente).
-2. SketchUp Pro com exportação IFC está disponível, ou só OBJ?
-3. A fachada costuma ser um plano único ou tem reentrâncias e saques relevantes?
+1. Não sabe se os IFC usam breps ou extrusões: **tratar como desconhecido**. O leitor tem de aceitar os
+   dois casos, então a opção B restrita (só extrusão) **não basta sozinha**.
+2. **Não tem SketchUp Pro** (sem exportação IFC). Logo o SketchUp entra por **OBJ**, que passa a ser da
+   **fase 1**, junto com o IFC.
+3. A fachada **tem reentrâncias e saques**: a seleção de várias superfícies não coplanares é requisito,
+   não extra (cada plano vira fachada ou pano com deslocamento por faixa, ADR 0014 e 0018).
+
+## Ajuste de decisão
+
+- **Fase 1:** OBJ (parser próprio, malha triangulada, sem dependência) e a seleção de superfícies com
+  reentrâncias. É o que destrava o fluxo SketchUp gratuito e o que cobre breps de qualquer origem.
+- **Fase 2:** IFC pela opção A (`web-ifc`), com ADR de dependência, porque geometria desconhecida exige
+  o leitor completo. IFC que já traga malha triangulada pode ser lido pela B antes disso.
+- A classificação por classe IFC só existe na fase 2; no OBJ o usuário classifica na seleção (contorno,
+  vão) e a camada ou grupo do OBJ serve de dica de nome.
