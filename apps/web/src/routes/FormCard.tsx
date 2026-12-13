@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Project } from '@fassad/core';
 import { Button, Card, ErrorText, LinkButton } from '../ui/kit';
 import { downloadFile } from '../ui/file';
+import { P } from './paths';
 
 /** Nome neutro do formulário emitido (sem nome de obra, fachada nem projeto). */
 const formFileName = (index: number) =>
@@ -40,9 +41,7 @@ export function FormCard({ project }: { project: Project }) {
               <Button variant="secondary" onClick={() => emit(f.id, project.fachadas.indexOf(f))}>
                 Baixar formulário
               </Button>
-              <LinkButton to={`/projetos/${project.id}/fachadas/${f.id}/formulario`}>
-                Importar foto
-              </LinkButton>
+              <LinkButton to={P.foto(project.id, f.id)}>Importar foto</LinkButton>
             </li>
           ))}
         </ul>

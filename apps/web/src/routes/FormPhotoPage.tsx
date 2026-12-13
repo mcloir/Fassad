@@ -18,6 +18,7 @@ import {
   type FormPage,
 } from '@fassad/forms';
 import { decodePhoto, grayToUrl } from '../ui/photo';
+import { P } from './paths';
 
 const PPM = 6;
 
@@ -107,7 +108,7 @@ function usePhotoImport(project: Project, facade: Facade) {
 export function FormPhotoPage() {
   const { projectId, facadeId } = useParams();
   const { project } = useOpenProject(projectId);
-  const back = projectId ? `/projetos/${projectId}` : '/';
+  const back = projectId ? P.formularios(projectId) : '/';
   const facade = project?.fachadas.find((f) => f.id === facadeId);
   if (!project || !facade) {
     return (

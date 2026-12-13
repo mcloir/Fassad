@@ -54,13 +54,15 @@ async function full(page, base, root, rec, tag) {
   await page.waitForURL(/\/projetos\/[^/]+$/);
   await rec.shot(page, 'cheio', 'projeto', tag);
   const projectUrl = page.url();
-  await page
-    .getByRole('link', { name: /^Norte/ })
-    .first()
-    .click();
-  await page.waitForURL(/\/fachadas\//);
+  await page.goto(`${projectUrl}/geometria/f1`);
+  await page.waitForURL(/\/geometria\//);
   await rec.shot(page, 'cheio', 'fachada', tag);
-  await page.goto(`${projectUrl}/perfil`);
+  for (const tab of ['importar', 'geometria', 'formularios', 'decisao', 'relatorios', 'projeto']) {
+    await page.goto(`${projectUrl}/${tab}`);
+    await sleep(300);
+    await rec.shot(page, 'cheio', `aba-${tab}`, tag);
+  }
+  await page.goto(`${projectUrl}/parametros`);
   await rec.shot(page, 'cheio', 'perfil', tag);
   await page.getByLabel(/^Espessura mínima de uma camada/).fill('60');
   await rec.shot(page, 'erro', 'perfil-limites-fora-de-ordem', tag);

@@ -17,6 +17,7 @@ import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
 import { MeshCard } from './MeshCard';
 import { useAllQuantities } from './useSurface';
+import { P } from './paths';
 
 const ALL = 'todas';
 const NONE: ThicknessStats = { areaM2: 0, meanMm: null, floors: [] };
@@ -237,7 +238,7 @@ export function QuantitiesPage() {
   const { project, loading } = useOpenProject(projectId);
   const { list: all, meshes, stats, failed } = useAllQuantities(project);
   const [which, setWhich] = useState(ALL);
-  const back = project ? `/projetos/${project.id}` : '/';
+  const back = project ? P.painel(project.id) : '/';
 
   if (!project) {
     return (
@@ -263,8 +264,8 @@ export function QuantitiesPage() {
         <Card>
           <Empty>
             Este projeto ainda não tem fachadas.{' '}
-            <Link to={back} className="font-medium text-accent">
-              Cadastre na tela do projeto.
+            <Link to={P.geometria(project.id)} className="font-medium text-accent">
+              Cadastre na aba Geometria.
             </Link>
           </Empty>
         </Card>

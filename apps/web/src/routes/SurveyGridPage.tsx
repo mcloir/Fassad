@@ -30,6 +30,7 @@ import {
   rankCellClass,
   rankLabel,
 } from './SurveyExtremes';
+import { P } from './paths';
 
 const show = (mm: number | null) => (mm === null ? '' : decimalToField(mm));
 
@@ -231,7 +232,8 @@ export function SurveyGridPage() {
   const notice = useProjects((s) => s.notice);
   const [picked, setPicked] = useState<string | null>(null);
   const facade = project?.fachadas.find((f) => f.id === facadeId);
-  const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
+  const back = project ? P.formularios(project.id) : '/';
+  const geometry = project && facade ? P.geometria(project.id, facade.id) : back;
 
   if (!project || !facade) {
     return (
@@ -264,8 +266,8 @@ export function SurveyGridPage() {
             {slots === 0 ? (
               <Empty>
                 Esta fachada ainda não tem arames ou pavimentos.{' '}
-                <Link to={back} className="font-medium text-accent">
-                  Cadastre na tela da fachada.
+                <Link to={geometry} className="font-medium text-accent">
+                  Cadastre na aba Geometria.
                 </Link>
               </Empty>
             ) : (

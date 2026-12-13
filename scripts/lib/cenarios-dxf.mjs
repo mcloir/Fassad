@@ -10,12 +10,7 @@ async function exampleFacade(page, base) {
   await page.goto(`${base}/`);
   await page.getByRole('button', { name: 'Criar projeto de exemplo' }).click();
   await page.waitForURL(/\/projetos\/[^/]+$/);
-  await page
-    .getByRole('link', { name: /^Norte/ })
-    .first()
-    .click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
-  return page.url();
+  return `${page.url()}/fachadas/f1`;
 }
 
 async function pick(page, file) {
@@ -54,7 +49,7 @@ async function dxfFlow(page, rec, tag, root, facadeUrl) {
   await rec.shot(page, 'cheio', 'dxf-conferencia', tag);
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Aplicar à fachada' }).click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await sleep(500);
   await rec.shot(page, 'cheio', 'dxf-aplicado', tag);
 }

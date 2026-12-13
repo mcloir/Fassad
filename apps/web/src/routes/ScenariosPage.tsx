@@ -28,6 +28,7 @@ import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
 import { ScenarioFacadeCard } from './ScenarioPanels';
 import { ORIGIN_LABEL } from './scenario-labels';
+import { P } from './paths';
 
 function NewScenarioCard({
   project,
@@ -186,7 +187,7 @@ function ScenarioDetail({ project, scenario }: { project: Project; scenario: Sce
             />
           </Field>
         </div>
-        <LinkButton to={`/projetos/${project.id}/comparar?a=${scenario.id}`} variant="secondary">
+        <LinkButton to={P.comparar(project.id, `?a=${scenario.id}`)} variant="secondary">
           Comparar com o levantamento
         </LinkButton>
       </Card>
@@ -207,7 +208,7 @@ export function ScenariosPage() {
   const { project, loading } = useOpenProject(projectId);
   const storeError = useProjects((s) => s.error);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const back = project ? `/projetos/${project.id}` : '/';
+  const back = project ? P.decisao(project.id) : '/';
   if (!project) {
     return (
       <RouteMissing
@@ -225,7 +226,7 @@ export function ScenariosPage() {
         title="Cenários"
         back={back}
         action={
-          <LinkButton to={`/projetos/${project.id}/comparar`} variant="secondary">
+          <LinkButton to={P.comparar(project.id)} variant="secondary">
             Comparar
           </LinkButton>
         }

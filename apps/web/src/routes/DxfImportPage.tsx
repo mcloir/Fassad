@@ -27,6 +27,7 @@ import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
 import { describeLoss, LayerTable, LayoutPreview, ScaleCard } from './DxfPanels';
+import { P } from './paths';
 
 export const DXF_ORIGIN_WARNING =
   'Importe só desenhos que você conhece. O arquivo é lido aqui, no seu computador; nada é gravado antes de você aplicar.';
@@ -156,7 +157,7 @@ function DxfBody({ project, facade }: { project: Project; facade: Facade }) {
         : done;
     });
     if (changed) setApplyError('A fachada mudou depois da conferência. Confira de novo e aplique.');
-    else if (ok) void navigate(`/projetos/${project.id}/fachadas/${facade.id}`);
+    else if (ok) void navigate(P.geometria(project.id, facade.id));
   };
 
   return (
@@ -217,7 +218,7 @@ export function DxfImportPage() {
   const { projectId, facadeId } = useParams();
   const { project, loading } = useOpenProject(projectId);
   const facade = project?.fachadas.find((f) => f.id === facadeId);
-  const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
+  const back = project ? P.importar(project.id) : '/';
   if (!project || !facade) {
     return (
       <RouteMissing

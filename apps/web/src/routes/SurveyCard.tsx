@@ -12,6 +12,7 @@ import { Button, Card, ErrorText } from '../ui/kit';
 import { XLSX_TYPE, downloadFile, readChosenBytes } from '../ui/file';
 import { formatCount, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
+import { P } from './paths';
 
 /** Texto fixo de origem (ADR 0004): vale no cartão e na conferência. */
 export const SURVEY_ORIGIN_WARNING =
@@ -40,7 +41,7 @@ function useSurveyImport(project: Project) {
       updates: result.updates,
       report: result.report,
     });
-    void navigate(`/projetos/${project.id}/levantamento/conferir`);
+    void navigate(P.conferir(project.id));
   };
   return { error, onFile };
 }
@@ -96,10 +97,7 @@ export function SurveyCard({ project }: { project: Project }) {
             .map((f, i) => (
               <span key={f.id}>
                 {i > 0 && ' · '}
-                <Link
-                  to={`/projetos/${project.id}/fachadas/${f.id}/levantamento`}
-                  className="font-medium text-accent"
-                >
+                <Link to={P.grade(project.id, f.id)} className="font-medium text-accent">
                   {f.nome}
                 </Link>
               </span>

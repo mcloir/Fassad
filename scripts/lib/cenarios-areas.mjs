@@ -8,12 +8,7 @@ async function exampleFacadeUrl(page, base) {
   await page.goto(`${base}/`);
   await page.getByRole('button', { name: 'Criar projeto de exemplo' }).click();
   await page.waitForURL(/\/projetos\/[^/]+$/);
-  await page
-    .getByRole('link', { name: /^Norte/ })
-    .first()
-    .click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
-  return page.url();
+  return `${page.url()}/fachadas/f1`;
 }
 
 async function drawRect(page) {

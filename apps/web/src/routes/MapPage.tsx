@@ -10,6 +10,7 @@ import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
 import { SlicerCard } from './SlicerCard';
 import { MapCanvas, type MapPoint } from './MapCanvas';
 import { Inspector, MapLegend } from './MapPanels';
+import { P } from './paths';
 
 /** Proporção máxima (altura/largura ou o inverso) que o mapa desenha. */
 const MAX_RATIO = 20;
@@ -24,7 +25,7 @@ export function MapPage() {
   const { project, loading } = useOpenProject(projectId);
   const facade = project?.fachadas.find((f) => f.id === facadeId);
   const built = useFacadeSurface(project, facade);
-  const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
+  const back = project ? P.decisao(project.id) : '/';
 
   if (!project || !facade || !built || 'error' in built) {
     return (
@@ -100,7 +101,10 @@ function MapView({
                 {measured === 0
                   ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
                   : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
-                <Link to={`${back}/levantamento`} className="font-medium text-accent">
+                <Link
+                  to={project ? P.grade(project.id, facade.id) : back}
+                  className="font-medium text-accent"
+                >
                   Ir para o levantamento
                 </Link>
               </Empty>
@@ -129,10 +133,7 @@ function MapView({
               <MapLegend surface={surface} q={q} mode={mode} />
               <p className="text-xs ui-muted">
                 Os quantitativos desta fachada estão na tela{' '}
-                <Link
-                  to={`/projetos/${project.id}/quantitativos`}
-                  className="font-medium text-accent"
-                >
+                <Link to={P.relatorios(project.id)} className="font-medium text-accent">
                   Quantitativos
                 </Link>
                 , com os mesmos números.

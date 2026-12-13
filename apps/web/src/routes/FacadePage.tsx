@@ -18,6 +18,7 @@ import { FloorsCard } from './FloorsCard';
 import { MeasurementPointsCard } from './MeasurementPointsCard';
 import { WiresCard } from './WiresCard';
 import { WiresProposalCard } from './WiresProposalCard';
+import { P } from './paths';
 
 function FacadeCard({ project, facade }: { project: Project; facade: Facade }) {
   const update = useProjects((s) => s.update);
@@ -90,7 +91,7 @@ function DeleteCard({ project, facade }: { project: Project; facade: Facade }) {
       return;
     }
     if (await update((p, now) => removeFacade(p, facade.id, now))) {
-      void navigate(`/projetos/${project.id}`);
+      void navigate(P.geometria(project.id));
     }
   };
   return (
@@ -112,7 +113,7 @@ export function FacadePage() {
   const storeError = useProjects((s) => s.error);
   const notice = useProjects((s) => s.notice);
   const facade = project?.fachadas.find((f) => f.id === facadeId);
-  const back = project ? `/projetos/${project.id}` : '/';
+  const back = project ? P.geometria(project.id) : '/';
 
   if (!project || !facade) {
     return (
@@ -131,28 +132,16 @@ export function FacadePage() {
         back={back}
         action={
           <div className="flex flex-wrap gap-2">
-            <LinkButton
-              to={`/projetos/${project.id}/fachadas/${facade.id}/levantamento`}
-              variant="secondary"
-            >
+            <LinkButton to={P.grade(project.id, facade.id)} variant="secondary">
               Digitar medidas
             </LinkButton>
-            <LinkButton
-              to={`/projetos/${project.id}/fachadas/${facade.id}/mapa`}
-              variant="secondary"
-            >
+            <LinkButton to={P.decisao(project.id, facade.id)} variant="secondary">
               Ver mapa
             </LinkButton>
-            <LinkButton
-              to={`/projetos/${project.id}/fachadas/${facade.id}/dxf`}
-              variant="secondary"
-            >
+            <LinkButton to={P.importarDxf(project.id, facade.id)} variant="secondary">
               Importar DXF
             </LinkButton>
-            <LinkButton
-              to={`/projetos/${project.id}/fachadas/${facade.id}/areas`}
-              variant="secondary"
-            >
+            <LinkButton to={P.areas(project.id, facade.id)} variant="secondary">
               Áreas
             </LinkButton>
           </div>

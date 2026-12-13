@@ -18,6 +18,7 @@ import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
 import { GapMap } from './GapMap';
 import { GAP_STYLE } from './scenario-labels';
+import { P } from './paths';
 
 const BASELINE = 'levantamento';
 
@@ -154,7 +155,7 @@ export function ComparePage() {
   const { projectId } = useParams();
   const { project, loading } = useOpenProject(projectId);
   const [params, setParams] = useSearchParams();
-  const back = project ? `/projetos/${project.id}/cenarios` : '/';
+  const back = project ? P.cenarios(project.id) : '/';
   if (!project) {
     return (
       <RouteMissing

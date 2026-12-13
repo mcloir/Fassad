@@ -13,13 +13,10 @@ async function exampleProject(page, base) {
 
 async function populated(page, rec, tag, projectUrl) {
   await page.goto(projectUrl);
-  await page
-    .getByRole('link', { name: /^Norte/ })
-    .first()
-    .click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await page.goto(`${page.url()}/geometria/f1`);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await page.getByRole('link', { name: 'Ver mapa' }).click();
-  await page.waitForURL(/\/mapa$/);
+  await page.waitForURL(/\/decisao\/[^/]+$/);
   await sleep(500);
   await rec.shot(page, 'cheio', 'mapa-classes', tag);
   await page.getByRole('radio', { name: 'Espessura' }).click();
@@ -31,7 +28,7 @@ async function populated(page, rec, tag, projectUrl) {
   await rec.shot(page, 'cheio', 'mapa-inspecao', tag);
   await page.goto(projectUrl);
   await page.getByRole('link', { name: 'Ver quantitativos' }).click();
-  await page.waitForURL(/\/quantitativos$/);
+  await page.waitForURL(/\/relatorios$/);
   await sleep(300);
   await rec.shot(page, 'cheio', 'quantitativos-todas', tag);
   await page.getByLabel('Fachada').selectOption({ label: 'Norte' });
@@ -46,18 +43,18 @@ async function empty(page, base, rec, tag) {
   await page.getByRole('button', { name: 'Criar projeto' }).click();
   await page.waitForURL(/\/projetos\/(?!novo)[^/]+$/);
   const url = page.url();
-  await page.goto(`${url}/quantitativos`);
+  await page.goto(`${url}/relatorios`);
   await sleep(300);
   await rec.shot(page, 'vazio', 'quantitativos-sem-fachadas', tag);
-  await page.goto(url);
+  await page.goto(`${url}/geometria`);
   await page.getByLabel('Nome da nova fachada').fill('Fachada B');
   await page.getByLabel('Largura (m)').fill('8');
   await page.getByRole('button', { name: 'Adicionar fachada' }).click();
   await sleep(400);
   await page.getByRole('link', { name: /^Fachada B/ }).click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await page.getByRole('link', { name: 'Ver mapa' }).click();
-  await page.waitForURL(/\/mapa$/);
+  await page.waitForURL(/\/decisao\/[^/]+$/);
   await sleep(300);
   await rec.shot(page, 'vazio', 'mapa-sem-medidas', tag);
 }

@@ -22,6 +22,7 @@ import {
   PROFILE_GROUPS,
   type ProfileDraft,
 } from './profile-fields';
+import { P } from './paths';
 
 const unitSuffix = (u: string) => (u ? ` (${u})` : '');
 
@@ -166,7 +167,7 @@ export function ProfilePage() {
   const { projectId } = useParams();
   const { project, loading } = useOpenProject(projectId);
   const storeError = useProjects((s) => s.error);
-  const back = project ? `/projetos/${project.id}` : '/';
+  const back = project ? P.painel(project.id) : '/';
   if (!project) {
     return (
       <RouteMissing

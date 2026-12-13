@@ -27,8 +27,8 @@ function csvWithChange(root) {
 
 async function grid(page, rec, tag, projectUrl) {
   await page.goto(projectUrl);
-  await page.getByRole('link', { name: 'Norte', exact: true }).last().click();
-  await page.waitForURL(/\/levantamento$/);
+  await page.goto(`${projectUrl}/formularios/f1/grade`);
+  await page.waitForURL(/\/grade$/);
   await rec.shot(page, 'cheio', 'levantamento-grade', tag);
   const cell = page.locator('[data-cell="2:1"]');
   await cell.fill('1.400');
@@ -43,11 +43,8 @@ async function grid(page, rec, tag, projectUrl) {
 
 async function wires(page, rec, tag, projectUrl) {
   await page.goto(projectUrl);
-  await page
-    .getByRole('link', { name: /^Norte/ })
-    .first()
-    .click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await page.goto(`${page.url()}/geometria/f1`);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await page.getByLabel('Rótulo do novo arame').fill('N1');
   await page.getByLabel('Posição do novo arame (m)').fill('23');
   await page.getByRole('button', { name: 'Adicionar arame' }).click();
@@ -62,7 +59,7 @@ async function wires(page, rec, tag, projectUrl) {
 
 async function imports(page, rec, tag, root, projectUrl) {
   const samples = join(root, 'samples');
-  await page.goto(`${projectUrl}/levantamento/conferir`);
+  await page.goto(`${projectUrl}/formularios/conferir`);
   await rec.shot(page, 'vazio', 'levantamento-conferencia-sem-arquivo', tag);
   await page.goto(projectUrl);
   await pick(page, join(samples, 'levantamento-com-erros.csv'));
@@ -94,15 +91,19 @@ async function emptyProject(page, base, rec, tag) {
   await page.getByLabel('Nome do projeto').fill('Projeto sem arames (sintético)');
   await page.getByRole('button', { name: 'Criar projeto' }).click();
   await page.waitForURL(/\/projetos\/[^/]+$/);
+  const projectUrl = page.url();
+  await page.goto(`${projectUrl}/geometria`);
   await page.getByLabel('Nome da nova fachada').fill('Fachada A');
   await page.getByLabel('Largura (m)').fill('10');
   await page.getByRole('button', { name: 'Adicionar fachada' }).click();
   await sleep(400);
+  await page.goto(`${projectUrl}/formularios`);
   await rec.shot(page, 'vazio', 'projeto-sem-levantamento', tag);
+  await page.goto(`${projectUrl}/geometria`);
   await page.getByRole('link', { name: /^Fachada A/ }).click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await page.getByRole('link', { name: 'Digitar medidas' }).click();
-  await page.waitForURL(/\/levantamento$/);
+  await page.waitForURL(/\/grade$/);
   await rec.shot(page, 'vazio', 'levantamento-grade', tag);
 }
 
@@ -111,11 +112,8 @@ async function measurementPoints(page, base, rec, tag) {
   await page.goto(`${base}/`);
   await page.getByRole('button', { name: 'Criar projeto de exemplo' }).click();
   await page.waitForURL(/\/projetos\/[^/]+$/);
-  await page
-    .getByRole('link', { name: /^Norte/ })
-    .first()
-    .click();
-  await page.waitForURL(/\/fachadas\/[^/]+$/);
+  await page.goto(`${page.url()}/geometria/f1`);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await rec.shot(page, 'cheio', 'fachada-pontos-medicao-legado', tag);
   await page.getByLabel('Cota da alvenaria acima do piso (mm)').fill('1400');
   await page.getByRole('button', { name: 'Definir cota' }).click();
@@ -130,7 +128,7 @@ async function measurementPoints(page, base, rec, tag) {
   await sleep(400);
   await rec.shot(page, 'cheio', 'fachada-pontos-medicao', tag);
   await page.getByRole('link', { name: 'Digitar medidas' }).click();
-  await page.waitForURL(/\/levantamento$/);
+  await page.waitForURL(/\/grade$/);
   await page.getByRole('radio', { name: 'Concreto' }).click();
   await sleep(300);
   await rec.shot(page, 'vazio', 'levantamento-grade-ponto-sem-medidas', tag);

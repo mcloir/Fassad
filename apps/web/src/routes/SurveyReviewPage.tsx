@@ -7,6 +7,7 @@ import { formatCount, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { SURVEY_ORIGIN_WARNING } from './SurveyCard';
+import { P } from './paths';
 
 function ExtremesNotes({ report }: { report: SurveyReport }) {
   return (
@@ -108,7 +109,7 @@ export function SurveyReviewPage() {
   const confirmSurvey = useProjects((s) => s.confirmSurvey);
   const error = useProjects((s) => s.error);
   const [saved, setSaved] = useState<SurveyReport | null>(null);
-  const back = projectId ? `/projetos/${projectId}` : '/';
+  const back = projectId ? P.formularios(projectId) : '/';
 
   if (saved !== null) return <SavedCard report={saved} back={back} />;
   if (!project || !pending || pending.projectId !== projectId) {

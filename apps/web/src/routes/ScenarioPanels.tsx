@@ -16,6 +16,7 @@ import { decimalToField as mmText, parseDecimal } from '../ui/format';
 import { formatM2 } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { GAP_STYLE } from './scenario-labels';
+import { P } from './paths';
 
 /** Resumo das lacunas de uma fachada num cenário: o que o levantamento exige e a decisão não cobre. */
 export function GapSummary({
@@ -130,10 +131,7 @@ export function ScenarioFacadeCard({
           <Button type="submit" variant="secondary">
             Aplicar deslocamento
           </Button>
-          <LinkButton
-            to={`/projetos/${project.id}/cenarios/${scenario.id}/fachadas/${facade.id}/areas`}
-            variant="secondary"
-          >
+          <LinkButton to={P.areasDoCenario(project.id, scenario.id, facade.id)} variant="secondary">
             Áreas do cenário
           </LinkButton>
         </div>

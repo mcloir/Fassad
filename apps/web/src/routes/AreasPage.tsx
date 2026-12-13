@@ -29,6 +29,7 @@ import { AreaEditor, AREA_STYLE } from './AreaEditor';
 import { AreaDetail, AreaList } from './AreaPanels';
 import { AutoCard, DRAW_MAX, rankAuto } from './AutoPanel';
 import { MeshCard } from './MeshCard';
+import { P } from './paths';
 
 type Pt = { xMm: number; yMm: number };
 
@@ -293,11 +294,7 @@ export function AreasPage() {
     [base, scenarioId, scenario],
   );
   const missing = !project || !base || !facade || (scenarioId !== undefined && !scenario);
-  const back = !project
-    ? '/'
-    : scenario
-      ? `/projetos/${project.id}/cenarios`
-      : `/projetos/${project.id}/fachadas/${facadeId}`;
+  const back = !project ? '/' : scenario ? P.cenarios(project.id) : P.decisao(project.id, facadeId);
   if (missing) {
     return (
       <RouteMissing

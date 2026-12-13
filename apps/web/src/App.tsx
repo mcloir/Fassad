@@ -3,7 +3,16 @@ import { Layout } from './routes/Layout';
 import { ProjectsPage } from './routes/ProjectsPage';
 import { NewProjectPage } from './routes/NewProjectPage';
 import { ImportReviewPage } from './routes/ImportReviewPage';
-import { ProjectPage } from './routes/ProjectPage';
+import { ProjectLayout, LegacyRedirect } from './routes/ProjectLayout';
+import {
+  DashboardTab,
+  DecisionTab,
+  FormsTab,
+  GeometryTab,
+  ImportTab,
+  ManageTab,
+  ReportsTab,
+} from './routes/ProjectTabs';
 import { FacadePage } from './routes/FacadePage';
 import { SurveyGridPage } from './routes/SurveyGridPage';
 import { FormPhotoPage } from './routes/FormPhotoPage';
@@ -13,7 +22,6 @@ import { AreasPage } from './routes/AreasPage';
 import { ScenariosPage } from './routes/ScenariosPage';
 import { ComparePage } from './routes/ComparePage';
 import { MapPage } from './routes/MapPage';
-import { QuantitiesPage } from './routes/QuantitiesPage';
 import { ProfilePage } from './routes/ProfilePage';
 import { AppearancePage } from './routes/AppearancePage';
 import { Card, Empty, PageHeader } from './ui/kit';
@@ -37,28 +45,27 @@ export function App() {
           <Route index element={<ProjectsPage />} />
           <Route path="projetos/novo" element={<NewProjectPage />} />
           <Route path="importar" element={<ImportReviewPage />} />
-          <Route path="projetos/:projectId" element={<ProjectPage />} />
-          <Route path="projetos/:projectId/perfil" element={<ProfilePage />} />
-          <Route path="projetos/:projectId/fachadas/:facadeId" element={<FacadePage />} />
-          <Route
-            path="projetos/:projectId/fachadas/:facadeId/levantamento"
-            element={<SurveyGridPage />}
-          />
-          <Route path="projetos/:projectId/fachadas/:facadeId/mapa" element={<MapPage />} />
-          <Route path="projetos/:projectId/fachadas/:facadeId/dxf" element={<DxfImportPage />} />
-          <Route path="projetos/:projectId/fachadas/:facadeId/areas" element={<AreasPage />} />
-          <Route
-            path="projetos/:projectId/cenarios/:scenarioId/fachadas/:facadeId/areas"
-            element={<AreasPage />}
-          />
-          <Route path="projetos/:projectId/cenarios" element={<ScenariosPage />} />
-          <Route path="projetos/:projectId/comparar" element={<ComparePage />} />
-          <Route path="projetos/:projectId/quantitativos" element={<QuantitiesPage />} />
-          <Route
-            path="projetos/:projectId/fachadas/:facadeId/formulario"
-            element={<FormPhotoPage />}
-          />
-          <Route path="projetos/:projectId/levantamento/conferir" element={<SurveyReviewPage />} />
+          <Route path="projetos/:projectId" element={<ProjectLayout />}>
+            <Route index element={<DashboardTab />} />
+            <Route path="importar" element={<ImportTab />} />
+            <Route path="importar/dxf/:facadeId" element={<DxfImportPage />} />
+            <Route path="geometria" element={<GeometryTab />} />
+            <Route path="geometria/:facadeId" element={<FacadePage />} />
+            <Route path="formularios" element={<FormsTab />} />
+            <Route path="formularios/conferir" element={<SurveyReviewPage />} />
+            <Route path="formularios/:facadeId/grade" element={<SurveyGridPage />} />
+            <Route path="formularios/:facadeId/foto" element={<FormPhotoPage />} />
+            <Route path="decisao" element={<DecisionTab />} />
+            <Route path="decisao/:facadeId" element={<MapPage />} />
+            <Route path="decisao/areas/:facadeId" element={<AreasPage />} />
+            <Route path="decisao/cenarios" element={<ScenariosPage />} />
+            <Route path="decisao/cenarios/:scenarioId/areas/:facadeId" element={<AreasPage />} />
+            <Route path="decisao/comparar" element={<ComparePage />} />
+            <Route path="relatorios" element={<ReportsTab />} />
+            <Route path="parametros" element={<ProfilePage />} />
+            <Route path="projeto" element={<ManageTab />} />
+            <Route path="*" element={<LegacyRedirect notFound={<NotFound />} />} />
+          </Route>
           <Route path="aparencia" element={<AppearancePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
