@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { registerOffline, type OfflineEnv } from '../apps/web/src/pwa';
 import { injectCspMeta } from '../apps/web/csp-plugin';
 import { buildServiceWorker } from '../apps/web/precache-plugin';
 
@@ -111,13 +112,32 @@ describe('service worker (ADR 0012)', () => {
     expect(buildServiceWorker(template, ['/a.js'], 'v 1!')).toContain("'v1'");
   });
 
-  it('manifesto e registro existem; o registro só roda em produção', () => {
+  it('manifesto existe e é instalável', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('../apps/web/public/manifest.webmanifest', import.meta.url), 'utf8'),
     );
     expect(manifest).toMatchObject({ display: 'standalone', start_url: '/', lang: 'pt-BR' });
-    const reg = readFileSync(new URL('../apps/web/src/pwa.ts', import.meta.url), 'utf8');
-    expect(reg).toContain('import.meta.env.PROD');
+  });
+
+  it('registerOffline: só registra em produção e com suporte; falha de registro é engolida', async () => {
+    const calls: string[] = [];
+    const run = (env: Partial<OfflineEnv>) => {
+      let load: () => void = () => undefined;
+      registerOffline({ prod: true, onLoad: (l) => (load = l), ...env });
+      load();
+    };
+    const sw = {
+      register: (url: string, o: { scope: string }) => {
+        calls.push(`${url}|${o.scope}`);
+        return Promise.reject(new Error('falhou'));
+      },
+    };
+    run({ prod: false, serviceWorker: sw });
+    run({ serviceWorker: undefined });
+    expect(calls).toEqual([]);
+    run({ serviceWorker: sw });
+    await Promise.resolve();
+    expect(calls).toEqual(['/sw.js|/']);
   });
 });
 

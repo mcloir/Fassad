@@ -3,6 +3,7 @@
  * a distância entre arames e para as medidas (arame × pavimento × base). Tudo em mm, origem no
  * canto superior esquerdo da folha. O mesmo layout gera o PDF e localiza as caixas na foto.
  */
+import { buildQrPayload, isQrId } from './qr-payload';
 import { sortedFloors, sortedWires, type Base, type Facade, type Profile } from '@fassad/core';
 
 export const PAGE_W = 210;
@@ -253,12 +254,21 @@ export function buildFormLayout(input: {
       error: `O formulário teria ${total} folhas (máximo ${MAX_PAGES}): divida a fachada.`,
     };
   }
+  if (!isQrId(input.projectId) || !isQrId(facade.id)) {
+    return { ok: false, error: 'Identificador de projeto ou fachada inválido para o QR da folha.' };
+  }
   const c: Ctx = { projectId: input.projectId, facade, total, pages: [] };
   distancePages(c, wires);
   measurePages(c, wires, bases, digits);
   for (const p of c.pages) {
     p.fingerprint = fingerprintOf([p.kind, ...p.fields.map((f) => `${f.key}/${f.digits}`)]);
-    p.qrPayload = `fassad:1:${c.projectId}:${c.facade.id}:${p.index}:${c.total}:${p.fingerprint}`;
+    p.qrPayload = buildQrPayload({
+      project: c.projectId,
+      facade: c.facade.id,
+      index: p.index,
+      total: c.total,
+      code: p.fingerprint,
+    });
     p.texts.push({ x: 192, y: 35, size: 7.5, text: `Código ${p.fingerprint}`, align: 'right' });
   }
   return { ok: true, pages: c.pages };

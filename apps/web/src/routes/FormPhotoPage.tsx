@@ -12,6 +12,7 @@ import {
   crop,
   findMarkers,
   otsu,
+  parseQrPayload,
   rectify,
   union,
   type FormPage,
@@ -19,16 +20,6 @@ import {
 import { decodePhoto, grayToUrl } from '../ui/photo';
 
 const PPM = 6;
-
-/** Identificador da folha lido do QR: `fassad:1:<projeto>:<fachada>:<folha>:<total>:<código>`. */
-function parseQr(
-  text: string | null,
-): { project: string; facade: string; index: number; code: string } | null {
-  const m = /^fassad:1:([\w-]{1,64}):([\w-]{1,64}):(\d{1,3}):(\d{1,3}):([0-9a-z]{8})$/.exec(
-    text ?? '',
-  );
-  return m ? { project: m[1]!, facade: m[2]!, index: Number(m[3]), code: m[5]! } : null;
-}
 
 const rowLabel = (f: Facade, key: string, page: FormPage): string => {
   const field = page.fields.find((x) => x.key === key)!;
@@ -72,7 +63,7 @@ function usePhotoImport(project: Project, facade: Facade) {
       if ('error' in photo) return setError(photo.error);
       const markers = findMarkers(photo.gray);
       if (!markers.ok) return setError(markers.error);
-      const qr = parseQr(photo.qr);
+      const qr = parseQrPayload(photo.qr);
       if (photo.qr && (!qr || qr.project !== project.id || qr.facade !== facade.id)) {
         return setError('Esta folha não é deste projeto e fachada.');
       }

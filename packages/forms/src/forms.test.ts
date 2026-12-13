@@ -332,3 +332,15 @@ describe('integridade do layout e cabeçalho de imagem (Defender 1)', () => {
     expect(Date.now() - t0).toBeLessThan(5000);
   });
 });
+
+describe('payload do QR (um só lugar)', () => {
+  it('monta e lê de volta; recusa texto fora do padrão e ids com ":"', async () => {
+    const { parseQrPayload } = await import('./qr-payload');
+    const id = { project: 'p-1', facade: 'f_2', index: 3, total: 12, code: 'abc123xy' };
+    const { buildQrPayload } = await import('./qr-payload');
+    expect(parseQrPayload(buildQrPayload(id))).toEqual(id);
+    expect(parseQrPayload('fassad:1:a:b:1:1:ABCDEFGH')).toBeNull();
+    expect(parseQrPayload('outro:1:a:b:1:1:abc123xy')).toBeNull();
+    expect(parseQrPayload(null)).toBeNull();
+  });
+});
