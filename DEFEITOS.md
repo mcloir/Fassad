@@ -216,3 +216,8 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 - BOSS: não rodou (trava do ciclo da Fase 4). Verificação à mão: build servido em `vite preview`, service worker ativo com 6 arquivos no cache, e o app abriu com o servidor parado.
 - Defender: rodada 1 (CSP só nos cabeçalhos: baixa) corrigida com meta CSP no build; rodada 2 SEGURO. Eren: rodada 1 RESISTIU (não conseguiu desligar a rede; o teste offline foi feito à mão).
 - Arquiteto: A1 (teste de pureza do core em arquivo próprio, mais estrito), A5, A6 (taliscas como estimativa) corrigidos. Faxina pendente: A2 (lista de `public/`, `base`, `.map`), A3 (separar CSP do precache), A4 (`registerOffline` testável).
+
+## BOSS Fases 4 a 9 (tarefa nova liberada pelo usuário)
+
+- Rodada 1 (REPROVADO): 4 médias (rótulos espremidos no celular, arames só por fachada, ícone de classe ambíguo no cabeçalho, textos provisórios no Perfil) e 2 minor. Corrigidos: rótulos e valores de Materiais, arames no total do projeto, ícone acima do rótulo, "Opcional." no lugar de "Vazio: a definir.", sem "ADR 0008" na tela, taliscas com unidade.
+- Rodada 2 (APROVADO, com 2 médias e 2 minor registradas): corrigido o texto "defina a largura/comprimento do rolo" nas linhas de valor. **Divergência para o usuário:** (1) nomes de classe entre Áreas ("Cheia", "Tela", tipos de área desenhada) e Quantitativos ("Camada única", "Camadas com tela de reforço") descrevem conceitos distintos (tipo de área marcada versus classe de espessura), mantidos como estão; (2) "Plano de projeto" e "Levantamento" idênticos na comparação é o caso do projeto sintético sem Δ nem áreas, não defeito de cálculo; (3) contraste do botão desabilitado no tema escuro segue o kit.

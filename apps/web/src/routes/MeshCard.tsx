@@ -12,11 +12,9 @@ export function MeshCard({ mesh, title }: { mesh: MeshQuantity; title: string })
     ['Com transpasse e perda', formatM2(mesh.brutaM2)],
     [
       'Rolo: metros lineares',
-      mesh.metrosLineares === null
-        ? 'defina a largura do rolo'
-        : formatM(mesh.metrosLineares * 1000),
+      mesh.metrosLineares === null ? 'sem largura do rolo' : formatM(mesh.metrosLineares * 1000),
     ],
-    ['Rolos', mesh.rolos === null ? 'defina o comprimento do rolo' : String(mesh.rolos)],
+    ['Rolos', mesh.rolos === null ? 'sem comprimento do rolo' : String(mesh.rolos)],
   ];
   return (
     <Card className="space-y-3">

@@ -40,7 +40,7 @@ function ProfileGroups({
           <div key={f.path} className="space-y-1">
             <Field
               label={`${f.label}${unitSuffix(f.unit)}`}
-              hint={f.optional ? `${f.hint ?? ''} Vazio: a definir.`.trim() : f.hint}
+              hint={f.optional ? `${f.hint ?? ''} Opcional.`.trim() : f.hint}
             >
               <Input
                 inputMode="decimal"

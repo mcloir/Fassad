@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import {
-  taliscaCount,
-  sumBuckets,
-  sumMesh,
-  type Bucket,
-  type FacadeQuantities,
-  type Project,
-} from '@fassad/core';
+import { taliscaCount, sumBuckets, sumMesh, type Bucket, type Project } from '@fassad/core';
 import { Card, Empty, Field, PageHeader, Select } from '../ui/kit';
 import { KIND_STYLES, OPENING_LABEL, swatchStyle } from '../ui/classes';
 import { formatMm } from '../ui/format';
@@ -84,7 +77,7 @@ function AreasTable({
                 const style = KIND_STYLES.find((k) => k.kind === c.kind)!;
                 return (
                   <th key={c.key} scope="col" className="px-2 py-1.5 text-right font-medium">
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex flex-col items-end gap-1">
                       <span
                         className="inline-block h-3 w-4 rounded-sm"
                         style={swatchStyle(style)}
@@ -107,13 +100,20 @@ function AreasTable({
   );
 }
 
+function wireTotals(list: ReadonlyArray<{ wireCount: number; wireLengthM: number }>) {
+  return {
+    count: list.reduce((n, q) => n + q.wireCount, 0),
+    lengthM: list.reduce((n, q) => n + q.wireLengthM, 0),
+  };
+}
+
 function Materials({
   b,
-  q,
+  wires,
   taliscas,
 }: {
   b: Bucket;
-  q?: FacadeQuantities | undefined;
+  wires: { count: number; lengthM: number };
   taliscas: number;
 }) {
   const rows: Array<[string, string]> = [
@@ -125,11 +125,10 @@ function Materials({
     ['Corte: volume a remover da base', formatM3(b.cutVolumeM3)],
     ['Tela por espessura (sem transpasse nem perda)', formatM2(b.meshByThicknessM2)],
     [OPENING_LABEL, formatM2(b.openingM2)],
-    ['Taliscas (estimativa pela distância máxima do perfil)', formatCount(taliscas)],
+    ['Taliscas (estimativa)', `${formatCount(taliscas)} un`],
+    ['Arames', `${formatCount(wires.count)} un`],
+    ['Arames, comprimento total', formatM(wires.lengthM * 1000)],
   ];
-  if (q) {
-    rows.push(['Arames', `${q.wireCount} · ${formatM(q.wireLengthM * 1000)} de comprimento total`]);
-  }
   return (
     <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
       {rows.map(([k, v]) => (
@@ -190,8 +189,8 @@ export function QuantitiesPage() {
   }
   const names = new Map(project.fachadas.map((f) => [f.id, f.nome]));
   const one = all.find((q) => q.facadeId === which);
-  const total = sumBuckets(all);
-  const shown = one ?? total;
+  const shown = one ?? sumBuckets(all);
+  const wires = wireTotals(one ? [one] : all);
   const taliscas = project.fachadas
     .filter((f) => !one || f.id === one.facadeId)
     .reduce((n, f) => n + taliscaCount(f, project.perfil).total, 0);
@@ -241,7 +240,7 @@ export function QuantitiesPage() {
                   label: names.get(q.facadeId) ?? '',
                   b: q,
                 }))}
-                total={total}
+                total={shown}
               />
             )}
             <p className="text-xs ui-muted">
@@ -252,7 +251,7 @@ export function QuantitiesPage() {
           </Card>
           <Card className="space-y-3">
             <h2>Materiais e serviços</h2>
-            <Materials b={shown} q={one} taliscas={taliscas} />
+            <Materials b={shown} wires={wires} taliscas={taliscas} />
             <p className="text-xs ui-muted">
               Arame vai da base ao topo da fachada. A tela com transpasse, perda e rolos está no
               cartão abaixo.

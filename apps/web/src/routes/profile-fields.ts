@@ -64,7 +64,7 @@ export const PROFILE_GROUPS: ReadonlyArray<{ title: string; fields: ProfileField
         label: 'Afastamento entre telas',
         unit: 'mm',
         optional: true,
-        hint: 'Ainda não definido se é transpasse ou espaçamento: o app o lê como transpasse entre faixas (ADR 0008). Confira no projeto.',
+        hint: 'Ainda não definido se é transpasse ou espaçamento: o app o lê como transpasse entre faixas. Confira no projeto.',
       },
       { path: 'tela.perdaPct', label: 'Perda', unit: '%', optional: true },
       {
