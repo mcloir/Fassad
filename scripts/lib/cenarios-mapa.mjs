@@ -25,6 +25,9 @@ async function populated(page, rec, tag, projectUrl) {
   await page.getByRole('button', { name: 'Usar o mais saliente' }).click();
   await sleep(300);
   await rec.shot(page, 'cheio', 'decisao-ponto-critico', tag);
+  // A aba já abre ancorada no ponto mais saliente; com corte de 10 mm o Δ muda e pode ser aplicado.
+  await page.getByLabel('Corte no ponto (mm)').fill('10');
+  await sleep(200);
   await page.getByRole('button', { name: 'Aplicar Δ à fachada' }).click();
   await sleep(500);
   await rec.shot(page, 'cheio', 'decisao-delta-aplicado', tag);

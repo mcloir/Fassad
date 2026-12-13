@@ -54,6 +54,20 @@ async function dxfFlow(page, rec, tag, root, facadeUrl) {
   await rec.shot(page, 'cheio', 'dxf-aplicado', tag);
 }
 
+/** Fachada nova criada direto do desenho, sem cadastro prévio. */
+async function dxfNewFacade(page, rec, tag, root, facadeUrl) {
+  const projectUrl = facadeUrl.replace(/\/fachadas\/f1$/, '');
+  await page.goto(`${projectUrl}/importar`);
+  await rec.shot(page, 'vazio', 'importar-dxf-opcoes', tag);
+  await page.goto(`${projectUrl}/importar/dxf/nova`);
+  await pick(page, join(root, 'samples', 'fachada-sintetica.dxf'));
+  await rec.shot(page, 'cheio', 'dxf-nova-conferencia', tag);
+  await page.getByRole('button', { name: 'Criar fachada' }).click();
+  await page.waitForURL(/\/geometria\/[^/]+$/);
+  await sleep(500);
+  await rec.shot(page, 'cheio', 'dxf-nova-criada', tag);
+}
+
 async function dxfErrors(page, rec, tag, facadeUrl) {
   const bad = [
     ['dxf-dwg', 'desenho.dwg', 'AC1032\u0000\u0000\u0000dados'],
@@ -81,4 +95,5 @@ export async function runDxfScenarios({ page, base, root, rec, tag }) {
   await proposal(page, rec, tag);
   await dxfErrors(page, rec, tag, facadeUrl);
   await dxfFlow(page, rec, tag, root, facadeUrl);
+  await dxfNewFacade(page, rec, tag, root, facadeUrl);
 }

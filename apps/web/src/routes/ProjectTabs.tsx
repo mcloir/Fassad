@@ -36,7 +36,7 @@ import { FormCard } from './FormCard';
 import { SurveyCard } from './SurveyCard';
 import { QuantitiesPage } from './QuantitiesPage';
 import { DashboardView } from './DashboardTab';
-import { P } from './paths';
+import { NEW_FACADE, P } from './paths';
 
 function RenameCard({ project }: { project: Project }) {
   const update = useProjects((s) => s.update);
@@ -259,16 +259,26 @@ function FacadeLinks({
   title,
   hint,
   to,
+  extra,
 }: {
   project: Project;
   title: string;
   hint: string;
   to: (facadeId: string) => string;
+  /** Ação acima da lista (ex.: criar a fachada a partir do arquivo). */
+  extra?: { to: string; label: string };
 }) {
   return (
     <Card className="space-y-3">
       <h2>{title}</h2>
       <p className="text-xs ui-muted">{hint}</p>
+      {extra && (
+        <div>
+          <LinkButton to={extra.to} variant="primary">
+            {extra.label}
+          </LinkButton>
+        </div>
+      )}
       {project.fachadas.length === 0 ? (
         <Empty>
           Nenhuma fachada.{' '}
@@ -332,8 +342,12 @@ export function ImportTab() {
           <FacadeLinks
             project={project}
             title="Geometria por DXF"
-            hint="Escolha a fachada que recebe o desenho."
+            hint="Crie uma fachada nova a partir do desenho, ou atualize uma que já existe."
             to={(f) => P.importarDxf(project.id, f)}
+            extra={{
+              to: P.importarDxf(project.id, NEW_FACADE),
+              label: 'Nova fachada a partir do DXF',
+            }}
           />
           <LinksCard
             title="Arquivo de projeto"

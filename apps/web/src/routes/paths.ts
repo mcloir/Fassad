@@ -5,6 +5,9 @@
 const home = (id: string) => `/projetos/${id}`;
 const opt = (fid: string | undefined) => (fid ? `/${fid}` : '');
 
+/** Valor de `facadeId` na rota de DXF que cria a fachada a partir do desenho. */
+export const NEW_FACADE = 'nova';
+
 export const P = {
   painel: home,
   importar: (id: string) => `${home(id)}/importar`,
