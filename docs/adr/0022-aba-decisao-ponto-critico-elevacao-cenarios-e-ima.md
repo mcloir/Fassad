@@ -68,3 +68,7 @@ A tela separada "Áreas de decisão" deixa de existir. Desenhar, aceitar e edita
 sem cenário, as da fachada. O ajuste, o ponto crítico e o cenário escolhido continuam ao trocar de visão.
 Os endereços antigos (`/decisao/areas/…`, `/fachadas/…/areas` e as áreas de cenário) abrem o mapa da
 fachada.
+
+## Emenda (dono): a visão "Áreas de corte e tela" foi removida
+
+O dono a considerou sem uso. Mapa e ajuste volta a ter só o mapa e os pontos (elevação e tabela, ADR 0028). As áreas já gravadas nas fachadas e nos cenários continuam valendo nos quantitativos; só a tela de desenho e edição saiu.

@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router';
 import {
   finishDistanceMm,
   inspectAt,
-  scenarioFacade,
   type DecisionPoint,
   type Facade,
   type Project,
@@ -17,7 +16,6 @@ import { useOpenProject } from './useOpenProject';
 import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
 import { PointCutCard, PointsTable } from './PointCutPanels';
 import { SlicerCard } from './SlicerCard';
-import { AreasWorkspace } from './AreasWorkspace';
 import { MapCanvas, type MapPoint } from './MapCanvas';
 import { Inspector, MapLegend } from './MapPanels';
 import { CriticalCard, PointsCard } from './DecisionPanels';
@@ -28,17 +26,11 @@ import { P } from './paths';
 /** Proporção máxima (altura/largura ou o inverso) que o mapa desenha. */
 const MAX_RATIO = 20;
 
-type View = 'mapa' | 'areas';
 type Layout = 'elevation' | 'table';
 
 const LAYOUTS: ReadonlyArray<{ value: Layout; label: string }> = [
   { value: 'elevation', label: 'Elevação' },
   { value: 'table', label: 'Tabela' },
-];
-
-const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
-  { value: 'mapa', label: 'Mapa e pontos' },
-  { value: 'areas', label: 'Áreas de corte e tela' },
 ];
 
 const MODES: ReadonlyArray<{ value: MapMode; label: string }> = [
@@ -85,7 +77,6 @@ function MapView({
   back: string;
 }) {
   const [mode, setMode] = useState<MapMode>('heat');
-  const [view, setView] = useState<View>('mapa');
   const [layout, setLayout] = useState<Layout>('elevation');
   const [selected, setSelected] = useState<MapPoint | null>(null);
   const d = useDecision(project, facade, selected);
@@ -105,11 +96,8 @@ function MapView({
         {formatMmOne(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
       </p>
       <Toolbar>
-        <Segmented label="Exibir" value={view} onChange={setView} options={VIEWS} />
-        {view === 'mapa' && (
-          <Segmented label="Visualização" value={layout} onChange={setLayout} options={LAYOUTS} />
-        )}
-        {view === 'mapa' && layout === 'elevation' && (
+        <Segmented label="Visualização" value={layout} onChange={setLayout} options={LAYOUTS} />
+        {layout === 'elevation' && (
           <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
         )}
       </Toolbar>
@@ -120,25 +108,17 @@ function MapView({
           pedidos.
         </p>
       )}
-      {view === 'areas' ? (
-        <AreasWorkspace
-          project={project}
-          facade={d.scenario ? scenarioFacade(facade, d.scenario) : facade}
-          scenarioId={d.scenario?.id}
-        />
-      ) : (
-        <MapWorkspace
-          project={project}
-          facade={facade}
-          d={d}
-          built={base}
-          layout={layout}
-          sliced={sliced}
-          selected={selected}
-          onSelect={setSelected}
-          mode={mode}
-        />
-      )}
+      <MapWorkspace
+        project={project}
+        facade={facade}
+        d={d}
+        built={base}
+        layout={layout}
+        sliced={sliced}
+        selected={selected}
+        onSelect={setSelected}
+        mode={mode}
+      />
     </>
   );
 }
