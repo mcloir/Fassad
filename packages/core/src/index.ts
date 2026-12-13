@@ -199,10 +199,9 @@ export {
   type FormEntry,
   type RowStatus,
 } from './form-reading';
+export { DXF_LAYERS, facadeDrawing, type DrawPath, type DrawPoint } from './export-dxf';
 export {
-  DXF_LAYERS,
   exportTableName,
-  facadeDrawing,
   pointsByFacade,
   pointsTable,
   POINTS_HEADER,
@@ -210,7 +209,5 @@ export {
   QUANTITIES_HEADER,
   reportFileName,
   reportParameters,
-  type DrawPath,
-  type DrawPoint,
 } from './export';
 export { taliscaCount, type TaliscaCount } from './taliscas';

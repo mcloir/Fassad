@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DXF_LAYERS,
   exportTableName,
-  facadeDrawing,
   pointsByFacade,
   pointsTable,
   POINTS_HEADER,
   quantitiesTable,
   QUANTITIES_HEADER,
 } from './export';
+import { DXF_LAYERS, facadeDrawing } from './export-dxf';
 import { buildSurface } from './surface';
 import { facadeQuantities, sumBuckets } from './quantities';
 import { meshQuantity, sumMesh } from './mesh';
