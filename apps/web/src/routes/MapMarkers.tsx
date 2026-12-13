@@ -1,5 +1,5 @@
 import type { DecisionPoint } from '@fassad/core';
-import { formatMm, formatMmOne } from '../ui/format';
+import { formatMmOne } from '../ui/format';
 
 export type ValueMode = 'total' | 'raw' | 'none';
 
@@ -12,7 +12,45 @@ export const VALUE_MODES: ReadonlyArray<{ value: ValueMode; label: string }> = [
 /** Texto do valor de um ponto no modo escolhido (vazio em "Nenhum"). */
 export function valueText(d: DecisionPoint, mode: ValueMode): string {
   if (mode === 'none') return '';
-  return mode === 'raw' ? formatMmOne(d.point.medidaMm) : formatMm(d.plannedMm);
+  return formatMmOne(mode === 'raw' ? d.point.medidaMm : d.plannedMm);
+}
+
+interface Placed {
+  x: number;
+  y: number;
+  anchor: 'start' | 'end';
+}
+
+/**
+ * Posição de cada rótulo sem sobrepor outro: tenta à direita-acima, à direita-abaixo, à esquerda-acima
+ * e à esquerda-abaixo; se nenhuma couber, o rótulo é omitido (o valor segue na tabela de pontos).
+ * Os primeiros da lista têm prioridade (selecionado e encaixado, depois crítico e extremos).
+ */
+function placeLabels(
+  items: ReadonlyArray<{ key: string; x: number; y: number; text: string }>,
+): Map<string, Placed> {
+  const out = new Map<string, Placed>();
+  const boxes: Array<[number, number, number, number]> = [];
+  const hits = (b: [number, number, number, number]) =>
+    boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  for (const it of items) {
+    const w = it.text.length * 6.4 + 4;
+    const tries: Placed[] = [
+      { x: it.x + 9, y: it.y - 7, anchor: 'start' },
+      { x: it.x + 9, y: it.y + 15, anchor: 'start' },
+      { x: it.x - 9, y: it.y - 7, anchor: 'end' },
+      { x: it.x - 9, y: it.y + 15, anchor: 'end' },
+    ];
+    for (const t of tries) {
+      const x0 = t.anchor === 'start' ? t.x : t.x - w;
+      const box: [number, number, number, number] = [x0, t.y - 11, x0 + w, t.y + 3];
+      if (hits(box)) continue;
+      boxes.push(box);
+      out.set(it.key, t);
+      break;
+    }
+  }
+  return out;
 }
 
 const HALO = { stroke: 'var(--color-surface)', strokeWidth: 3, paintOrder: 'stroke' } as const;
@@ -66,6 +104,15 @@ export function MapMarkers({
   });
   const special = (d: DecisionPoint) => d.critical || d.extreme !== null;
   const ordered = [...points].sort((a, b) => Number(special(a)) - Number(special(b)));
+  const wanted = (d: DecisionPoint) => special(d) || d.key === selectedKey || d.key === snapKey;
+  const rank = (d: DecisionPoint) =>
+    d.key === selectedKey || d.key === snapKey ? 0 : d.critical ? 1 : 2 + (d.extreme?.order ?? 9);
+  const placed = placeLabels(
+    points
+      .filter((d) => wanted(d) && valueText(d, mode) !== '')
+      .sort((a, b) => rank(a) - rank(b))
+      .map((d) => ({ key: d.key, ...at(d), text: valueText(d, mode) })),
+  );
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
@@ -74,8 +121,8 @@ export function MapMarkers({
     >
       {ordered.map((d) => {
         const { x, y } = at(d);
-        const on = d.key === selectedKey || d.key === snapKey;
-        const label = special(d) || on ? valueText(d, mode) : '';
+        const label = placed.has(d.key) ? valueText(d, mode) : '';
+        const pos = placed.get(d.key);
         return (
           <g key={d.key} transform={`translate(${x} ${y})`}>
             {d.key === snapKey && (
@@ -92,8 +139,9 @@ export function MapMarkers({
             <Glyph d={d} r={special(d) ? 6 : 3} />
             {label && (
               <text
-                x={9}
-                y={-7}
+                x={pos ? pos.x - x : 9}
+                y={pos ? pos.y - y : -7}
+                textAnchor={pos?.anchor ?? 'start'}
                 className="fill-slate-900 text-[11px] dark:fill-slate-100"
                 style={HALO}
               >

@@ -51,6 +51,10 @@ export function MapLegend({
             <span>{range ? oneDecimal(range[0]) : '—'}</span>
             <span>{range ? oneDecimal(range[1]) : '—'}</span>
           </div>
+          <p className="text-xs ui-muted">
+            A escala cobre as células do mapa; um ponto medido isolado pode ficar um pouco fora
+            dela.
+          </p>
           <ul className="space-y-0.5 pt-1 text-xs">
             {thresholds(surface).map(([name, text]) => (
               <li key={name}>

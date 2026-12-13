@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { SNAP_RADIUS_PX, surveyPoints, type DecisionPoint, type Facade } from '@fassad/core';
 import { Button, Card, ErrorText, Field, Input, Segmented, Select } from '../ui/kit';
 import { decimalToField, formatMm, formatMmOne } from '../ui/format';
@@ -30,7 +31,11 @@ export function PointsCard({
   const floors = new Map(facade.pavimentos.map((p) => [p.id, p.nome]));
   const pms = new Map(facade.pontosMedicao.map((p) => [p.id, p.nome]));
   const surveyed = surveyPoints(facade.pontosMedicao);
-  const rows = [...d.points].sort((a, b) => a.plannedMm - b.plannedMm);
+  const [all, setAll] = useState(false);
+  const sorted = [...d.points].sort((a, b) => a.plannedMm - b.plannedMm);
+  const highlighted = (r: DecisionPoint) =>
+    r.critical || r.extreme !== null || r.key === selectedKey;
+  const rows = all ? sorted : sorted.filter(highlighted);
   return (
     <Card className="space-y-3">
       <h2>Pontos medidos</h2>
@@ -69,6 +74,9 @@ export function PointsCard({
           </Select>
         </Field>
       )}
+      <Button variant="secondary" onClick={() => setAll(!all)} aria-pressed={all}>
+        {all ? 'Mostrar só os destacados' : `Mostrar todos os ${sorted.length} pontos`}
+      </Button>
       <div className="max-h-72 overflow-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Pontos medidos, do mais saliente ao mais profundo</caption>

@@ -185,9 +185,9 @@ function DecisionAside({
         base={built}
         now={sliced}
       />
-      <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={onSelect} />
       <Inspector info={info} />
       <MapLegend surface={sliced.surface} q={sliced.q} mode={mode} />
+      <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={onSelect} />
       <p className="text-xs ui-muted">
         Os quantitativos desta fachada estão na tela{' '}
         <Link to={P.relatorios(project.id)} className="font-medium text-accent">

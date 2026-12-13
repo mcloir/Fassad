@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -5,7 +6,7 @@ import type {
   SelectHTMLAttributes,
 } from 'react';
 import { ChevronLeft, Search, X } from 'lucide-react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 
 /**
  * Componentes de interface do Fassad, com a mesma API do Staterly (docs/design.md, seção 6).
@@ -225,8 +226,17 @@ export function TabNav({
   label: string;
   tabs: ReadonlyArray<{ to: string; label: string; end?: boolean }>;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // No celular a barra rola: traz a aba ativa para dentro da tela.
+  useEffect(() => {
+    nav.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
   return (
     <nav
+      ref={nav}
       aria-label={label}
       className="-mx-4 overflow-x-auto border-b border-line px-4 lg:-mx-6 lg:px-6"
     >

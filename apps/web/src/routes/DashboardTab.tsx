@@ -10,7 +10,7 @@ import {
   type Project,
   type ProjectAlert,
 } from '@fassad/core';
-import { Card, Columns, Empty, LinkButton } from '../ui/kit';
+import { Card, Empty, LinkButton } from '../ui/kit';
 import { KIND_STYLES } from '../ui/classes';
 import { MapThumb } from '../ui/MapThumb';
 import { StackedBar } from '../ui/StackedBar';
@@ -126,24 +126,26 @@ export function DashboardView({ project }: { project: Project }) {
         {plural(s.pavimentos, 'pavimento', 'pavimentos')}
         {failed.length > 0 && ` · ${failed.length} sem cálculo`}
       </p>
-      <Columns>
-        <ProgressCard project={project} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <ProgressCard project={project} />
+          <Card className="space-y-2">
+            <h2>Áreas por classe</h2>
+            {list.length === 0 ? (
+              <Empty>Sem fachadas calculadas.</Empty>
+            ) : (
+              <>
+                <StackedBar parts={parts} label="Áreas por classe" />
+                <p className="text-sm ui-muted">
+                  Tela por espessura:{' '}
+                  {formatM2([...meshes.values()].reduce((n, m) => n + m.liquidaM2, 0))}
+                </p>
+              </>
+            )}
+          </Card>
+        </div>
         <AlertsCard project={project} alerts={alerts} />
-        <Card className="space-y-2">
-          <h2>Áreas por classe</h2>
-          {list.length === 0 ? (
-            <Empty>Sem fachadas calculadas.</Empty>
-          ) : (
-            <>
-              <StackedBar parts={parts} label="Áreas por classe" />
-              <p className="text-sm ui-muted">
-                Tela por espessura:{' '}
-                {formatM2([...meshes.values()].reduce((n, m) => n + m.liquidaM2, 0))}
-              </p>
-            </>
-          )}
-        </Card>
-      </Columns>
+      </div>
       <Card className="space-y-2">
         <h2>Fachadas</h2>
         {project.fachadas.length === 0 ? (

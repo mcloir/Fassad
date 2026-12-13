@@ -69,7 +69,13 @@ export function ScenarioCard({
           ))}
         </Select>
       </Field>
-      {d.dirty && <p className="text-sm text-attention">Alterações não salvas neste cenário.</p>}
+      {d.dirty && (
+        <p className="text-sm text-attention">
+          {d.scenario
+            ? 'Alterações não salvas neste cenário.'
+            : 'O ajuste e o ponto crítico ainda não estão em nenhum cenário: use "Salvar como cenário".'}
+        </p>
+      )}
       {hasFloorAdjust && (
         <p className="text-xs ui-muted">
           Este cenário tem ajustes por pavimento; eles valem nos quantitativos, mas não no mapa
