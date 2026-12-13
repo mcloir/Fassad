@@ -1,4 +1,4 @@
-# ADR 0025: Importação de modelo 3D (IFC) e seleção de superfícies da fachada
+# ADR 0026: Importação de modelo 3D (IFC) e seleção de superfícies da fachada
 
 Status: **proposto** (nada implementado). Estende o [ADR 0007](0007-projeto-em-dxf-e-proposta-de-arames.md)
 (leitura de DXF e interpretação no núcleo) e **revisa parcialmente** o [ADR 0014](0014-cortes-e-saques.md)
