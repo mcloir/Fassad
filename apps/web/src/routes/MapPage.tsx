@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import {
   finishDistanceMm,
   inspectAt,
+  scenarioFacade,
   type DecisionPoint,
   type Facade,
   type Project,
@@ -15,6 +16,7 @@ import { formatM } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
 import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
 import { SlicerCard } from './SlicerCard';
+import { AreasWorkspace } from './AreasWorkspace';
 import { MapCanvas, type MapPoint } from './MapCanvas';
 import { Inspector, MapLegend } from './MapPanels';
 import { CriticalCard, PointsCard } from './DecisionPanels';
@@ -24,6 +26,13 @@ import { P } from './paths';
 
 /** Proporção máxima (altura/largura ou o inverso) que o mapa desenha. */
 const MAX_RATIO = 20;
+
+type View = 'mapa' | 'areas';
+
+const VIEWS: ReadonlyArray<{ value: View; label: string }> = [
+  { value: 'mapa', label: 'Mapa e pontos' },
+  { value: 'areas', label: 'Áreas de corte e tela' },
+];
 
 const MODES: ReadonlyArray<{ value: MapMode; label: string }> = [
   { value: 'thickness', label: 'Espessura' },
@@ -68,16 +77,12 @@ function MapView({
   back: string;
 }) {
   const [mode, setMode] = useState<MapMode>('classes');
+  const [view, setView] = useState<View>('mapa');
   const [selected, setSelected] = useState<MapPoint | null>(null);
   const d = useDecision(project, facade, selected);
   const sliced = useSlicedSurface(project, facade, built, d.delta);
-  const { surface, q } = sliced;
-  const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
-  const usable = surface.dataRangeMm !== null && q.coatableM2 - q.noDataM2 > 0;
-  const drawable = isDrawable(surface);
-  const info = selected ? inspectAt(surface, selected.xMm, selected.yMm) : null;
+  const { surface } = sliced;
   const limits = project.perfil.camadas;
-  const selectedKey = keyAt(d.points, selected);
   return (
     <>
       <PageHeader title={`Mapa: ${facade.nome}`} back={back} />
@@ -88,7 +93,10 @@ function MapView({
         {formatMmOne(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
       </p>
       <Toolbar>
-        <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
+        <Segmented label="Exibir" value={view} onChange={setView} options={VIEWS} />
+        {view === 'mapa' && (
+          <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
+        )}
       </Toolbar>
       {surface.effectiveResolutionMm > surface.resolutionMm && (
         <p className="text-sm text-attention">
@@ -97,63 +105,108 @@ function MapView({
           pedidos.
         </p>
       )}
-      <Workspace
-        even
-        main={
-          <>
-            <Card className="space-y-2">
-              {usable && !drawable ? (
-                <Empty>
-                  A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)})
-                  é extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os
-                  quantitativos continuam valendo.
-                </Empty>
-              ) : !usable ? (
-                <Empty>
-                  {measured === 0
-                    ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
-                    : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
-                  <Link
-                    to={project ? P.grade(project.id, facade.id) : back}
-                    className="font-medium text-accent"
-                  >
-                    Ir para o levantamento
-                  </Link>
-                </Empty>
-              ) : (
-                <MapCanvas
-                  facade={facade}
-                  surface={surface}
-                  mode={mode}
-                  selected={selected}
-                  onSelect={setSelected}
-                  points={d.points}
-                  magnet={d.magnet}
-                  valueMode={d.valueMode}
-                />
-              )}
-            </Card>
-            {usable && drawable && (
-              <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={setSelected} />
-            )}
-          </>
-        }
-        aside={
-          usable && (
-            <DecisionAside
-              project={project}
-              facade={facade}
-              d={d}
-              built={built}
-              sliced={sliced}
-              selected={selected}
-              info={info}
-              mode={mode}
-            />
-          )
-        }
-      />
+      {view === 'areas' ? (
+        <AreasWorkspace
+          project={project}
+          facade={d.scenario ? scenarioFacade(facade, d.scenario) : facade}
+          scenarioId={d.scenario?.id}
+        />
+      ) : (
+        <MapWorkspace
+          project={project}
+          facade={facade}
+          d={d}
+          built={built}
+          sliced={sliced}
+          selected={selected}
+          onSelect={setSelected}
+          mode={mode}
+        />
+      )}
     </>
+  );
+}
+
+/** Mapa com os pontos de decisão (esquerda) e os cartões de ajuste (direita). */
+function MapWorkspace({
+  project,
+  facade,
+  d,
+  built,
+  sliced,
+  selected,
+  onSelect,
+  mode,
+}: {
+  project: Project;
+  facade: Facade;
+  d: Decision;
+  built: Computed;
+  sliced: Computed;
+  selected: MapPoint | null;
+  onSelect: (p: MapPoint | null) => void;
+  mode: MapMode;
+}) {
+  const { surface, q } = sliced;
+  const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
+  const usable = surface.dataRangeMm !== null && q.coatableM2 - q.noDataM2 > 0;
+  const drawable = isDrawable(surface);
+  const info = selected ? inspectAt(surface, selected.xMm, selected.yMm) : null;
+  const selectedKey = keyAt(d.points, selected);
+  return (
+    <Workspace
+      even
+      main={
+        <>
+          <Card className="space-y-2">
+            {usable && !drawable ? (
+              <Empty>
+                A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)}) é
+                extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os
+                quantitativos continuam valendo.
+              </Empty>
+            ) : !usable ? (
+              <Empty>
+                {measured === 0
+                  ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
+                  : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
+                <Link to={P.grade(project.id, facade.id)} className="font-medium text-accent">
+                  Ir para o levantamento
+                </Link>
+              </Empty>
+            ) : (
+              <MapCanvas
+                facade={facade}
+                surface={surface}
+                mode={mode}
+                selected={selected}
+                onSelect={onSelect}
+                points={d.points}
+                magnet={d.magnet}
+                valueMode={d.valueMode}
+              />
+            )}
+          </Card>
+          {usable && drawable && (
+            <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={onSelect} />
+          )}
+        </>
+      }
+      aside={
+        usable && (
+          <DecisionAside
+            project={project}
+            facade={facade}
+            d={d}
+            built={built}
+            sliced={sliced}
+            selected={selected}
+            info={info}
+            mode={mode}
+          />
+        )
+      }
+    />
   );
 }
 

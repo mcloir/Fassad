@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router';
 import {
   acceptAuto,
   autoAreas,
@@ -16,20 +15,16 @@ import {
   entryOrDefault,
   putScenario,
   putScenarioFacade,
-  scenarioFacade,
 } from '@fassad/core';
-import { Button, Card, ErrorText, PageHeader, Segmented, Workspace } from '../ui/kit';
+import { Button, Card, ErrorText, Segmented, Workspace } from '../ui/kit';
 import { formatM, plural } from '../ui/units';
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
-import { useOpenProject } from './useOpenProject';
-import { RouteMissing } from './RouteMissing';
 import { useFacadeSurface } from './useSurface';
 import { AreaEditor, AREA_STYLE } from './AreaEditor';
 import { AreaDetail, AreaList } from './AreaPanels';
 import { AutoCard, DRAW_MAX, rankAuto } from './AutoPanel';
 import { MeshCard } from './MeshCard';
-import { P } from './paths';
 
 type Pt = { xMm: number; yMm: number };
 
@@ -181,7 +176,11 @@ function DrawLegend({ facade }: { facade: Facade }) {
   );
 }
 
-function AreasBody({
+/**
+ * Edição das áreas de corte, cheia e tela de uma fachada, dentro de Mapa e ajuste. Com um cenário
+ * escolhido, edita as áreas do cenário (ADR 0009); sem cenário, as da fachada.
+ */
+export function AreasWorkspace({
   project,
   facade,
   scenarioId,
@@ -281,35 +280,5 @@ function AreasBody({
         </>
       }
     />
-  );
-}
-
-export function AreasPage() {
-  const { projectId, facadeId, scenarioId } = useParams();
-  const { project, loading } = useOpenProject(projectId);
-  const base = project?.fachadas.find((f) => f.id === facadeId);
-  const scenario = scenarioId ? project?.cenarios.find((c) => c.id === scenarioId) : undefined;
-  const facade = useMemo(
-    () => (base && scenarioId && scenario ? scenarioFacade(base, scenario) : base),
-    [base, scenarioId, scenario],
-  );
-  const missing = !project || !base || !facade || (scenarioId !== undefined && !scenario);
-  const back = !project ? '/' : scenario ? P.cenarios(project.id) : P.decisao(project.id, facadeId);
-  if (missing) {
-    return (
-      <RouteMissing
-        title="Áreas"
-        back={back}
-        loading={loading}
-        message="Fachada ou cenário não encontrado neste projeto."
-      />
-    );
-  }
-  const where = scenario ? ` · cenário ${scenario.nome}` : '';
-  return (
-    <>
-      <PageHeader title={`Áreas da fachada ${facade.nome}${where}`} back={back} />
-      <AreasBody project={project} facade={facade} scenarioId={scenarioId} />
-    </>
   );
 }

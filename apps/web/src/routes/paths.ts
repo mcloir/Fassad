@@ -21,9 +21,6 @@ export const P = {
   decisao: (id: string, fid?: string) => `${home(id)}/decisao${opt(fid)}`,
   cenarios: (id: string) => `${home(id)}/decisao/cenarios`,
   comparar: (id: string, query = '') => `${home(id)}/decisao/comparar${query}`,
-  areas: (id: string, fid: string) => `${home(id)}/decisao/areas/${fid}`,
-  areasDoCenario: (id: string, sid: string, fid: string) =>
-    `${home(id)}/decisao/cenarios/${sid}/areas/${fid}`,
   relatorios: (id: string) => `${home(id)}/relatorios`,
   parametros: (id: string) => `${home(id)}/parametros`,
   projeto: (id: string) => `${home(id)}/projeto`,
@@ -36,11 +33,17 @@ const LEGACY: Array<[RegExp, (m: string[]) => string]> = [
   [new RegExp(`^/projetos/${S}/fachadas/${S}/levantamento$`), ([p, f]) => P.grade(p!, f!)],
   [new RegExp(`^/projetos/${S}/fachadas/${S}/mapa$`), ([p, f]) => P.decisao(p!, f!)],
   [new RegExp(`^/projetos/${S}/fachadas/${S}/dxf$`), ([p, f]) => P.importarDxf(p!, f!)],
-  [new RegExp(`^/projetos/${S}/fachadas/${S}/areas$`), ([p, f]) => P.areas(p!, f!)],
+  // As áreas passaram para Mapa e ajuste (ADR 0022, emenda): os endereços antigos abrem o mapa.
+  [new RegExp(`^/projetos/${S}/fachadas/${S}/areas$`), ([p, f]) => P.decisao(p!, f!)],
+  [new RegExp(`^/projetos/${S}/decisao/areas/${S}$`), ([p, f]) => P.decisao(p!, f!)],
+  [
+    new RegExp(`^/projetos/${S}/decisao/cenarios/${S}/areas/${S}$`),
+    ([p, , f]) => P.decisao(p!, f!),
+  ],
   [new RegExp(`^/projetos/${S}/fachadas/${S}/formulario$`), ([p, f]) => P.foto(p!, f!)],
   [
     new RegExp(`^/projetos/${S}/cenarios/${S}/fachadas/${S}/areas$`),
-    ([p, s, f]) => P.areasDoCenario(p!, s!, f!),
+    ([p, , f]) => P.decisao(p!, f!),
   ],
   [new RegExp(`^/projetos/${S}/cenarios$`), ([p]) => P.cenarios(p!)],
   [new RegExp(`^/projetos/${S}/comparar$`), ([p]) => P.comparar(p!)],

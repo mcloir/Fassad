@@ -423,9 +423,6 @@ function DecisionRow({
         <LinkButton to={P.decisao(project.id, facade.id)} variant="secondary">
           Mapa e ajuste
         </LinkButton>
-        <LinkButton to={P.areas(project.id, facade.id)} variant="secondary">
-          Áreas de decisão
-        </LinkButton>
       </div>
     </li>
   );

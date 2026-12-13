@@ -19,7 +19,6 @@ import { FormPhotoPage } from './routes/FormPhotoPage';
 import { SurveyReviewPage } from './routes/SurveyReviewPage';
 import { DxfImportPage } from './routes/DxfImportPage';
 import { ModelImportPage } from './routes/ModelImportPage';
-import { AreasPage } from './routes/AreasPage';
 import { ScenariosPage } from './routes/ScenariosPage';
 import { ComparePage } from './routes/ComparePage';
 import { MapPage } from './routes/MapPage';
@@ -59,9 +58,7 @@ export function App() {
             <Route path="formularios/:facadeId/foto" element={<FormPhotoPage />} />
             <Route path="decisao" element={<DecisionTab />} />
             <Route path="decisao/:facadeId" element={<MapPage />} />
-            <Route path="decisao/areas/:facadeId" element={<AreasPage />} />
             <Route path="decisao/cenarios" element={<ScenariosPage />} />
-            <Route path="decisao/cenarios/:scenarioId/areas/:facadeId" element={<AreasPage />} />
             <Route path="decisao/comparar" element={<ComparePage />} />
             <Route path="relatorios" element={<ReportsTab />} />
             <Route path="parametros" element={<ProfilePage />} />

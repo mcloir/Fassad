@@ -28,7 +28,10 @@ async function drawRect(page) {
 
 export async function runAreasScenarios({ page, base, rec, tag }) {
   const facadeUrl = await exampleFacadeUrl(page, base);
-  await page.goto(`${facadeUrl}/areas`);
+  // As áreas ficam em Mapa e ajuste, na visão "Áreas de corte e tela".
+  await page.goto(`${facadeUrl}/mapa`);
+  await page.getByRole('radio', { name: 'Áreas de corte e tela' }).click();
+  await sleep(300);
   await rec.shot(page, 'vazio', 'areas-vazio', tag);
   await page.getByRole('button', { name: 'Mostrar regiões automáticas' }).click();
   await sleep(400);

@@ -59,3 +59,12 @@ referência removida ignorada e projeto ainda válido.
 Antes de aplicar o Δ, o ponto crítico mostra `t + Δ` como os demais pontos (e não `e_min − c`), para a
 tabela e o mapa não misturarem planos diferentes. O alvo `e_min − c` fica no cartão do ponto crítico e
 passa a ser o valor exibido quando o Δ é aplicado (`t + Δ = e_min − c`).
+
+## Emenda (dono): as áreas ficam em Mapa e ajuste
+
+A tela separada "Áreas de decisão" deixa de existir. Desenhar, aceitar e editar áreas de corte, camada
+única e tela agora é a visão **"Áreas de corte e tela"** de Mapa e ajuste, ao lado de "Mapa e pontos"
+(chave "Exibir"). Com um cenário ativo no cartão Cenário, as áreas editadas são as do cenário (ADR 0009);
+sem cenário, as da fachada. O ajuste, o ponto crítico e o cenário escolhido continuam ao trocar de visão.
+Os endereços antigos (`/decisao/areas/…`, `/fachadas/…/areas` e as áreas de cenário) abrem o mapa da
+fachada.
