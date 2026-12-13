@@ -9,8 +9,10 @@ import type { Project } from './model';
 const project = (): Project => syntheticProject({ id: 'p', now: new Date('2026-01-01T00:00:00Z') });
 
 describe('percentDone', () => {
-  it('99,6% mostra 99; só tudo medido mostra 100; sem pontos, null', () => {
+  it('arredonda, mas só tudo medido mostra 100; só tudo medido mostra 100; sem pontos, null', () => {
     expect(percentDone(996, 1000)).toBe(99);
+    expect(percentDone(517, 528)).toBe(98);
+    expect(percentDone(999, 1000)).toBe(99);
     expect(percentDone(1000, 1000)).toBe(100);
     expect(percentDone(0, 1000)).toBe(0);
     expect(percentDone(0, 0)).toBeNull();

@@ -92,7 +92,7 @@ function AlertsCard({ project, alerts }: { project: Project; alerts: ProjectAler
 function FacadeThumb({ project, facade }: { project: Project; facade: Facade }) {
   const built = useFacadeSurface(project, facade);
   return (
-    <li className="space-y-1">
+    <li className="space-y-1 text-center">
       <Link
         to={P.decisao(project.id, facade.id)}
         className="block font-medium text-accent hover:underline"

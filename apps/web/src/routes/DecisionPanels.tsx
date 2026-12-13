@@ -207,7 +207,10 @@ export function CriticalCard({
                 onChange={(e) => set({ cut: e.target.value })}
               />
             </Field>
-            <Field label="Espessura mínima (mm)" hint={`Partida: ${formatMmOne(minLayerMm)}`}>
+            <Field
+              label="Espessura mínima (mm)"
+              hint={`Sugestão: o mínimo da camada do perfil, ${formatMmOne(minLayerMm)}`}
+            >
               <Input
                 inputMode="decimal"
                 value={d.draft.eMin}

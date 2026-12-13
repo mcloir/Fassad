@@ -21,10 +21,10 @@ export interface SurveyProgress {
   byFacade: FacadeProgress[];
 }
 
-/** Percentual inteiro por baixo: 99,6% mostra 99; só `measured = total` (total > 0) mostra 100. */
+/** Percentual inteiro arredondado, limitado a 99 até tudo estar medido: só `measured = total` mostra 100. */
 export function percentDone(measured: number, total: number): number | null {
   if (total <= 0) return null;
-  return measured >= total ? 100 : Math.min(99, Math.floor((measured / total) * 100));
+  return measured >= total ? 100 : Math.min(99, Math.round((measured / total) * 100));
 }
 
 function facadeProgress(f: Facade): FacadeProgress {

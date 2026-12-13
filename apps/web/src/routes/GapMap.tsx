@@ -1,7 +1,25 @@
-import { facadeHeightMm, GAP_KINDS, type Facade, type GapRegion } from '@fassad/core';
+import { facadeHeightMm, GAP_KINDS, type Facade, type GapKind, type GapRegion } from '@fassad/core';
 import { ElevationSvg, polygonPoints } from '../ui/Elevation';
 import { formatM } from '../ui/units';
 import { GAP_STYLE } from './scenario-labels';
+
+/** Amostra do traço e da hachura da lacuna, igual ao desenho do mapa. */
+function GapSwatch({ kind }: { kind: GapKind }) {
+  const st = GAP_STYLE[kind];
+  return (
+    <span
+      aria-hidden
+      className="inline-block h-3 w-5 shrink-0 border-2 border-negative text-negative"
+      style={{
+        borderStyle:
+          st.dash === undefined ? 'solid' : st.dash.startsWith('3') ? 'dotted' : 'dashed',
+        backgroundImage: st.hatch
+          ? 'repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 4px)'
+          : undefined,
+      }}
+    />
+  );
+}
 
 /**
  * Elevação da fachada com as lacunas do cenário. Cada tipo tem traço e hachura próprios (e a
@@ -82,7 +100,10 @@ export function GapMap({
       {present.length > 0 && (
         <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs ui-muted">
           {present.map((k) => (
-            <span key={k}>{GAP_STYLE[k].label}</span>
+            <span key={k} className="flex items-center gap-1.5">
+              <GapSwatch kind={k} />
+              {GAP_STYLE[k].label}
+            </span>
           ))}
         </figcaption>
       )}

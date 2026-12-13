@@ -27,7 +27,7 @@ const DIFF_ROW: Record<QuantityDiff['key'], { label: string; fmt: (v: number) =>
   cutM2: { label: 'Corte: área', fmt: formatM2 },
   cutVolumeM3: { label: 'Corte: volume a remover', fmt: formatM3 },
   meshLiquidM2: { label: 'Tela, área líquida', fmt: formatM2 },
-  outM2: { label: 'Acima do máximo total', fmt: formatM2 },
+  outM2: { label: 'Fora do admissível', fmt: formatM2 },
   infeasibleM2: { label: 'Camadas que não cabem no mínimo e máximo', fmt: formatM2 },
 };
 

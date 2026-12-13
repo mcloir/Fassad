@@ -7,7 +7,7 @@ export const GAP_STYLE: Record<
 > = {
   [GAP.cutMissing]: { label: 'Corte não marcado', dash: '10 6', hatch: true },
   [GAP.meshMissing]: { label: 'Tela não marcada', dash: '3 5', hatch: true },
-  [GAP.outOfRange]: { label: 'Acima do máximo total', dash: undefined, hatch: true },
+  [GAP.outOfRange]: { label: 'Fora do admissível', dash: undefined, hatch: true },
   [GAP.cutExtra]: { label: 'Corte sobrando', dash: '10 6', hatch: false },
   [GAP.meshExtra]: { label: 'Tela sobrando', dash: '3 5', hatch: false },
 };
