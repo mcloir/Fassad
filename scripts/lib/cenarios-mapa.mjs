@@ -22,6 +22,14 @@ async function populated(page, rec, tag, projectUrl) {
   await page.getByRole('radio', { name: 'Espessura' }).click();
   await sleep(300);
   await rec.shot(page, 'cheio', 'mapa-espessura', tag);
+  await page.getByRole('button', { name: 'Usar o mais saliente' }).click();
+  await sleep(300);
+  await rec.shot(page, 'cheio', 'decisao-ponto-critico', tag);
+  await page.getByRole('button', { name: 'Aplicar Δ à fachada' }).click();
+  await sleep(500);
+  await rec.shot(page, 'cheio', 'decisao-delta-aplicado', tag);
+  await page.getByRole('button', { name: /^Remover$/ }).click();
+  await page.getByRole('range').fill('0');
   await page.getByRole('radio', { name: 'Classes' }).click();
   await page.getByRole('application').click({ position: { x: 200, y: 260 } });
   await sleep(300);

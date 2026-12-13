@@ -107,6 +107,16 @@ export const areaSchema = z.strictObject({
 const delta = z.number().min(-LIMITS.deltaMm).max(LIMITS.deltaMm);
 
 /** Decisões de um cenário sobre uma fachada (ADR 0009). */
+/** Ponto crítico decidido num cenário (ADR 0017 e 0022): o ponto medido, o corte e a espessura mínima. */
+export const criticalPointSchema = z.strictObject({
+  arameId: id,
+  pavimentoId: id,
+  /** Id do ponto de medição. */
+  base: id,
+  cortesMm: z.number().min(0).max(LIMITS.deltaMm),
+  espessuraMinimaMm: z.number().gt(0).max(LIMITS.deltaMm),
+});
+
 export const scenarioFacadeSchema = z.strictObject({
   fachadaId: id,
   /** Deslocamento do plano de acabamento da fachada: t' = t + Δ. */
@@ -116,6 +126,8 @@ export const scenarioFacadeSchema = z.strictObject({
     .array(z.strictObject({ pavimentoId: id, deltaMm: delta }))
     .max(LIMITS.pavimentos),
   areas: z.array(areaSchema).max(LIMITS.areas),
+  /** Ponto crítico que originou o Δ; opcional. Referência a ponto removido é ignorada (ADR 0022). */
+  pontoCritico: criticalPointSchema.optional(),
 });
 
 export const SCENARIO_ORIGINS = ['levantamento', 'duplicado', 'sugestao'] as const;
@@ -185,6 +197,7 @@ export type MeasurementPoint = z.infer<typeof measurementPointSchema>;
 export type Opening = z.infer<typeof openingSchema>;
 export type Area = z.infer<typeof areaSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
+export type CriticalPointDecision = z.infer<typeof criticalPointSchema>;
 export type ScenarioFacade = z.infer<typeof scenarioFacadeSchema>;
 export type ScenarioOrigin = (typeof SCENARIO_ORIGINS)[number];
 export type Facade = z.infer<typeof facadeSchema>;

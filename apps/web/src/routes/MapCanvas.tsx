@@ -7,9 +7,12 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import { type Facade, type Surface } from '@fassad/core';
+import { type DecisionPoint, type Facade, type Surface } from '@fassad/core';
 import { drawMap, type MapMode } from '../ui/map-draw';
 import { HoverTip, type HoverAt } from './MapHover';
+import { MapMarkers, valueText, type ValueMode } from './MapMarkers';
+import { useMagnet } from './useMagnet';
+import { ARROWS, clampPoint, magnetStep, pointerAt } from './mapKeys';
 
 export interface MapPoint {
   xMm: number;
@@ -121,13 +124,6 @@ const shortName = (nome: string) => nome.split(' ')[0]!;
 const every = (spacingPx: number, need: number) =>
   Math.max(1, Math.ceil(need / Math.max(1, spacingPx)));
 
-const ARROWS: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, 1],
-  ArrowDown: [0, -1],
-};
-
 /** Mapa da fachada: canvas com as células, rótulos de arames e pavimentos, e o ponto inspecionado. */
 export function MapCanvas({
   facade,
@@ -135,44 +131,45 @@ export function MapCanvas({
   mode,
   selected,
   onSelect,
+  points,
+  magnet,
+  valueMode,
 }: {
   facade: Facade;
   surface: Surface;
   mode: MapMode;
   selected: MapPoint | null;
   onSelect: (p: MapPoint) => void;
+  points: readonly DecisionPoint[];
+  magnet: boolean;
+  valueMode: ValueMode;
 }) {
   const { widthMm, heightMm } = surface;
   const box = useRef<HTMLDivElement>(null);
   const { canvas, width } = useDrawnMap(box, surface, mode);
-  const clamp = (p: MapPoint): MapPoint => ({
-    xMm: Math.min(widthMm, Math.max(0, p.xMm)),
-    yMm: Math.min(heightMm, Math.max(0, p.yMm)),
-  });
-
   const [hover, setHover] = useState<HoverAt | null>(null);
-  const at = (e: MouseEvent | PointerEvent) => {
-    const r = box.current!.getBoundingClientRect();
-    return {
-      ...clamp({
-        xMm: ((e.clientX - r.left) / r.width) * widthMm,
-        yMm: heightMm - ((e.clientY - r.top) / r.height) * heightMm,
-      }),
-      px: e.clientX - r.left,
-      py: e.clientY - r.top,
-      boxW: r.width,
-    };
+  const at = (e: MouseEvent | PointerEvent) => pointerAt(box.current!, e, widthMm, heightMm);
+  const mag = useMagnet(points, { widthMm, heightMm }, magnet);
+  const selectedPoint =
+    points.find((d) => d.point.xMm === selected?.xMm && d.point.yMm === selected?.yMm) ?? null;
+  const pick = (e: MouseEvent) => {
+    const a = at(e);
+    const hit = mag.pick(a.px, a.py, a.boxW, a.boxH, e.altKey);
+    onSelect(hit ? { xMm: hit.point.xMm, yMm: hit.point.yMm } : a);
   };
-  const pick = (e: MouseEvent) => onSelect(at(e));
 
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') return mag.release();
     const dir = ARROWS[e.key];
     if (!dir && e.key !== 'Enter') return;
     e.preventDefault();
+    const jumped =
+      magnet && dir ? magnetStep(points, selectedPoint?.key ?? null, dir, surface) : undefined;
+    if (jumped !== undefined) return jumped && onSelect(jumped);
     const step = surface.effectiveResolutionMm * (e.shiftKey ? 10 : 1);
     const from = selected ?? { xMm: widthMm / 2, yMm: heightMm / 2 };
     const [dx, dy] = dir ?? [0, 0];
-    onSelect(clamp({ xMm: from.xMm + dx * step, yMm: from.yMm + dy * step }));
+    onSelect(clampPoint({ xMm: from.xMm + dx * step, yMm: from.yMm + dy * step }, surface));
   };
 
   return (
@@ -189,8 +186,15 @@ export function MapCanvas({
           tabIndex={0}
           aria-label={`Mapa da fachada ${facade.nome}. Passe o mouse para ver o ponto; clique, ou use as setas, para fixar e inspecionar.`}
           onClick={pick}
-          onPointerMove={(e) => setHover(e.pointerType === 'mouse' ? at(e) : null)}
-          onPointerLeave={() => setHover(null)}
+          onPointerMove={(e) => {
+            const a = at(e);
+            setHover(e.pointerType === 'mouse' ? a : null);
+            mag.move(a.px, a.py, a.boxW, a.boxH, e.altKey);
+          }}
+          onPointerLeave={() => {
+            setHover(null);
+            mag.release();
+          }}
           onKeyDown={onKey}
         >
           <canvas ref={canvas} className="block h-full w-full border border-line" />
@@ -202,7 +206,21 @@ export function MapCanvas({
             widthPx={width}
             heightPx={Math.round((width * heightMm) / widthMm)}
           />
+          <MapMarkers
+            points={points}
+            widthPx={width}
+            heightPx={Math.round((width * heightMm) / widthMm)}
+            size={{ widthMm, heightMm }}
+            mode={valueMode}
+            selectedKey={selectedPoint?.key ?? null}
+            snapKey={mag.snapKey}
+          />
         </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {selectedPoint
+            ? `Selecionado: arame ${facade.arames.find((w) => w.id === selectedPoint.point.arameId)?.rotulo ?? ''}, espessura total ${valueText(selectedPoint, 'total')}`
+            : ''}
+        </p>
       </div>
     </div>
   );

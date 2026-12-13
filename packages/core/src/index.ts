@@ -21,6 +21,7 @@ export {
   SCENARIO_ORIGINS,
   type Facade,
   type ScenarioFacade,
+  type CriticalPointDecision,
   type ScenarioOrigin,
   type Floor,
   type Opening,
@@ -265,3 +266,14 @@ export {
   type ProjectAlert,
   type SurveyProgress,
 } from './dashboard';
+export {
+  decisionPoints,
+  neighborPoint,
+  plannedThicknessMm,
+  decisionKey,
+  snapTarget,
+  SNAP_RADIUS_PX,
+  type DecisionPoint,
+  type Direction,
+  type SnapCandidate,
+} from './decision';

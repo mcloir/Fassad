@@ -10,6 +10,9 @@ import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
 import { SlicerCard } from './SlicerCard';
 import { MapCanvas, type MapPoint } from './MapCanvas';
 import { Inspector, MapLegend } from './MapPanels';
+import { CriticalCard, PointsCard } from './DecisionPanels';
+import { ScenarioCard } from './DecisionScenario';
+import { useDecision, type Decision } from './useDecision';
 import { P } from './paths';
 
 /** Proporção máxima (altura/largura ou o inverso) que o mapa desenha. */
@@ -59,8 +62,8 @@ function MapView({
 }) {
   const [mode, setMode] = useState<MapMode>('classes');
   const [selected, setSelected] = useState<MapPoint | null>(null);
-  const [delta, setDelta] = useState(0);
-  const sliced = useSlicedSurface(project, facade, built, delta);
+  const d = useDecision(project, facade, selected);
+  const sliced = useSlicedSurface(project, facade, built, d.delta);
   const { surface, q } = sliced;
   const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
   const usable = surface.dataRangeMm !== null && q.coatableM2 - q.noDataM2 > 0;
@@ -115,33 +118,83 @@ function MapView({
                 mode={mode}
                 selected={selected}
                 onSelect={setSelected}
+                points={d.points}
+                magnet={d.magnet}
+                valueMode={d.valueMode}
               />
             )}
           </Card>
         }
         aside={
           usable && (
-            <Columns>
-              <SlicerCard
-                deltaMm={delta}
-                maxTotalMm={limits.totalMaximaMm}
-                onChange={setDelta}
-                base={built}
-                now={sliced}
-              />
-              <Inspector info={info} />
-              <MapLegend surface={surface} q={q} mode={mode} />
-              <p className="text-xs ui-muted">
-                Os quantitativos desta fachada estão na tela{' '}
-                <Link to={P.relatorios(project.id)} className="font-medium text-accent">
-                  Quantitativos
-                </Link>
-                , com os mesmos números.
-              </p>
-            </Columns>
+            <DecisionAside
+              project={project}
+              facade={facade}
+              d={d}
+              built={built}
+              sliced={sliced}
+              selected={selected}
+              onSelect={setSelected}
+              info={info}
+              mode={mode}
+            />
           )
         }
       />
     </>
+  );
+}
+
+type Computed = Extract<Built, { surface: Surface }>;
+
+/** Coluna lateral da aba Decisão: cenário, ponto crítico, ajuste livre, pontos, inspeção e legenda. */
+function DecisionAside({
+  project,
+  facade,
+  d,
+  built,
+  sliced,
+  selected,
+  onSelect,
+  info,
+  mode,
+}: {
+  project: Project;
+  facade: Facade;
+  d: Decision;
+  built: Computed;
+  sliced: Computed;
+  selected: MapPoint | null;
+  onSelect: (p: MapPoint) => void;
+  info: ReturnType<typeof inspectAt> | null;
+  mode: MapMode;
+}) {
+  const limits = project.perfil.camadas;
+  const selectedKey =
+    d.points.find((x) => x.point.xMm === selected?.xMm && x.point.yMm === selected?.yMm)?.key ??
+    null;
+  return (
+    <Columns>
+      <ScenarioCard project={project} facade={facade} d={d} />
+      <CriticalCard d={d} minLayerMm={limits.minimaMm} hasSelection={selected !== null} />
+      <SlicerCard
+        key={d.reload}
+        deltaMm={d.delta}
+        maxTotalMm={limits.totalMaximaMm}
+        onChange={d.setDelta}
+        base={built}
+        now={sliced}
+      />
+      <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={onSelect} />
+      <Inspector info={info} />
+      <MapLegend surface={sliced.surface} q={sliced.q} mode={mode} />
+      <p className="text-xs ui-muted">
+        Os quantitativos desta fachada estão na tela{' '}
+        <Link to={P.relatorios(project.id)} className="font-medium text-accent">
+          Quantitativos
+        </Link>
+        , com os mesmos números.
+      </p>
+    </Columns>
   );
 }
