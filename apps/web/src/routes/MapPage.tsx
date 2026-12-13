@@ -78,15 +78,6 @@ function MapView({
       <Toolbar>
         <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
       </Toolbar>
-      {surface.ignoredStructure && (
-        <p className="text-sm text-attention">
-          Atenção: há medidas de estrutura, mas o perfil não define a faixa de estrutura; o mapa usa
-          só a alvenaria.{' '}
-          <Link to={`/projetos/${project.id}/perfil`} className="font-medium text-accent">
-            Definir no perfil
-          </Link>
-        </p>
-      )}
       {surface.effectiveResolutionMm > surface.resolutionMm && (
         <p className="text-sm text-attention">
           Atenção: pelo teto de células do perfil, a malha usa{' '}

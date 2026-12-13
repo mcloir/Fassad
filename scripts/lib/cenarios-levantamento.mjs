@@ -30,8 +30,6 @@ async function grid(page, rec, tag, projectUrl) {
   await page.getByRole('link', { name: 'Norte', exact: true }).last().click();
   await page.waitForURL(/\/levantamento$/);
   await rec.shot(page, 'cheio', 'levantamento-grade', tag);
-  await page.getByRole('radio', { name: 'Estrutura' }).click();
-  await rec.shot(page, 'cheio', 'levantamento-grade-estrutura', tag);
   const cell = page.locator('[data-cell="2:1"]');
   await cell.fill('1.400');
   await cell.press('Tab');

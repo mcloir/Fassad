@@ -96,7 +96,6 @@ export function Inspector({ info }: { info: Inspection | null }) {
     ['Posição x', formatLevel(info.xMm)],
     ['Posição y', formatLevel(info.yMm)],
     ['Pavimento', info.floorName ?? 'Fora de qualquer pavimento'],
-    ['Base', info.base === null ? '—' : info.base === 'alvenaria' ? 'Alvenaria' : 'Estrutura'],
     ['Classe', KIND_LABEL[info.kind]],
   ];
   if (info.thicknessMm !== null) {

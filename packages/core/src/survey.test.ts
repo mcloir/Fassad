@@ -24,12 +24,12 @@ import type { Project } from './model';
 const NOW = new Date('2026-11-22T12:00:00.000Z');
 const project = (): Project => syntheticProject({ id: 'p1', now: NOW });
 
-/** Projeto pequeno: 1 fachada, 2 arames, 2 pavimentos, um ponto medido. */
-function small(): Project {
+/** Projeto pequeno: 1 fachada, `nWires` arames (2), 2 pavimentos, um ponto medido. */
+function small(nWires = 2): Project {
   const p = project();
   const f = p.fachadas[0]!;
   const floors = [...f.pavimentos].sort((a, b) => a.cotaMm - b.cotaMm).slice(0, 2);
-  const wires = sortedWires(f).slice(0, 2);
+  const wires = sortedWires(f).slice(0, nWires);
   const keep = new Set(floors.map((x) => x.id));
   const keepW = new Set(wires.map((x) => x.id));
   return {
@@ -189,7 +189,7 @@ describe('planilha-modelo', () => {
     const p = project();
     const table = surveyTable(p);
     expect(table[0]).toEqual([...SURVEY_HEADER]);
-    const expected = p.fachadas.reduce((n, f) => n + f.arames.length * f.pavimentos.length * 2, 0);
+    const expected = p.fachadas.reduce((n, f) => n + f.arames.length * f.pavimentos.length, 0);
     expect(table).toHaveLength(expected + 1);
   });
 
@@ -200,13 +200,9 @@ describe('planilha-modelo', () => {
     const table = surveyTable(p);
     expect(table.slice(1).map((r) => [r[cols.Arame], r[cols.Base]])).toEqual([
       [w1!.rotulo, 'Alvenaria'],
-      [w1!.rotulo, 'Estrutura'],
       [w1!.rotulo, 'Alvenaria'],
-      [w1!.rotulo, 'Estrutura'],
       [w2!.rotulo, 'Alvenaria'],
-      [w2!.rotulo, 'Estrutura'],
       [w2!.rotulo, 'Alvenaria'],
-      [w2!.rotulo, 'Estrutura'],
     ]);
     expect(table[1]![cols['Cota do piso (m)']]).toBe(0);
     expect(table[1]![cols['Posição do arame (m)']]).toBe(w1!.xMm / 1000);
@@ -243,16 +239,16 @@ describe('importação', () => {
     const r = readSurveyTable(p, t);
     if (!r.ok) throw new Error(r.error);
     expect(r.report.accepted).toBe(2);
-    expect(r.report.blank).toBe(6);
+    expect(r.report.blank).toBe(2);
     expect(r.report.overwrittenTotal).toBe(1);
     expect(r.report.overwritten[0]).toMatchObject({ antes: 150, depois: 160 });
-    expect(r.report.missing).toBe(6);
+    expect(r.report.missing).toBe(2);
     const applied = applySurvey(p, r.updates, NOW);
     expect(checkProject(applied).ok).toBe(true);
     const f = applied.fachadas[0]!;
     const pt = f.pontos.find((x) => x.medidaMm === 160)!;
     expect(pt).toMatchObject({ data: '2026-12-01', observacao: 'ok' });
-    expect(missingPoints(applied)).toBe(6);
+    expect(missingPoints(applied)).toBe(2);
   });
 
   it('aplica 100.000 atualizações de uma fachada em tempo linear', () => {
@@ -273,7 +269,7 @@ describe('importação', () => {
     expect(out.fachadas[0]!.pontos.length).toBeGreaterThan(f.pontos.length);
   });
 
-  it('recusa fachada com arames × pavimentos × bases acima do teto de pontos', () => {
+  it('recusa fachada com arames × pavimentos acima do teto de pontos', () => {
     const p = project();
     const f = p.fachadas[0]!;
     const wires = Array.from({ length: 500 }, (_, i) => ({
@@ -282,7 +278,7 @@ describe('importação', () => {
       xMm: i,
       travado: false,
     }));
-    const floors = Array.from({ length: 101 }, (_, i) => ({
+    const floors = Array.from({ length: 201 }, (_, i) => ({
       id: `p${i}`,
       nome: `P${i}`,
       cotaMm: i * 3000,
@@ -294,7 +290,7 @@ describe('importação', () => {
     };
     const r = checkProject(big);
     expect(r.ok).toBe(false);
-    const fits = { ...big, fachadas: [{ ...big.fachadas[0]!, pavimentos: floors.slice(0, 100) }] };
+    const fits = { ...big, fachadas: [{ ...big.fachadas[0]!, pavimentos: floors.slice(0, 200) }] };
     expect(checkProject(fits).ok).toBe(true);
   });
 
@@ -306,7 +302,7 @@ describe('importação', () => {
     t = withMeasure(t, 3, '171'); // nova
     const r = readSurveyTable(
       p,
-      t.filter((_, i) => i < 8),
+      t.filter((_, i) => i < 4),
     );
     if (!r.ok) throw new Error(r.error);
     expect(r.report).toMatchObject({ accepted: 3, added: 2, unchanged: 1, overwrittenTotal: 0 });
@@ -342,7 +338,7 @@ describe('importação', () => {
   });
 
   it('recusa linha a linha, com o número da linha e sem o conteúdo', () => {
-    const p = small();
+    const p = small(4);
     let t = surveyTable(p);
     t = withMeasure(t, 1, '1.400');
     t = withMeasure(t, 2, '20000');

@@ -44,6 +44,8 @@ const isoDateTime = z.iso.datetime({ offset: true });
 
 export const BASES = ['alvenaria', 'estrutura'] as const;
 export type Base = (typeof BASES)[number];
+/** Bases medidas hoje (ADR 0016): uma medida por arame e pavimento. `estrutura` só vale para ler projetos antigos. */
+export const SURVEY_BASES: readonly Base[] = ['alvenaria'];
 
 export const floorSchema = z.strictObject({
   id,
@@ -333,7 +335,7 @@ function checkFacade(f: Facade, ctx: Ctx) {
   checkFloors(f, ctx);
   checkWires(f, ctx);
   // Arames × pavimentos × bases não passam do teto de pontos: planilha e grade têm tamanho limitado.
-  if (f.arames.length * f.pavimentos.length * BASES.length > LIMITS.pontosPorFachada) {
+  if (f.arames.length * f.pavimentos.length * SURVEY_BASES.length > LIMITS.pontosPorFachada) {
     ctx.addIssue({
       code: 'custom',
       path: ['arames'],

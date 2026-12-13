@@ -3,7 +3,7 @@
  * chama (no app, `crypto.randomUUID()`; nos dados sintéticos, o gerador com semente).
  */
 import {
-  BASES,
+  SURVEY_BASES,
   facadeHeightMm,
   type Facade,
   type Floor,
@@ -194,7 +194,7 @@ export function summarize(p: Pick<Project, 'fachadas'>): ProjectSummary {
     s.pavimentos += f.pavimentos.length;
     s.arames += f.arames.length;
     // Ponto = arame × pavimento × base: existe mesmo antes de ter medida (ADR 0004).
-    s.pontos += f.arames.length * f.pavimentos.length * BASES.length;
+    s.pontos += f.arames.length * f.pavimentos.length * SURVEY_BASES.length;
     s.pontosMedidos += f.pontos.filter((pt) => pt.medidaMm !== null).length;
     s.vaos += f.vaos.length;
   }

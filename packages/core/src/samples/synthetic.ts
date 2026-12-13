@@ -87,14 +87,13 @@ function openings(prefix: string, ws: Wire[], fs: Floor[]): Opening[] {
 /**
  * Espessura "real" sintética no ponto: base de 35 mm, ondulação suave da fachada (prumo
  * irregular), um ressalto (corte) e uma reentrância (camadas com tela; no pico, fora do
- * admissível), a estrutura um pouco mais saliente que a alvenaria e ruído de leitura.
+ * admissível), e ruído de leitura.
  */
 function syntheticThickness(u: number, v: number, base: Base, phase: number, rnd: () => number) {
   const wave = 9 * Math.sin(2 * Math.PI * (u + phase)) + 7 * Math.cos(Math.PI * (v * 1.5 + phase));
   const bump = -28 * Math.exp(-((u - 0.25) ** 2 + (v - 0.7) ** 2) / 0.01);
-  const dent = 52 * Math.exp(-((u - 0.7) ** 2 + (v - 0.3) ** 2) / 0.012);
-  const structure = base === 'estrutura' ? -6 : 0;
-  return 35 + wave + bump + dent + structure + (rnd() - 0.5) * 6;
+  const dent = 70 * Math.exp(-((u - 0.7) ** 2 + (v - 0.3) ** 2) / 0.012);
+  return 35 + wave + bump + dent + (rnd() - 0.5) * 6;
 }
 
 function points(f: Omit<Facade, 'pontos'>, start: number, phase: number, rnd: () => number) {
@@ -103,9 +102,9 @@ function points(f: Omit<Facade, 'pontos'>, start: number, phase: number, rnd: ()
   const out: Point[] = [];
   f.arames.forEach((w, ai) => {
     for (const floor of f.pavimentos) {
-      for (const base of ['estrutura', 'alvenaria'] as const) {
-        // Estrutura perto do piso (viga/laje); alvenaria no meio do pavimento.
-        const y = floor.cotaMm + (base === 'estrutura' ? 150 : floor.alturaMm / 2);
+      for (const base of ['alvenaria'] as const) {
+        // Uma medida por arame e pavimento, no meio do pavimento (ADR 0016).
+        const y = floor.cotaMm + floor.alturaMm / 2;
         const t = syntheticThickness(w.xMm / f.larguraMm, y / height, base, phase, rnd);
         const missing = rnd() < 0.02;
         out.push({

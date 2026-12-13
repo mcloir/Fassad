@@ -64,7 +64,7 @@ export function SurveyCard({ project }: { project: Project }) {
       <h2>Levantamento de campo</h2>
       <p className="text-sm">
         {ready
-          ? `${formatCount(s.pontosMedidos)} de ${plural(s.pontos, 'ponto', 'pontos')} com medida; ${formatCount(missingPoints(project))} sem medida. Ponto é um arame num pavimento, em uma base (alvenaria ou estrutura).`
+          ? `${formatCount(s.pontosMedidos)} de ${plural(s.pontos, 'ponto', 'pontos')} com medida; ${formatCount(missingPoints(project))} sem medida. Ponto é um arame num pavimento.`
           : 'Cadastre os pavimentos e os arames de uma fachada para emitir a planilha e digitar as medidas.'}
       </p>
       <div className="flex flex-wrap gap-2">

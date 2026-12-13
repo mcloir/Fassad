@@ -4,7 +4,6 @@ import { useProjects } from '../state/projects';
 
 const LINKS = [
   { to: '/', label: 'Projetos', end: true },
-  { to: '/espessura', label: 'Espessura', end: false },
   { to: '/aparencia', label: 'Aparência', end: false },
 ] as const;
 

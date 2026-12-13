@@ -26,7 +26,7 @@ const rowLabel = (f: Facade, key: string, page: FormPage): string => {
   const wire = sortedWires(f).find((w) => w.id === field.wireId)?.rotulo ?? '?';
   if (field.kind === 'dist') return `${wire}: distância ao arame anterior`;
   const floor = sortedFloors(f).find((p) => p.id === field.floorId)?.nome ?? '?';
-  return `${wire} · ${floor} · ${field.base === 'estrutura' ? 'estrutura' : 'alvenaria'}`;
+  return `${wire} · ${floor}`;
 };
 
 /** Linhas da conferência de uma folha: recorte, tinta por caixa e valor anterior. */

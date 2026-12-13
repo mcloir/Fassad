@@ -9,6 +9,7 @@ export {
 } from './profile';
 export {
   BASES,
+  SURVEY_BASES,
   LIMITS,
   facadeHeightMm,
   polygonAreaMm2,

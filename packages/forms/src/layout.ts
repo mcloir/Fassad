@@ -210,14 +210,6 @@ function measurePages(
       floors.forEach((fl, fi) => {
         const x0 = 34 + fi * fieldW * bases.length;
         page.texts.push({ x: x0, y: BODY_TOP, size: 8, text: fl.nome, bold: true });
-        bases.forEach((b, bi) =>
-          page.texts.push({
-            x: x0 + bi * fieldW,
-            y: BODY_TOP + 6,
-            size: 7,
-            text: b === 'alvenaria' ? 'Alvenaria' : 'Estrutura',
-          }),
-        );
       });
       rowGroup.forEach((w, ri) => {
         const y = BODY_TOP + 9 + ri * ROW_H;
@@ -255,8 +247,8 @@ export function buildFormLayout(input: {
       error: 'A fachada precisa de arames e pavimentos para gerar o formulário.',
     };
   }
-  const bases: Base[] =
-    profile.levantamento.faixaEstruturaMm === null ? ['alvenaria'] : ['alvenaria', 'estrutura'];
+  // Uma única medida por arame e pavimento (ADR 0016): sem distinção de base no formulário.
+  const bases: Base[] = ['alvenaria'];
   const digits = measureDigits(profile);
   const cap = capacity(digits, bases.length);
   const dist = Math.ceil(Math.max(0, wires.length - 1) / cap.distRows);

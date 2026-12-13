@@ -15,7 +15,6 @@ import { ComparePage } from './routes/ComparePage';
 import { MapPage } from './routes/MapPage';
 import { QuantitiesPage } from './routes/QuantitiesPage';
 import { ProfilePage } from './routes/ProfilePage';
-import { ThicknessPage } from './routes/ThicknessPage';
 import { AppearancePage } from './routes/AppearancePage';
 import { Card, Empty, PageHeader } from './ui/kit';
 
@@ -60,7 +59,6 @@ export function App() {
             element={<FormPhotoPage />}
           />
           <Route path="projetos/:projectId/levantamento/conferir" element={<SurveyReviewPage />} />
-          <Route path="espessura" element={<ThicknessPage />} />
           <Route path="aparencia" element={<AppearancePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

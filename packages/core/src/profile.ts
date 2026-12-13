@@ -145,8 +145,8 @@ export function exampleProfile(): Profile {
     referencias: { taliscaHMm: 2000, taliscaVMm: 2000 },
     juntas: { horizontalMaxMm: 3000, verticalMaxMm: 6000 },
     calculo: { resolucaoMm: 100, tetoCelulas: null },
-    // Valores de EXEMPLO (não são norma): confira o limite de medida e a faixa de estrutura do projeto.
-    levantamento: { medidaMaximaMm: 500, faixaEstruturaMm: 300 },
+    // Valores de EXEMPLO (não são norma): confira o limite de medida do projeto.
+    levantamento: { medidaMaximaMm: 500, faixaEstruturaMm: null },
     dxf: { camadas: emptyLayerMap() },
     otimizacao: {
       pesoVolume: null,

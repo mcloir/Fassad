@@ -57,7 +57,7 @@ describe('operações sobre o projeto', () => {
     const after = removeFloor(f, floorId);
     expect(after.pavimentos.some((p) => p.id === floorId)).toBe(false);
     expect(after.pontos.some((pt) => pt.pavimentoId === floorId)).toBe(false);
-    expect(after.pontos.length).toBe(f.pontos.length - f.arames.length * 2);
+    expect(after.pontos.length).toBe(f.pontos.length - f.arames.length);
   });
 
   it('putFloor troca só o pavimento indicado; sortedFloors ordena por cota', () => {
@@ -108,7 +108,7 @@ describe('operações sobre o projeto', () => {
     const s = summarize(syntheticProject({ id: 'x', now: T0 }));
     expect(s.fachadas).toBe(4);
     expect(s.pavimentos).toBe(48);
-    expect(s.pontos).toBe(s.arames * 12 * 2);
+    expect(s.pontos).toBe(s.arames * 12);
     expect(s.pontosMedidos).toBeLessThan(s.pontos);
     expect(s.pontosMedidos).toBeGreaterThan(s.pontos * 0.9);
   });

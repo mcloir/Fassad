@@ -17,15 +17,7 @@
  * Código de saída: 0 ok · 1 gate ou captura falhou · 3 trava do ciclo disparou.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { runScenarios } from './lib/cenarios.mjs';
@@ -215,7 +207,6 @@ async function capture(rec, server) {
   await waitServer(server);
   const launched = await launchBrowser(chromium);
   browserName = launched.name;
-  const table = [];
   for (const [vp, size] of Object.entries(VIEWPORTS)) {
     for (const mode of MODES) {
       const context = await launched.browser.newContext({
@@ -228,41 +219,23 @@ async function capture(rec, server) {
       const page = await context.newPage();
       await page.clock.setFixedTime(FIXED_NOW);
       rec.track(page, `${vp}-${mode}`);
-      // A tabela de números só uma vez: o resultado não depende do tamanho nem do modo.
       await runScenarios({
         page,
         base: URL,
         root: ROOT,
         rec,
         tag: `${vp}-${mode}`,
-        table: table.length === 0 ? table : null,
       });
       await context.close();
     }
   }
   await launched.browser.close();
-  writeFileSync(
-    join(OUT, 'respostas', 'espessuras.md'),
-    [
-      '# Resultado mostrado na tela para medidas fixas (dados sintéticos)',
-      '',
-      'Tela "Espessura". Valor de partida e limites de exemplo do app (sem alteração, salvo nas linhas de erro).',
-      '',
-      '| caso | medida digitada (mm) | texto do resultado na tela |',
-      '| ---- | -------------------- | -------------------------- |',
-      ...table,
-    ].join('\n'),
-  );
-  rec.index.push('- respostas/espessuras.md — medidas fixas e o resultado que o app mostra');
 }
 
 function writeRelated() {
   const related = [];
   if (PALAVRAS.length > 0) {
-    const files = [
-      ...readdirSync(join(OUT, 'textos')).map((f) => `textos/${f}`),
-      'respostas/espessuras.md',
-    ].filter((f) => existsSync(join(OUT, f)));
+    const files = readdirSync(join(OUT, 'textos')).map((f) => `textos/${f}`);
     for (const f of files.sort()) {
       const text = readFileSync(join(OUT, f), 'utf8').toLowerCase();
       const hits = PALAVRAS.filter((w) => text.includes(w));

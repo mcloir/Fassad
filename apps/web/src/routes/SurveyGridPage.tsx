@@ -1,8 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  BASE_LABEL,
-  BASES,
   localIsoDate,
   parseMeasure,
   pointKey,
@@ -14,7 +12,7 @@ import {
   type Facade,
   type Wire,
 } from '@fassad/core';
-import { Card, Empty, ErrorText, Input, PageHeader, Segmented } from '../ui/kit';
+import { Card, Empty, ErrorText, Input, PageHeader } from '../ui/kit';
 import { decimalToField } from '../ui/format';
 import { formatCount, formatLevel, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
@@ -151,7 +149,7 @@ function Grid({
       <div className="max-w-full scroll-pl-28 overflow-x-auto sm:scroll-pl-36">
         <table ref={table} className="border-separate border-spacing-0 text-sm">
           <caption className="sr-only">
-            Medidas em mm, base {BASE_LABEL[base]}: pavimentos nas linhas, arames nas colunas
+            Medidas em mm: pavimentos nas linhas, arames nas colunas
           </caption>
           <GridHead wires={wires} />
           <tbody>
@@ -179,7 +177,7 @@ function Grid({
                       <MeasureCell
                         key={`${w.id}|${f.id}|${base}|${value}`}
                         value={value}
-                        label={`Medida em mm: ${where}, ${BASE_LABEL[base]}`}
+                        label={`Medida em mm: ${where}`}
                         row={r}
                         col={c}
                         onCommit={(text) => commit(f.id, w.id, text, where)}
@@ -202,7 +200,7 @@ export function SurveyGridPage() {
   const { project, loading } = useOpenProject(projectId);
   const storeError = useProjects((s) => s.error);
   const notice = useProjects((s) => s.notice);
-  const [base, setBase] = useState<Base>('alvenaria');
+  const base: Base = 'alvenaria';
   const facade = project?.fachadas.find((f) => f.id === facadeId);
   const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
 
@@ -235,14 +233,8 @@ export function SurveyGridPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <Segmented
-                label="Base medida"
-                value={base}
-                onChange={setBase}
-                options={BASES.map((b) => ({ value: b, label: BASE_LABEL[b] }))}
-              />
               <p className="text-sm tabular-nums">
-                {formatCount(measured)} de {formatCount(slots)} pontos medidos nesta base
+                {formatCount(measured)} de {formatCount(slots)} pontos medidos
               </p>
             </div>
             <Grid

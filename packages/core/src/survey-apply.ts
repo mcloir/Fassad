@@ -1,5 +1,5 @@
 /** Aplicação das medidas da planilha e da grade ao projeto (sem leitura de arquivo). */
-import { BASES, type Base, type Facade, type Project } from './model';
+import { SURVEY_BASES, type Base, type Facade, type Project } from './model';
 
 export interface PointKey {
   fachadaId: string;
@@ -75,7 +75,7 @@ export function missingPoints(project: Pick<Project, 'fachadas'>): number {
     );
     for (const wire of f.arames) {
       for (const floor of f.pavimentos) {
-        for (const base of BASES) {
+        for (const base of SURVEY_BASES) {
           const key = pointKey({ fachadaId: f.id, arameId: wire.id, pavimentoId: floor.id, base });
           if (!measured.has(key)) missing++;
         }

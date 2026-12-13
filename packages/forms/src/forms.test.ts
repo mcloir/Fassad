@@ -39,10 +39,10 @@ describe('layout do formulário', () => {
     expect(pages.map((p) => p.kind)).toEqual([...dist, ...med].map((p) => p.kind));
     const keys = pages.flatMap((p) => p.fields.map((x) => x.key));
     expect(new Set(keys).size).toBe(keys.length);
-    // distância: um campo por arame depois do primeiro; medida: arame × pavimento × base
+    // distância: um campo por arame depois do primeiro; medida: arame × pavimento
     expect(keys.filter((k) => k.startsWith('d:')).length).toBe(f.arames.length - 1);
     expect(keys.filter((k) => k.startsWith('m:')).length).toBe(
-      f.arames.length * f.pavimentos.length * 2,
+      f.arames.length * f.pavimentos.length,
     );
     expect(pages.every((p, i) => p.index === i + 1 && p.total === pages.length)).toBe(true);
   });

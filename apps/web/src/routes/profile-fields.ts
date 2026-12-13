@@ -120,13 +120,6 @@ export const PROFILE_GROUPS: ReadonlyArray<{ title: string; fields: ProfileField
         optional: true,
         hint: 'A importação e a digitação recusam medida acima deste valor. Vazio = sem limite. O valor de exemplo não é norma: confira no projeto.',
       },
-      {
-        path: 'levantamento.faixaEstruturaMm',
-        label: 'Faixa de estrutura na base de cada pavimento',
-        unit: 'mm',
-        optional: true,
-        hint: 'Altura da viga ou laje a partir da cota do pavimento. O mapa usa as medidas de estrutura nesta faixa e as de alvenaria no resto. Vazio = só alvenaria. O valor de exemplo não é norma: confira no projeto.',
-      },
     ],
   },
   {
@@ -239,5 +232,7 @@ export function profileFromDraft(d: ProfileDraft): unknown {
     const n = parseDecimal(text);
     setAt(out, f.path, text === '' && f.optional ? null : (n ?? Number.NaN));
   }
+  // Sem faixa de estrutura: uma única medida por ponto (ADR 0016).
+  setAt(out, 'levantamento.faixaEstruturaMm', null);
   return out;
 }

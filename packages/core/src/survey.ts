@@ -3,7 +3,15 @@
  * tabela preenchida (entrada não confiável, já extraída do arquivo pelo adaptador) com relatório, e
  * as regras de valor usadas também pela grade de digitação. Medidas em mm.
  */
-import { BASES, type Base, type Facade, type Floor, type Project, type Wire } from './model';
+import {
+  BASES,
+  SURVEY_BASES,
+  type Base,
+  type Facade,
+  type Floor,
+  type Project,
+  type Wire,
+} from './model';
 import { sortedFloors, sortedWires } from './project';
 import { applySurvey, missingPoints, pointKey, type SurveyUpdate } from './survey-apply';
 import {
@@ -76,7 +84,7 @@ export function surveyTable(project: Project): Cell[][] {
     const points = new Map(f.pontos.map((pt) => [pointKey({ ...pt, fachadaId: f.id }), pt]));
     for (const wire of sortedWires(f)) {
       for (const floor of sortedFloors(f)) {
-        for (const base of BASES) {
+        for (const base of SURVEY_BASES) {
           const key = pointKey({ fachadaId: f.id, arameId: wire.id, pavimentoId: floor.id, base });
           const pt = points.get(key);
           rows.push([
@@ -192,7 +200,7 @@ function targetsOf(project: Project): Map<string, Target> {
     );
     for (const wire of facade.arames) {
       for (const floor of facade.pavimentos) {
-        for (const base of BASES) {
+        for (const base of SURVEY_BASES) {
           const key = pointKey({
             fachadaId: facade.id,
             arameId: wire.id,
