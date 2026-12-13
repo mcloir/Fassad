@@ -8,16 +8,19 @@ import {
   setMeasure,
   sortedFloors,
   sortedWires,
+  facadeExtremes,
+  type RankedPoint,
   type Base,
   type Facade,
   type Wire,
 } from '@fassad/core';
-import { Card, Empty, ErrorText, Input, PageHeader } from '../ui/kit';
+import { Card, Empty, ErrorText, Input, PageHeader, Workspace } from '../ui/kit';
 import { decimalToField } from '../ui/format';
 import { formatCount, formatLevel, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
+import { ExtremesCard, RankBadge, rankCellClass, rankLabel } from './SurveyExtremes';
 
 const show = (mm: number | null) => (mm === null ? '' : decimalToField(mm));
 
@@ -29,10 +32,12 @@ interface CellProps {
   /** Grava o texto digitado; devolve a mensagem de recusa, ou '' se gravou. */
   onCommit: (text: string) => Promise<string>;
   onMove: (row: number, col: number) => void;
+  /** Realce de ponto extremo (os 3 mais salientes e os 3 mais profundos). */
+  rank?: Pick<RankedPoint, 'kind' | 'order'> | undefined;
 }
 
 /** Uma célula de medida: grava ao sair (ou com Enter), Esc desfaz, setas navegam. */
-function MeasureCell({ value, label, row, col, onCommit, onMove }: CellProps) {
+function MeasureCell({ value, label, row, col, onCommit, onMove, rank }: CellProps) {
   const [text, setText] = useState(show(value));
   const [invalid, setInvalid] = useState(false);
   const commit = async () => {
@@ -57,18 +62,21 @@ function MeasureCell({ value, label, row, col, onCommit, onMove }: CellProps) {
     }
   };
   return (
-    <Input
-      data-cell={`${row}:${col}`}
-      aria-label={label}
-      aria-invalid={invalid}
-      className={`w-16 px-2 text-right tabular-nums sm:w-20 sm:px-3 ${invalid ? 'border-negative' : ''}`}
-      inputMode="decimal"
-      autoComplete="off"
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => void commit()}
-      onKeyDown={onKeyDown}
-    />
+    <div className="relative">
+      <Input
+        data-cell={`${row}:${col}`}
+        aria-label={rank ? `${label} (${rankLabel(rank)})` : label}
+        aria-invalid={invalid}
+        className={`w-16 px-2 text-right tabular-nums sm:w-20 sm:px-3 ${rankCellClass(rank)} ${invalid ? 'border-negative' : ''}`}
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => void commit()}
+        onKeyDown={onKeyDown}
+      />
+      {rank && <RankBadge rank={rank} />}
+    </div>
   );
 }
 
@@ -99,10 +107,12 @@ function Grid({
   facade,
   base,
   ceilingMm,
+  ranks,
 }: {
   facade: Facade;
   base: Base;
   ceilingMm: number | null;
+  ranks: Map<string, RankedPoint>;
 }) {
   const update = useProjects((s) => s.update);
   const [error, setError] = useState('');
@@ -182,6 +192,7 @@ function Grid({
                         col={c}
                         onCommit={(text) => commit(f.id, w.id, text, where)}
                         onMove={move}
+                        rank={ranks.get(`${w.id}|${f.id}`)}
                       />
                     </td>
                   );
@@ -216,42 +227,51 @@ export function SurveyGridPage() {
   }
   const slots = facade.arames.length * facade.pavimentos.length;
   const measured = facade.pontos.filter((p) => p.base === base && p.medidaMm !== null).length;
+  const ranked = facadeExtremes(facade, project.perfil, base);
+  const ranks = new Map(ranked.map((r) => [`${r.point.arameId}|${r.point.pavimentoId}`, r]));
   return (
     <>
       <PageHeader title={`Levantamento: ${facade.nome}`} back={back} />
       <p className="text-sm text-slate-600 dark:text-slate-300">{project.nome}</p>
       {notice && <p className="text-sm text-attention">{notice}</p>}
       <ErrorText>{storeError}</ErrorText>
-      <Card className="space-y-3">
-        {slots === 0 ? (
-          <Empty>
-            Esta fachada ainda não tem arames ou pavimentos.{' '}
-            <Link to={back} className="font-medium text-accent">
-              Cadastre na tela da fachada.
-            </Link>
-          </Empty>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm tabular-nums">
-                {formatCount(measured)} de {formatCount(slots)} pontos medidos
-              </p>
-            </div>
-            <Grid
-              key={base}
-              facade={facade}
-              base={base}
-              ceilingMm={project.perfil.levantamento.medidaMaximaMm}
-            />
-            <p className="text-xs ui-muted">
-              Medida em mm, com vírgula para decimais (ex.: 142,5); vazio = sem medida. Grava ao
-              sair do campo. Setas para cima e para baixo trocam de pavimento; setas para os lados
-              trocam de arame no começo ou no fim do texto; Enter grava e desce; Esc desfaz. A data
-              de hoje fica registrada em cada medida nova.
-            </p>
-          </>
-        )}
-      </Card>
+      <Workspace
+        even
+        main={
+          <Card className="space-y-3">
+            {slots === 0 ? (
+              <Empty>
+                Esta fachada ainda não tem arames ou pavimentos.{' '}
+                <Link to={back} className="font-medium text-accent">
+                  Cadastre na tela da fachada.
+                </Link>
+              </Empty>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm tabular-nums">
+                    {formatCount(measured)} de {formatCount(slots)} pontos medidos
+                  </p>
+                </div>
+                <Grid
+                  key={base}
+                  facade={facade}
+                  base={base}
+                  ceilingMm={project.perfil.levantamento.medidaMaximaMm}
+                  ranks={ranks}
+                />
+                <p className="text-xs ui-muted">
+                  Medida em mm, com vírgula para decimais (ex.: 142,5); vazio = sem medida. Grava ao
+                  sair do campo. Setas para cima e para baixo trocam de pavimento; setas para os
+                  lados trocam de arame no começo ou no fim do texto; Enter grava e desce; Esc
+                  desfaz. A data de hoje fica registrada em cada medida nova.
+                </p>
+              </>
+            )}
+          </Card>
+        }
+        aside={slots > 0 && <ExtremesCard project={project} facade={facade} ranked={ranked} />}
+      />
     </>
   );
 }

@@ -70,6 +70,8 @@ export interface MeasuredPoint {
   base: Base;
   xMm: number;
   cotaMm: number;
+  /** Altura (mm) em que o ponto é medido na fachada: o centro da faixa da base dentro do pavimento. */
+  yMm: number;
   medidaMm: number;
   /** `t = m − d₀` no levantamento (a única função que a profundidade de saque vai alterar). */
   tMm: number;
@@ -79,9 +81,16 @@ export interface MeasuredPoint {
 export const candidateThickness = (medidaMm: number, partidaMm: number): number =>
   thicknessMm(medidaMm, partidaMm);
 
+/** Altura do ponto no pavimento: estrutura na faixa de baixo, alvenaria no resto (como a superfície). */
+function nodeHeightMm(fl: { cotaMm: number; alturaMm: number }, band: number, base: Base): number {
+  const b = Math.min(band, fl.alturaMm);
+  return base === 'estrutura' ? fl.cotaMm + b / 2 : fl.cotaMm + (b + fl.alturaMm) / 2;
+}
+
 /** Pontos com medida, com posição (x do arame, cota do pavimento) e espessura. Dados órfãos ficam fora. */
 export function measuredPoints(f: Facade, profile: Profile): MeasuredPoint[] {
   const d0 = startOffsetMm(f, profile);
+  const band = profile.levantamento.faixaEstruturaMm ?? 0;
   const wires = new Map(f.arames.map((w) => [w.id, w]));
   const floors = new Map(f.pavimentos.map((p) => [p.id, p]));
   const out: MeasuredPoint[] = [];
@@ -95,6 +104,7 @@ export function measuredPoints(f: Facade, profile: Profile): MeasuredPoint[] {
       base: p.base,
       xMm: w.xMm,
       cotaMm: fl.cotaMm,
+      yMm: nodeHeightMm(fl, band, p.base),
       medidaMm: p.medidaMm,
       tMm: candidateThickness(p.medidaMm, d0),
     });
