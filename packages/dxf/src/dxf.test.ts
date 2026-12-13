@@ -136,6 +136,10 @@ describe('sugestão de elemento pelo nome da camada', () => {
     expect(g('A-VÃO-01')).toBe('vaos');
     expect(g('Níveis')).toBe('pavimentos');
     expect(g('0')).toBeNull();
+    // Desenhos de arquitetura sem camada de contorno: as paredes dão o quadro da fachada.
+    expect(g('A-PARED')).toBe('contorno');
+    expect(g('A-PAREDES')).toBe('contorno');
+    expect(g('A-JANELA')).toBe('vaos');
   });
 });
 

@@ -287,3 +287,10 @@ export {
   reliefKind,
 } from './wire-plane';
 export type { Relief } from './wire-plane';
+export {
+  drawingBounds,
+  drawingInRegion,
+  suggestRegions,
+  type DrawingRegion,
+  type RegionOptions,
+} from './drawing-regions';

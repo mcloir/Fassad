@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import {
   applyLayout,
   defaultPoints,
+  drawingInRegion,
   DRAWING_ELEMENTS,
   drawingLayers,
   initialAssignment,
@@ -15,6 +16,7 @@ import {
   newFacade,
   putFacade,
   setProfile,
+  suggestRegions,
   uniqueName,
   type Drawing,
   type DrawingUnit,
@@ -30,6 +32,7 @@ import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
+import { GAP_OPTIONS, RegionCard, type RegionRect } from './DxfRegion';
 import { describeLoss, LayerTable, LayoutPreview, ScaleCard } from './DxfPanels';
 import { NEW_FACADE, P } from './paths';
 
@@ -46,6 +49,8 @@ function useDxfDraft(project: Project) {
   const [unit, setUnit] = useState<DrawingUnit | null>(null);
   const [originX, setOriginX] = useState('');
   const [originY, setOriginY] = useState('');
+  const [region, setRegion] = useState<RegionRect | null>(null);
+  const [gap, setGap] = useState<number>(GAP_OPTIONS[2].value);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -59,7 +64,19 @@ function useDxfDraft(project: Project) {
     setDrawing(result.value);
     setMapping(initialAssignment(drawingLayers(result.value), project.perfil.dxf.camadas));
     setUnit(result.value.suggestedUnit);
+    setRegion(null);
   };
+
+  const regions = useMemo(
+    () => (drawing ? suggestRegions(drawing, { gapFraction: gap }) : []),
+    [drawing, gap],
+  );
+  // Com várias fachadas no desenho, nada é importado até o usuário marcar qual.
+  const needsRegion = regions.length > 1 && region === null;
+  const scoped = useMemo(
+    () => (drawing && region ? drawingInRegion(drawing, region) : drawing),
+    [drawing, region],
+  );
 
   const ox = originOf(originX);
   const oy = originOf(originY);
@@ -67,10 +84,10 @@ function useDxfDraft(project: Project) {
     (originX.trim() !== '' && ox === null) || (originY.trim() !== '' && oy === null);
   const layout = useMemo(
     () =>
-      drawing && unit && !originBad
-        ? interpretDrawing(drawing, layerMapOf(mapping), { unit, originX: ox, originY: oy })
+      scoped && unit && !originBad && !needsRegion
+        ? interpretDrawing(scoped, layerMapOf(mapping), { unit, originX: ox, originY: oy })
         : null,
-    [drawing, unit, mapping, ox, oy, originBad],
+    [scoped, unit, mapping, ox, oy, originBad, needsRegion],
   );
   return {
     drawing,
@@ -81,6 +98,12 @@ function useDxfDraft(project: Project) {
     originY,
     originBad,
     layout,
+    region,
+    regions,
+    gap,
+    needsRegion,
+    setRegion,
+    setGap,
     onFile,
     setMapping,
     setUnit,
@@ -260,7 +283,20 @@ function DxfBody({ project, facade, isNew }: { project: Project; facade: Facade;
       <FileCard hasDrawing={!!drawing} error={d.error} onFile={d.onFile} />
       {drawing && (
         <>
+          {(d.regions.length > 1 || d.region) && (
+            <RegionCard
+              drawing={drawing}
+              regions={d.regions}
+              selected={d.region}
+              gap={d.gap}
+              onGap={d.setGap}
+              onSelect={d.setRegion}
+            />
+          )}
           {d.originBad && <ErrorText>Origem: informe um número, ou deixe vazio.</ErrorText>}
+          {d.needsRegion && (
+            <p className="text-sm text-attention">Marque no esboço a fachada que será importada.</p>
+          )}
           {!d.unit && (
             <p className="text-sm text-attention">Escolha a unidade do desenho para continuar.</p>
           )}

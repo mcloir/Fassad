@@ -57,7 +57,7 @@ export function elementOfLayer(map: LayerMap, layer: string): DrawingElement | n
 
 /** Palavras (sem acento, minúsculas) que sugerem o elemento pelo nome da camada; é só sugestão. */
 const GUESS: Array<[DrawingElement, RegExp]> = [
-  ['contorno', /contorno|fachada|silhueta|outline/],
+  ['contorno', /contorno|fachada|silhueta|outline|\bpared|\bparede|\bwall/],
   ['tela', /\btela\b|tela-|-tela|_tela|reforco/],
   ['juntas', /junta/],
   ['vaos', /vao|esquadria|janela|porta|abertura/],

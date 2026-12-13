@@ -54,6 +54,41 @@ async function dxfFlow(page, rec, tag, root, facadeUrl) {
   await rec.shot(page, 'cheio', 'dxf-aplicado', tag);
 }
 
+/** DXF sintético com duas fachadas lado a lado (contorno e linhas de piso), em metros. */
+function twoFacadesDxf() {
+  const line = (layer, x1, y1, x2, y2) =>
+    `0\nLINE\n8\n${layer}\n10\n${x1}\n20\n${y1}\n11\n${x2}\n21\n${y2}`;
+  const facade = (x0, w, h, floors) => {
+    const out = [
+      line('CONTORNO', x0, 0, x0 + w, 0),
+      line('CONTORNO', x0 + w, 0, x0 + w, h),
+      line('CONTORNO', x0 + w, h, x0, h),
+      line('CONTORNO', x0, h, x0, 0),
+    ];
+    for (let i = 1; i < floors; i++)
+      out.push(line('PISO', x0, (h * i) / floors, x0 + w, (h * i) / floors));
+    return out;
+  };
+  const body = [...facade(0, 24, 30, 10), ...facade(40, 16, 20, 7)];
+  return Buffer.from(
+    `0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n6\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${body.join('\n')}\n0\nENDSEC\n0\nEOF\n`,
+  );
+}
+
+/** Desenho com várias fachadas: o app pede para marcar uma antes de importar. */
+async function dxfRegions(page, rec, tag, projectUrl) {
+  await page.goto(`${projectUrl}/importar/dxf/nova`);
+  await pick(page, { name: 'duas-fachadas.dxf', mimeType: 'text/plain', buffer: twoFacadesDxf() });
+  await rec.shot(page, 'cheio', 'dxf-varias-fachadas', tag);
+  await page.getByRole('button', { name: /^Região 2/ }).click();
+  await sleep(300);
+  await rec.shot(page, 'cheio', 'dxf-regiao-escolhida', tag);
+  await page.getByRole('button', { name: 'Criar fachada' }).click();
+  await page.waitForURL(/\/geometria\/[^/]+$/);
+  await sleep(500);
+  await rec.shot(page, 'cheio', 'dxf-regiao-criada', tag);
+}
+
 /** Fachada nova criada direto do desenho, sem cadastro prévio. */
 async function dxfNewFacade(page, rec, tag, root, facadeUrl) {
   const projectUrl = facadeUrl.replace(/\/fachadas\/f1$/, '');
@@ -66,6 +101,7 @@ async function dxfNewFacade(page, rec, tag, root, facadeUrl) {
   await page.waitForURL(/\/geometria\/[^/]+$/);
   await sleep(500);
   await rec.shot(page, 'cheio', 'dxf-nova-criada', tag);
+  await dxfRegions(page, rec, tag, projectUrl);
 }
 
 async function dxfErrors(page, rec, tag, facadeUrl) {
