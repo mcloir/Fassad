@@ -10,7 +10,7 @@ import {
   type Facade,
 } from '@fassad/core';
 import { Button, Card, ErrorText, Field, Input, Segmented, Select } from '../ui/kit';
-import { decimalToField, formatMmOne } from '../ui/format';
+import { formatMmOne, parseDecimal } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
 import { VALUE_MODES, valueText } from './MapMarkers';
 import type { Decision } from './useDecision';
@@ -133,7 +133,7 @@ export function PointsCard({
   );
 }
 
-const RELIEF_TEXT = { protrusion: 'saliência', recess: 'reentrância', flush: 'alinhado' } as const;
+const RELIEF_TEXT = { protrusion: 'à frente da', recess: 'atrás da', flush: 'sobre a' } as const;
 
 /** Leitura do arame no ponto crítico: medida, saliência ou reentrância e a medida depois do corte. */
 function WireReading({ d, startMm }: { d: Decision; startMm: number }) {
@@ -144,9 +144,15 @@ function WireReading({ d, startMm }: { d: Decision; startMm: number }) {
   return (
     <div className="space-y-1 text-sm">
       <p>
-        Medida do arame ao substrato: <b>{formatMmOne(m)}</b>, {RELIEF_TEXT[reliefKind(m, startMm)]}
-        {dev !== 0 && <> de {formatMmOne(Math.abs(dev))}</>} em relação aos {formatMmOne(startMm)}{' '}
-        do arame à referência.
+        Medida do arame ao substrato: <b>{formatMmOne(m)}</b>
+        {dev === 0 ? (
+          <>, na referência de {formatMmOne(startMm)}.</>
+        ) : (
+          <>
+            , {formatMmOne(Math.abs(dev))} {RELIEF_TEXT[reliefKind(m, startMm)]} referência de{' '}
+            {formatMmOne(startMm)} (distância do arame guia à referência).
+          </>
+        )}
       </p>
       {cut > 0 && (
         <p>
@@ -221,8 +227,9 @@ export function CriticalCard({
           {res?.ok ? (
             <div className="space-y-2">
               <p className="text-sm">
-                Δ = {d.draft.eMin} (espessura mínima) − {decimalToField(point.point.tMm)} (espessura
-                do ponto no levantamento) − {d.draft.cut} (corte) ={' '}
+                Δ = {formatMmOne(parseDecimal(d.draft.eMin) ?? 0)} (espessura mínima) −{' '}
+                {formatMmOne(point.point.tMm)} (espessura do ponto no levantamento) −{' '}
+                {formatMmOne(parseDecimal(d.draft.cut) ?? 0)} (corte) ={' '}
                 <b>{formatMmOne(res.deltaMm)}</b>
               </p>
               <p className="text-sm">

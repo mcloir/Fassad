@@ -10,7 +10,7 @@ import {
 } from '@fassad/core';
 import { Card, Columns, Empty, PageHeader, Segmented, Toolbar, Workspace } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
-import { formatMm } from '../ui/format';
+import { formatMm, formatMmOne } from '../ui/format';
 import { formatM } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
 import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
@@ -82,10 +82,10 @@ function MapView({
     <>
       <PageHeader title={`Mapa: ${facade.nome}`} back={back} />
       <p className="text-sm text-slate-600 dark:text-slate-300">
-        {project.nome} · perfil «{project.perfil.nome}»: camada de {formatMm(limits.minimaMm)} a{' '}
-        {formatMm(limits.maximaMm)}, total até {formatMm(limits.totalMaximaMm)}, valor de partida{' '}
-        {formatMm(surface.startMm)} (arame guia à referência). Plano de acabamento a{' '}
-        {formatMm(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
+        {project.nome} · perfil «{project.perfil.nome}»: camada de {formatMmOne(limits.minimaMm)} a{' '}
+        {formatMmOne(limits.maximaMm)}, total até {formatMmOne(limits.totalMaximaMm)}, valor de
+        partida {formatMmOne(surface.startMm)} (arame guia à referência). Plano de acabamento a{' '}
+        {formatMmOne(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
       </p>
       <Toolbar>
         <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
