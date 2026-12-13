@@ -26,7 +26,7 @@ export const PROFILE_GROUPS: ReadonlyArray<{ title: string; fields: ProfileField
         path: 'partida.padraoMm',
         label: 'Valor de partida padrão',
         unit: 'mm',
-        hint: 'Afastamento do arame em relação à face de projeto. A fachada pode ter o seu.',
+        hint: 'Distância do arame guia ao ponto conhecido da fachada (a referência, na cabeça ou na base). A fachada pode ter a sua.',
       },
     ],
   },

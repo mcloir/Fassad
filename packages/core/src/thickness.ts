@@ -20,7 +20,8 @@ function assertFinite(value: number, name: string) {
 
 /**
  * Espessura disponível no ponto: `t = m − d₀`, em que `m` é a distância medida do arame de prumo
- * até a base e `d₀` é o valor de partida (afastamento do arame em relação à face de projeto).
+ * até o substrato e `d₀` é o valor de partida (distância do arame guia à referência, o ponto conhecido
+ * da fachada; ADR 0023).
  */
 export function thicknessMm(measuredMm: number, startOffsetMm: number): number {
   assertFinite(measuredMm, 'medida');
