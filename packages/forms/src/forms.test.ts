@@ -344,3 +344,35 @@ describe('payload do QR (um só lugar)', () => {
     expect(parseQrPayload(null)).toBeNull();
   });
 });
+
+describe('paginação: o total impresso bate com as folhas geradas', () => {
+  it('para várias combinações de arames, pavimentos e bases', () => {
+    const base = facade();
+    for (const nWires of [1, 2, 9, 17, 30]) {
+      for (const nFloors of [1, 3, 8]) {
+        for (const band of [null, 300]) {
+          const wires = Array.from({ length: nWires }, (_, i) => ({
+            ...base.arames[0]!,
+            id: `w${i}`,
+            rotulo: `A${i + 1}`,
+            xMm: i * 1500,
+          }));
+          const floors = Array.from({ length: nFloors }, (_, i) => ({
+            ...base.pavimentos[0]!,
+            id: `p${i}`,
+            nome: `P${i + 1}`,
+            cotaMm: i * 3000,
+          }));
+          const pages = layout(
+            facade({ arames: wires, pavimentos: floors, pontos: [] }),
+            profile(band),
+          );
+          pages.forEach((p, i) => {
+            expect(p.index).toBe(i + 1);
+            expect(p.qrPayload).toContain(`:${i + 1}:${pages.length}:`);
+          });
+        }
+      }
+    }
+  });
+});

@@ -146,9 +146,27 @@ function newPage(c: Ctx, kind: 'dist' | 'med', title: string): FormPage {
   return page;
 }
 
-function distancePages(c: Ctx, wires: ReturnType<typeof sortedWires>) {
-  const rows = Math.floor((BODY_BOTTOM - BODY_TOP - 8) / ROW_H);
-  for (const group of chunk(wires.slice(1), rows)) {
+/** Largura útil da grade de medidas (mm) e alturas de cabeçalho das tabelas, em mm. */
+const GRID_WIDTH = 160;
+const DIST_HEADER = 8;
+const MEASURE_HEADER = 14;
+
+/** Capacidade de uma folha: única fonte do total de folhas e da paginação. */
+function capacity(digits: number, bases: number) {
+  const body = BODY_BOTTOM - BODY_TOP;
+  return {
+    distRows: Math.floor((body - DIST_HEADER) / ROW_H),
+    floorsPerPage: Math.max(1, Math.floor(GRID_WIDTH / ((fieldWidth(digits) + 2) * bases))),
+    measureRows: Math.floor((body - MEASURE_HEADER) / ROW_H),
+  };
+}
+
+function distancePages(
+  c: Ctx,
+  wires: ReturnType<typeof sortedWires>,
+  cap: ReturnType<typeof capacity>,
+) {
+  for (const group of chunk(wires.slice(1), cap.distRows)) {
     const page = newPage(c, 'dist', 'distância de cada arame ao anterior (mm)');
     page.texts.push(
       { x: 18, y: BODY_TOP, size: 8, text: 'Arame', bold: true },
@@ -182,12 +200,11 @@ function measurePages(
   wires: ReturnType<typeof sortedWires>,
   bases: Base[],
   digits: number,
+  cap: ReturnType<typeof capacity>,
 ) {
   const fieldW = fieldWidth(digits) + 2;
-  const perPage = Math.max(1, Math.floor(160 / (fieldW * bases.length)));
-  const rows = Math.floor((BODY_BOTTOM - BODY_TOP - 14) / ROW_H);
-  for (const floors of chunk(sortedFloors(c.facade), perPage)) {
-    for (const rowGroup of chunk(wires, rows)) {
+  for (const floors of chunk(sortedFloors(c.facade), cap.floorsPerPage)) {
+    for (const rowGroup of chunk(wires, cap.measureRows)) {
       const page = newPage(c, 'med', 'medidas do arame à base (mm)');
       page.texts.push({ x: 18, y: BODY_TOP + 6, size: 8, text: 'Arame', bold: true });
       floors.forEach((fl, fi) => {
@@ -241,13 +258,12 @@ export function buildFormLayout(input: {
   const bases: Base[] =
     profile.levantamento.faixaEstruturaMm === null ? ['alvenaria'] : ['alvenaria', 'estrutura'];
   const digits = measureDigits(profile);
-  const dist = Math.ceil(
-    Math.max(0, wires.length - 1) / Math.floor((BODY_BOTTOM - BODY_TOP - 8) / ROW_H),
-  );
-  const perPage = Math.max(1, Math.floor(160 / ((fieldWidth(digits) + 2) * bases.length)));
-  const rows = Math.floor((BODY_BOTTOM - BODY_TOP - 14) / ROW_H);
+  const cap = capacity(digits, bases.length);
+  const dist = Math.ceil(Math.max(0, wires.length - 1) / cap.distRows);
   const total =
-    dist + Math.ceil(facade.pavimentos.length / perPage) * Math.ceil(wires.length / rows);
+    dist +
+    Math.ceil(facade.pavimentos.length / cap.floorsPerPage) *
+      Math.ceil(wires.length / cap.measureRows);
   if (total > MAX_PAGES) {
     return {
       ok: false,
@@ -258,8 +274,8 @@ export function buildFormLayout(input: {
     return { ok: false, error: 'Identificador de projeto ou fachada inválido para o QR da folha.' };
   }
   const c: Ctx = { projectId: input.projectId, facade, total, pages: [] };
-  distancePages(c, wires);
-  measurePages(c, wires, bases, digits);
+  distancePages(c, wires, cap);
+  measurePages(c, wires, bases, digits, cap);
   for (const p of c.pages) {
     p.fingerprint = fingerprintOf([p.kind, ...p.fields.map((f) => `${f.key}/${f.digits}`)]);
     p.qrPayload = buildQrPayload({

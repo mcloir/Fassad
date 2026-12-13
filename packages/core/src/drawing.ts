@@ -5,6 +5,7 @@
  * não serve é contado no relatório, nunca cortado em silêncio.
  */
 import { LIMITS, polygonAreaMm2 } from './model';
+import { MAX_COORD_MM, round3 as r3 } from './units';
 import type { Profile } from './profile';
 
 export const DRAWING_UNITS = ['mm', 'cm', 'm'] as const;
@@ -146,9 +147,6 @@ export type Layout = LayoutOk | { ok: false; error: string };
 /** Tolerância geométrica (mm) para "horizontal" e "vertical", e para juntar posições vizinhas. Não é norma. */
 const SLOPE_TOL_MM = 1;
 const CLUSTER_MM = 10;
-const MAX_MM = 1_000_000;
-
-const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 interface Frame {
   ox: number;
@@ -310,7 +308,7 @@ export function interpretDrawing(d: Drawing, map: LayerMap, o: LayoutOptions): L
   if (!(width > 0) || !(height > 0)) {
     return failure('O contorno não tem largura e altura positivas a partir da origem escolhida.');
   }
-  if (width > MAX_MM || height > MAX_MM) {
+  if (width > MAX_COORD_MM || height > MAX_COORD_MM) {
     return failure('O contorno passa de 1.000 m: confira a unidade do desenho.');
   }
   const levels = floorLevels(frame, el.pavimentos, height);

@@ -4,6 +4,7 @@
  */
 import type { Facade, Opening, Wire } from './model';
 import { LIMITS } from './model';
+import { round3 as r3 } from './units';
 import { nextWireLabel, sortedWires } from './project';
 
 /** Pontos obrigatórios a menos disto de um arame travado fundem-se nele (mm; sanidade, não norma). */
@@ -29,8 +30,6 @@ export interface WireProposalInput {
   travadosMm: readonly number[];
   distanciaMaxMm: number;
 }
-
-const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /** Faixa x (mm) de cada vão, cortada à fachada. */
 function spans(input: WireProposalInput): Array<[number, number]> {

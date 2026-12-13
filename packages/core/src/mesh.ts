@@ -6,10 +6,8 @@
 import { facadeHeightMm, type Facade } from './model';
 import type { Profile } from './profile';
 import { sortedFloors } from './project';
+import { m2Rounded, roundTo } from './units';
 import { columns, forEachCellInPolygons, KIND, rows, type Surface } from './surface';
-
-const MM2_TO_M2 = 1e-6;
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 type Shape = Array<{ xMm: number; yMm: number }>;
 
@@ -78,12 +76,12 @@ export function meshQuantity(f: Facade, s: Surface, profile: Profile): MeshQuant
   const meshCells = (function* () {
     for (let i = 0; i < s.kind.length; i++) if (s.kind[i] === KIND.mesh) yield i;
   })();
-  const classificacao = round2(claim(s, covered, meshCells) * MM2_TO_M2);
+  const classificacao = m2Rounded(claim(s, covered, meshCells));
   const zones = [...f.zonasTela.map((z) => z.poligono), ...projectBands(f, profile)];
-  const projeto = round2(claim(s, covered, cellsIn(s, zones)) * MM2_TO_M2);
+  const projeto = m2Rounded(claim(s, covered, cellsIn(s, zones)));
   const drawn = f.areas.filter((a) => a.tipo === 'tela').map((a) => a.poligono);
-  const desenhada = round2(claim(s, covered, cellsIn(s, drawn)) * MM2_TO_M2);
-  const liquida = round2(classificacao + projeto + desenhada);
+  const desenhada = m2Rounded(claim(s, covered, cellsIn(s, drawn)));
+  const liquida = roundTo(classificacao + projeto + desenhada, 2);
   return withFactors(liquida, { classificacao, projeto, desenhada }, profile);
 }
 
@@ -104,8 +102,8 @@ function withFactors(
   if (perdaPct === null) faltando.push('perda');
   if (len === null) faltando.push('comprimento do rolo');
   const overlap = w !== null && lap !== null && lap < w ? w / (w - lap) : 1;
-  const bruta = round2(liquida * overlap * (1 + (perdaPct ?? 0) / 100));
-  const metros = w !== null ? round2(bruta / (w / 1000)) : null;
+  const bruta = roundTo(liquida * overlap * (1 + (perdaPct ?? 0) / 100), 2);
+  const metros = w !== null ? roundTo(bruta / (w / 1000), 2) : null;
   return {
     classificacaoM2: src.classificacao,
     projetoM2: src.projeto,
@@ -122,11 +120,14 @@ function withFactors(
 /** Soma de fachadas: líquida e bruta somam; rolos pelo total (um rolo pode atender várias fachadas). */
 export function sumMesh(list: readonly MeshQuantity[], profile: Profile): MeshQuantity {
   const add = (k: 'classificacaoM2' | 'projetoM2' | 'desenhadaM2') =>
-    round2(list.reduce((a, q) => a + q[k], 0));
+    roundTo(
+      list.reduce((a, q) => a + q[k], 0),
+      2,
+    );
   const src = {
     classificacao: add('classificacaoM2'),
     projeto: add('projetoM2'),
     desenhada: add('desenhadaM2'),
   };
-  return withFactors(round2(src.classificacao + src.projeto + src.desenhada), src, profile);
+  return withFactors(roundTo(src.classificacao + src.projeto + src.desenhada, 2), src, profile);
 }

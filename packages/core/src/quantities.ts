@@ -5,10 +5,8 @@
  * Fase 5; aqui a tela é só a "por espessura", sem transpasse nem perda.
  */
 import type { Facade, Floor, Project } from './model';
+import { m2Rounded, MM3_TO_M3 } from './units';
 import { columns, KIND, rows, type Surface } from './surface';
-
-const MM2_TO_M2 = 1e-6;
-const MM3_TO_M3 = 1e-9;
 
 export interface Bucket {
   /** Área por classe (m²): corte, camada única, camadas com tela, fora do admissível. */
@@ -93,7 +91,7 @@ function addCell(a: Acc, kind: number, area: number, t: number, s: Surface) {
  * classes somam a área revestível, as camadas somam a argamassa, e cada nível soma o de baixo.
  */
 function finish(a: Acc): Bucket {
-  const m2 = (v: number) => Math.round(v * MM2_TO_M2 * 100) / 100;
+  const m2 = m2Rounded;
   const m3 = (v: number) => Math.round(v * MM3_TO_M3 * 1000) / 1000;
   const single = m3(a.singleMortarM3);
   const fill = m3(a.fillMortarM3);

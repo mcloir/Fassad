@@ -6,6 +6,7 @@
 import { MAX_AUTO_AREAS, mergedRuns, runRect } from './areas';
 import { meshQuantity, projectBands, type MeshQuantity } from './mesh';
 import type { Area, Facade, Project, Scenario, ScenarioFacade } from './model';
+import { m2Rounded, round3 as r3 } from './units';
 import type { Profile } from './profile';
 import { facadeQuantities, type FacadeQuantities } from './quantities';
 import { buildSurface, columns, forEachCellInPolygons, KIND, rows, type Surface } from './surface';
@@ -105,7 +106,7 @@ export function findGaps(f: Facade, s: Surface, profile: Profile): Gaps {
     const c = i - r * nx;
     sums[g]! += (s.xs[c + 1]! - s.xs[c]!) * (s.ys[r + 1]! - s.ys[r]!);
   }
-  const m2 = (v: number) => Math.round(v * 1e-4) / 100;
+  const m2 = m2Rounded;
   const runs = mergedRuns(mask, nx, rows(s), (k) => k !== GAP.ok);
   const all = runs.map((run): GapRegion => ({ kind: run.kind as GapKind, ...runRect(s, run) }));
   all.sort((a, b) => b.areaM2 - a.areaM2);
@@ -151,8 +152,6 @@ export interface QuantityDiff {
   diff: number;
 }
 
-const round3 = (v: number) => Math.round(v * 1000) / 1000;
-
 /** Diferença de quantitativos entre dois lados (a − b). */
 export function compareQuantities(a: ScenarioEvaluation, b: ScenarioEvaluation): QuantityDiff[] {
   const pick = (e: ScenarioEvaluation): Record<QuantityDiff['key'], number> => ({
@@ -168,7 +167,7 @@ export function compareQuantities(a: ScenarioEvaluation, b: ScenarioEvaluation):
     key,
     a: pa[key],
     b: pb[key],
-    diff: round3(pa[key] - pb[key]),
+    diff: r3(pa[key] - pb[key]),
   }));
 }
 
@@ -199,7 +198,7 @@ export function thicknessDiff(a: Surface, b: Surface): ThicknessDiff | null {
       changed += (a.xs[c + 1]! - a.xs[c]!) * (a.ys[r + 1]! - a.ys[r]!);
     }
   }
-  return { dt, maxAbsMm: max, classChangedM2: Math.round(changed * 1e-4) / 100 };
+  return { dt, maxAbsMm: max, classChangedM2: m2Rounded(changed) };
 }
 
 /** Projeto sem o cenário (por id): operações puras sobre a lista de cenários. */

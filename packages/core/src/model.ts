@@ -7,6 +7,7 @@
  * confiável) e o registro lido do armazenamento local.
  */
 import { z } from 'zod';
+import { MAX_COORD_MM } from './units';
 import { profileSchema, SINGLE_LINE } from './profile';
 
 /** Limites de quantidade e de texto (ADR 0003). Sobem só por ADR. */
@@ -28,7 +29,6 @@ export const LIMITS = {
 } as const;
 
 /** Faixas de sanidade de entrada (barram lixo; não são parâmetro técnico). */
-const MAX_COORD_MM = 1_000_000;
 export const MAX_MEDIDA_MM = 10_000;
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);

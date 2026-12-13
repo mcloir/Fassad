@@ -3,6 +3,7 @@
  * as operações sobre as áreas desenhadas. As desenhadas passam pelo esquema do modelo ao gravar.
  */
 import type { Area, AreaType, Facade } from './model';
+import { m2Rounded } from './units';
 import { columns, KIND, rows, type Surface } from './surface';
 
 /** Região automática: retângulo de uma classe (m² já em área própria). */
@@ -81,7 +82,7 @@ export function runRect(s: Pick<Surface, 'xs' | 'ys'>, run: Run) {
       { xMm: x1, yMm: y1 },
       { xMm: x0, yMm: y1 },
     ],
-    areaM2: Math.round((x1 - x0) * (y1 - y0) * 1e-4) / 100,
+    areaM2: m2Rounded((x1 - x0) * (y1 - y0)),
   };
 }
 

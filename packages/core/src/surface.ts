@@ -4,6 +4,7 @@
  * célula cabe num só pavimento e numa só base. Interpolação bilinear entre os arames e os
  * pavimentos, sem extrapolar além dos arames das bordas. Lógica pura; medidas em mm.
  */
+import { round3 as r3 } from './units';
 import { facadeHeightMm, type Facade, type Floor, type Opening } from './model';
 import { thicknessParamsOf, type Profile } from './profile';
 import { sortedFloors, sortedWires, startOffsetMm } from './project';
@@ -69,8 +70,6 @@ export function findCell(a: Float64Array, v: number): number {
   }
   return lo;
 }
-
-const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /** Cortes de um eixo: múltiplos de `step` e os extras, sem repetição, ordenados. */
 function breakpoints(step: number, max: number, extra: number[]): Float64Array {
