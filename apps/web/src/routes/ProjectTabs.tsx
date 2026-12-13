@@ -9,6 +9,7 @@ import {
   putFacade,
   renameProject,
   writeProjectFile,
+  surveyProgress,
   type Project,
 } from '@fassad/core';
 import {
@@ -189,7 +190,7 @@ function ProjectTab({
   }
   return (
     <>
-      <PageHeader title={title ?? project.nome} back="/" />
+      <PageHeader title={title ?? project.nome} />
       {notice && <p className="text-sm text-attention">{notice}</p>}
       <ErrorText>{error}</ErrorText>
       {children(project)}
@@ -250,7 +251,7 @@ function LinksCard({
   return (
     <Card className="space-y-2">
       <h2>{title}</h2>
-      <p className="text-sm">{text}</p>
+      <p className="text-sm ui-muted">{text}</p>
       <div className="flex flex-wrap gap-2">
         {links.map((l) => (
           <LinkButton key={l.to} to={l.to} variant="secondary">
@@ -322,33 +323,66 @@ export function FormsTab() {
   );
 }
 
-/** Aba Decisão: o mapa de cada fachada, os cenários e a comparação. */
+/** Fachada da aba Decisão: andamento do levantamento e os dois caminhos (mapa e áreas). */
+function DecisionRow({
+  project,
+  facade,
+}: {
+  project: Project;
+  facade: Project['fachadas'][number];
+}) {
+  const p = surveyProgress({ fachadas: [facade] });
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
+      <div className="min-w-[8rem] flex-1">
+        <p className="font-medium">{facade.nome}</p>
+        <p className="text-xs ui-muted">
+          {p.total === 0 ? 'Sem pontos a medir' : `${p.measured} de ${p.total} pontos medidos`}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <LinkButton to={P.decisao(project.id, facade.id)} variant="secondary">
+          Mapa e ajuste
+        </LinkButton>
+        <LinkButton to={P.areas(project.id, facade.id)} variant="secondary">
+          Áreas de decisão
+        </LinkButton>
+      </div>
+    </li>
+  );
+}
+
+/** Aba Decisão: por fachada, o mapa com o ponto crítico e as áreas; e os cenários. */
 export function DecisionTab() {
   return (
     <ProjectTab title="Decisão">
       {(project) => (
-        <Columns>
-          <FacadeLinks
-            project={project}
-            title="Mapa e ajuste"
-            hint="Mapa de espessura, ajuste do plano de acabamento e inspeção por ponto."
-            to={(f) => P.decisao(project.id, f)}
-          />
-          <FacadeLinks
-            project={project}
-            title="Áreas de decisão"
-            hint="Desenhe ou aceite áreas de corte, camada única e tela."
-            to={(f) => P.areas(project.id, f)}
-          />
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Card className="space-y-2">
+            <h2>Fachadas</h2>
+            <p className="text-sm ui-muted">
+              Mapa de espessura, ponto crítico e ajuste do plano; áreas de corte, camada única e
+              tela.
+            </p>
+            {project.fachadas.length === 0 ? (
+              <Empty>Nenhuma fachada. Cadastre na aba Geometria.</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {project.fachadas.map((f) => (
+                  <DecisionRow key={f.id} project={project} facade={f} />
+                ))}
+              </ul>
+            )}
+          </Card>
           <LinksCard
             title="Cenários"
-            text="Guardam as decisões (plano de acabamento e áreas) para comparar."
+            text="Guardam as decisões (plano de acabamento e áreas) de todas as fachadas para comparar."
             links={[
               { to: P.cenarios(project.id), label: 'Abrir cenários' },
-              { to: P.comparar(project.id), label: 'Comparar' },
+              { to: P.comparar(project.id), label: 'Comparar dois cenários' },
             ]}
           />
-        </Columns>
+        </div>
       )}
     </ProjectTab>
   );
