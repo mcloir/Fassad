@@ -20,9 +20,7 @@ protuberâncias (exemplo: partida 150 mm, medida 100 mm, protuberância de 50 mm
 - **Persistência:** `cortesPontos` opcional na entrada do cenário (`{ arameId, pavimentoId, base, cortesMm > 0 }`);
   arquivos antigos seguem válidos. `scenarioFacade` aplica os cortes, então os cenários e a comparação
   usam os mesmos números. Salvar continua manual; cortes não salvos contam como "alterações não salvas".
-- **Mapa de calor:** novo modo `heat`, padrão da tela, da espessura mais fina (`negative`) à mais espessa
-  (`positive`), passando por `attention`, sobre a faixa de `t` das células. Tokens do tema, sem cor escrita
-  à mão; os valores em mm nos marcadores e a legenda com a escala dão a informação sem depender da cor.
+- **Mapa de calor:** novo modo `heat`, padrão da tela, da espessura mais fina (vermelho) à mais espessa (verde), passando por âmbar, sobre a faixa de `t` das células. Cores fixas em `ui/fixed-colors.ts` (pedido do dono: nem todo tema tem verde e vermelho); o mm nos marcadores e a legenda com a escala dão a informação sem depender da cor.
 - **Elevação × Tabela:** chave "Visualização". A tabela lista todos os pontos (do arame, relevo, corte e
   espessura total), do mais fino ao mais espesso; a escolha da linha abre o mesmo cartão "Corte no ponto".
 - **Aceitar:** o cartão pré-visualiza "depois do corte"; "Aceitar corte" grava o corte no estado de trabalho
@@ -31,8 +29,7 @@ protuberâncias (exemplo: partida 150 mm, medida 100 mm, protuberância de 50 mm
 ## Consequências
 
 - Os extremos (▲ e ▼) são reclassificados depois de cada corte: as novas protuberâncias aparecem sozinhas.
-- Em temas sem verde e vermelho na paleta (o padrão `oceano`), o par `positive`/`negative` não é verde/vermelho.
-  Decisão visual pendente com o dono: manter o par do tema ou fixar verde e vermelho para este mapa.
+- O mapa de calor é a única exceção à cor por token do tema; o resto da tela segue o tema.
 
 ## Testes
 

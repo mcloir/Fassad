@@ -4,6 +4,7 @@
  */
 import { columns, KIND, rows, type Surface } from '@fassad/core';
 import { KIND_STYLES, type Hatch } from './classes';
+import { HEAT_COLORS } from './fixed-colors';
 
 /** `heat` = mapa de calor (mais fino → mais espesso, ADR 0028); `thickness` = rampa de uma cor. */
 export type MapMode = 'heat' | 'thickness' | 'classes';
@@ -116,7 +117,7 @@ function drawKinds(f: Frame, canvas: HTMLCanvasElement, mode: MapMode) {
 /** Passos da rampa: células na mesma faixa de espessura viram um só caminho e um só preenchimento. */
 const RAMP_STEPS = 64;
 
-/** Cor do mapa de calor: do mais fino (`negative`, f = 0) ao mais espesso (`positive`, f = 1), por `attention`. */
+/** Cor do mapa de calor: do mais fino (vermelho, f = 0) ao mais espesso (verde, f = 1), por âmbar. */
 const heat = (c: [string, string, string], f: number) =>
   f < 0.5 ? ramp(c[0], c[1], f * 2) : ramp(c[1], c[2], (f - 0.5) * 2);
 
@@ -125,11 +126,7 @@ function drawRamp(f: Frame, canvas: HTMLCanvasElement, mode: MapMode) {
   if (!range) return;
   const light = css(canvas, '--color-slate-300');
   const strong = css(canvas, '--color-accent');
-  const stops: [string, string, string] = [
-    css(canvas, '--color-negative'),
-    css(canvas, '--color-attention'),
-    css(canvas, '--color-positive'),
-  ];
+  const stops: [string, string, string] = [HEAT_COLORS.thin, HEAT_COLORS.mid, HEAT_COLORS.thick];
   const span = range[1] - range[0] || 1;
   const paths = Array.from({ length: RAMP_STEPS }, () => new Path2D());
   for (let r = 0; r < f.ny; r++) {
@@ -229,5 +226,4 @@ export const RAMP_GRADIENT =
   'linear-gradient(to right, var(--color-slate-300), var(--color-accent))';
 
 /** Rampa do mapa de calor para a legenda: do mais fino ao mais espesso. */
-export const HEAT_GRADIENT =
-  'linear-gradient(to right, var(--color-negative), var(--color-attention), var(--color-positive))';
+export const HEAT_GRADIENT = `linear-gradient(to right, ${HEAT_COLORS.thin}, ${HEAT_COLORS.mid}, ${HEAT_COLORS.thick})`;
