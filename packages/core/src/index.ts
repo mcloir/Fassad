@@ -180,6 +180,17 @@ export {
   type ThicknessDiff,
 } from './scenario';
 export {
+  checkCritical,
+  criticalDelta,
+  findProminentPoint,
+  measuredPoints,
+  nearestMeasuredPoint,
+  type CriticalCheck,
+  type CriticalDelta,
+  type CriticalInput,
+  type MeasuredPoint,
+} from './critical-point';
+export {
   clampSlice,
   combineMeans,
   sliceFacade,
