@@ -258,7 +258,13 @@ function projectChecked(
   }
   if (!shapes.every((s) => s.points.every(inRange)))
     return fail('A projeção gerou uma coordenada inválida.');
-  const depths = contorno.map((s) => depthOf(mesh, f, s));
+  let deepest = -Infinity;
+  let shallowest = Infinity;
+  for (const s of contorno) {
+    const d = depthOf(mesh, f, s);
+    if (d > deepest) deepest = d;
+    if (d < shallowest) shallowest = d;
+  }
   return {
     ok: true,
     value: {
@@ -268,7 +274,7 @@ function projectChecked(
         vaos: vaos.length - refused,
         vaosApproximated: approximated,
         vaosRefused: refused,
-        depthSpreadMm: Math.max(...depths) - Math.min(...depths),
+        depthSpreadMm: deepest - shallowest,
       },
     },
   };
