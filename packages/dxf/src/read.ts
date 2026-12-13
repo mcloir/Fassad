@@ -91,6 +91,8 @@ interface Entity {
   bad: boolean;
   /** Vértices demais numa só entidade. */
   big: boolean;
+  /** Entidade do espaço papel (código 67 = 1): carimbo e molduras de folha, não a fachada. */
+  paper: boolean;
 }
 
 const blank = (type: string): Entity => ({
@@ -104,6 +106,7 @@ const blank = (type: string): Entity => ({
   bulge: false,
   bad: false,
   big: false,
+  paper: false,
 });
 
 function feed(e: Entity, p: Pair) {
@@ -113,6 +116,9 @@ function feed(e: Entity, p: Pair) {
       break;
     case 70:
       e.flags = Number(p.value.trim()) || 0;
+      break;
+    case 67:
+      e.paper = p.value.trim() === '1';
       break;
     case 10:
     case 11: {
@@ -172,7 +178,8 @@ function finish(st: State, e: Entity): boolean {
   if (e.big) return refuse(st, TOO_MANY);
   if (e.bad) return refuse(st, BAD_NUMBER);
   const closed = (e.flags & 1) === 1;
-  if (e.type === 'LINE') {
+  if (e.paper) st.ignored++;
+  else if (e.type === 'LINE') {
     if (e.pts.length === 1 && e.x2 !== null && e.y2 !== null) {
       pushShape(st, e.layer, false, [e.pts[0]!, { x: e.x2, y: e.y2 }]);
     } else st.ignored++;
@@ -226,7 +233,9 @@ function readEntities(pairs: Pairs, st: State): boolean {
       if (!r.ok) return false;
       cur = r.next;
     } else if (cur) feed(cur, p);
-    else if (st.poly && (p.code === 8 || p.code === 70)) feed(st.poly, p);
+    else if (st.poly && (p.code === 8 || p.code === 67 || p.code === 70)) {
+      feed(st.poly, p);
+    }
   }
   return false;
 }

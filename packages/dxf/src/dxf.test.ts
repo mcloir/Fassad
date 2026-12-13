@@ -285,6 +285,17 @@ describe('DXF: arquivo hostil', () => {
     expect(refused(doc(`0\nLWPOLYLINE\n8\nA\n70\n0\n${verts}`))).toContain('passa dos limites');
   });
 
+  it('entidades do espaço papel (código 67) não entram na fachada', () => {
+    const model = '0\nLINE\n8\nCONTORNO\n10\n0\n20\n0\n11\n8000\n21\n0\n';
+    const paper = '0\nLINE\n8\nCONTORNO\n67\n1\n10\n-500000\n20\n0\n11\n8000\n21\n0\n';
+    const poly =
+      '0\nPOLYLINE\n8\nCONTORNO\n67\n1\n70\n0\n0\nVERTEX\n10\n0\n20\n0\n0\nVERTEX\n10\n9\n20\n9\n0\nSEQEND\n';
+    const r = readDxf(bytes(doc(model + paper + poly)));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.shapes).toHaveLength(1);
+    expect(r.value.ignoredEntities).toBe(2);
+  });
+
   it('arquivo acima do limite de tamanho', () => {
     const big = { length: MAX_DXF_BYTES + 1 } as unknown as Uint8Array;
     expect(refused(big)).toContain('MB');
