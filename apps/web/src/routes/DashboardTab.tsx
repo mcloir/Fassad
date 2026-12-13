@@ -143,19 +143,19 @@ export function DashboardView({ project }: { project: Project }) {
             </>
           )}
         </Card>
-        <Card className="space-y-2">
-          <h2>Fachadas</h2>
-          {project.fachadas.length === 0 ? (
-            <Empty>Nenhuma fachada. Cadastre na aba Geometria.</Empty>
-          ) : (
-            <ul className="space-y-3">
-              {project.fachadas.map((f) => (
-                <FacadeThumb key={f.id} project={project} facade={f} />
-              ))}
-            </ul>
-          )}
-        </Card>
       </Columns>
+      <Card className="space-y-2">
+        <h2>Fachadas</h2>
+        {project.fachadas.length === 0 ? (
+          <Empty>Nenhuma fachada. Cadastre na aba Geometria.</Empty>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {project.fachadas.map((f) => (
+              <FacadeThumb key={f.id} project={project} facade={f} />
+            ))}
+          </ul>
+        )}
+      </Card>
     </>
   );
 }

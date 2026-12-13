@@ -76,8 +76,8 @@ export function PointsCard({
             <tr className="text-left ui-muted">
               <th className="py-1 pr-3 font-medium">Tipo</th>
               <th className="py-1 pr-3 font-medium">Ponto</th>
-              <th className="py-1 pr-3 text-right font-medium">Medida</th>
-              <th className="py-1 text-right font-medium">Espessura total</th>
+              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Medida</th>
+              <th className="whitespace-nowrap py-1 text-right font-medium">Espessura total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -94,8 +94,12 @@ export function PointsCard({
                     {pms.size > 1 && ` · ${pms.get(r.point.base)}`}
                   </button>
                 </td>
-                <td className="py-1 pr-3 text-right tabular-nums">{valueText(r, 'raw')}</td>
-                <td className="py-1 text-right tabular-nums">{valueText(r, 'total')}</td>
+                <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">
+                  {valueText(r, 'raw')}
+                </td>
+                <td className="whitespace-nowrap py-1 text-right tabular-nums">
+                  {valueText(r, 'total')}
+                </td>
               </tr>
             ))}
           </tbody>

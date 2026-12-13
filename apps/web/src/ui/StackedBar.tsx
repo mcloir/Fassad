@@ -27,7 +27,7 @@ export function StackedBar({ parts, label }: { parts: readonly BarPart[]; label:
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {parts.map((p) => (
           <li key={p.style.kind} className="flex items-center gap-1.5">
             <span

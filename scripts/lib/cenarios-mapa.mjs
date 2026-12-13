@@ -19,7 +19,7 @@ async function populated(page, rec, tag, projectUrl) {
   await page.waitForURL(/\/decisao\/[^/]+$/);
   await sleep(500);
   await rec.shot(page, 'cheio', 'mapa-classes', tag);
-  await page.getByRole('radio', { name: 'Espessura' }).click();
+  await page.getByRole('radio', { name: 'Espessura', exact: true }).click();
   await sleep(300);
   await rec.shot(page, 'cheio', 'mapa-espessura', tag);
   await page.getByRole('button', { name: 'Usar o mais saliente' }).click();
@@ -29,13 +29,12 @@ async function populated(page, rec, tag, projectUrl) {
   await sleep(500);
   await rec.shot(page, 'cheio', 'decisao-delta-aplicado', tag);
   await page.getByRole('button', { name: /^Remover$/ }).click();
-  await page.getByRole('range').fill('0');
+  await page.getByRole('button', { name: 'Zerar' }).click();
   await page.getByRole('radio', { name: 'Classes' }).click();
   await page.getByRole('application').click({ position: { x: 200, y: 260 } });
   await sleep(300);
   await rec.shot(page, 'cheio', 'mapa-inspecao', tag);
-  await page.goto(projectUrl);
-  await page.getByRole('link', { name: 'Ver quantitativos' }).click();
+  await page.goto(`${projectUrl}/relatorios`);
   await page.waitForURL(/\/relatorios$/);
   await sleep(300);
   await rec.shot(page, 'cheio', 'quantitativos-todas', tag);

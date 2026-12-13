@@ -25,9 +25,12 @@ import { useProjects } from '../state/projects';
 function useEdit(facade: Facade, setError: (e: string) => void) {
   const update = useProjects((s) => s.update);
   return async (r: PointEdit) => {
-    if (!r.ok) return void setError(r.error);
+    if (!r.ok) {
+      setError(r.error);
+      return false;
+    }
     setError('');
-    await update((p, now) => putFacade(p, r.facade, now));
+    return update((p, now) => putFacade(p, r.facade, now));
   };
 }
 
@@ -109,9 +112,10 @@ function AddPoint({ facade }: { facade: Facade }) {
     e.preventDefault();
     const mm = parseDecimal(cota);
     if (mm === null) return setError('Informe a cota em mm, maior que zero.');
-    await apply(addMeasurementPoint(facade, { id: newId(), nome, alturaMm: mm }));
-    setNome('');
-    setCota('');
+    if (await apply(addMeasurementPoint(facade, { id: newId(), nome, alturaMm: mm }))) {
+      setNome('');
+      setCota('');
+    }
   };
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)} noValidate>

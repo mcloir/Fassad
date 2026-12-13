@@ -1,5 +1,5 @@
 import type { DecisionPoint } from '@fassad/core';
-import { formatMm } from '../ui/format';
+import { formatMm, formatMmOne } from '../ui/format';
 
 export type ValueMode = 'total' | 'raw' | 'none';
 
@@ -12,7 +12,7 @@ export const VALUE_MODES: ReadonlyArray<{ value: ValueMode; label: string }> = [
 /** Texto do valor de um ponto no modo escolhido (vazio em "Nenhum"). */
 export function valueText(d: DecisionPoint, mode: ValueMode): string {
   if (mode === 'none') return '';
-  return formatMm(mode === 'raw' ? d.point.medidaMm : d.plannedMm);
+  return mode === 'raw' ? formatMmOne(d.point.medidaMm) : formatMm(d.plannedMm);
 }
 
 const HALO = { stroke: 'var(--color-surface)', strokeWidth: 3, paintOrder: 'stroke' } as const;

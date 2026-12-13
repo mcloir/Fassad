@@ -24,7 +24,7 @@ export const plannedThicknessMm = (tMm: number, deltaMm: number, floorAdjustMm =
 export interface DecisionPoint {
   key: string;
   point: MeasuredPoint;
-  /** Espessura total planejada; no ponto crítico, `e_min − c`. */
+  /** Espessura total planejada `t + Δ`; no crítico vale `e_min − c` depois de aplicar o Δ do cartão. */
   plannedMm: number;
   extreme: { kind: ExtremeKind; order: number } | null;
   critical: boolean;
@@ -54,9 +54,11 @@ export function decisionPoints(f: Facade, profile: Profile, o: DecisionOptions):
       key,
       point,
       critical,
-      plannedMm: critical
-        ? o.critical!.espessuraMinimaMm - o.critical!.cortesMm
-        : plannedThicknessMm(point.tMm, o.deltaMm, o.floorAdjustMm?.(point.pavimentoId) ?? 0),
+      plannedMm: plannedThicknessMm(
+        point.tMm,
+        o.deltaMm,
+        o.floorAdjustMm?.(point.pavimentoId) ?? 0,
+      ),
       extreme: rank ? { kind: rank.kind, order: rank.order } : null,
     };
   });

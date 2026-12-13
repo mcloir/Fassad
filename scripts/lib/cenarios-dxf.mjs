@@ -76,6 +76,8 @@ async function dxfErrors(page, rec, tag, facadeUrl) {
 
 export async function runDxfScenarios({ page, base, root, rec, tag }) {
   const facadeUrl = await exampleFacade(page, base);
+  await page.goto(facadeUrl);
+  await page.waitForURL(/\/geometria\/[^/]+$/);
   await proposal(page, rec, tag);
   await dxfErrors(page, rec, tag, facadeUrl);
   await dxfFlow(page, rec, tag, root, facadeUrl);

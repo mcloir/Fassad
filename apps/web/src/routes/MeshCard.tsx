@@ -5,7 +5,7 @@ import { formatM, formatM2 } from '../ui/units';
 /** Quantitativo de tela (ADR 0008): fontes, transpasse e perda, rolos. Os mesmos números em toda tela. */
 export function MeshCard({ mesh, title }: { mesh: MeshQuantity; title: string }) {
   const rows: Array<[string, string]> = [
-    ['Camadas com tela (classificação)', formatM2(mesh.classificacaoM2)],
+    ['Tela pelas classes de espessura', formatM2(mesh.classificacaoM2)],
     ['Zonas de tela de projeto (DXF e faixas do perfil)', formatM2(mesh.projetoM2)],
     ['Áreas de tela desenhadas', formatM2(mesh.desenhadaM2)],
     ['Área líquida de tela (união, sem dupla contagem)', formatM2(mesh.liquidaM2)],

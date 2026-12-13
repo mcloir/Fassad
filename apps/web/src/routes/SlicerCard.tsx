@@ -109,7 +109,8 @@ export function SlicerCard({
         </Button>
       </div>
       <p className="text-xs ui-muted">
-        De {formatMm(lo)} a {formatMm(hi)} (o total máximo do perfil). Valor acima disso é limitado.
+        De {formatMm(lo).replace('-', '−')} a {formatMm(hi)} (o total máximo do perfil). Valor acima
+        disso é limitado.
       </p>
       <ErrorText>{invalid ? 'Digite um número, por exemplo 2,5.' : ''}</ErrorText>
       <div className="overflow-x-auto">
@@ -117,18 +118,18 @@ export function SlicerCard({
           <thead>
             <tr className="text-left ui-muted">
               <th className="py-1 pr-3 font-medium">Item</th>
-              <th className="py-1 pr-3 text-right font-medium">Levantamento</th>
-              <th className="py-1 pr-3 text-right font-medium">Com ajuste</th>
-              <th className="py-1 text-right font-medium">Diferença</th>
+              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Levantamento</th>
+              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Com ajuste</th>
+              <th className="whitespace-nowrap py-1 text-right font-medium">Diferença</th>
             </tr>
           </thead>
           <tbody>
             {rowsOf(base, now).map(([name, a, b, d]) => (
               <tr key={name} className="border-t border-line">
                 <td className="py-1 pr-3">{name}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">{a}</td>
-                <td className="py-1 pr-3 text-right tabular-nums">{b}</td>
-                <td className="py-1 text-right tabular-nums">{d}</td>
+                <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">{a}</td>
+                <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">{b}</td>
+                <td className="whitespace-nowrap py-1 text-right tabular-nums">{d}</td>
               </tr>
             ))}
           </tbody>

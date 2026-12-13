@@ -98,7 +98,7 @@ describe('decisionPoints', () => {
     expect(d.some((x) => x.critical)).toBe(false);
   });
 
-  it('o crítico vale e_min − corte e a ordem dos extremos é a da menor espessura', () => {
+  it('o crítico segue t + Δ (vira e_min − corte ao aplicar o Δ) e a ordem dos extremos é a da menor espessura', () => {
     const target = all[0]!;
     const d = decisionPoints(f, profile, {
       deltaMm: 0,
@@ -113,7 +113,7 @@ describe('decisionPoints', () => {
     });
     const c = d.find((x) => x.critical)!;
     expect(c.key).toBe(decisionKey(target));
-    expect(c.plannedMm).toBe(17);
+    expect(c.plannedMm).toBe(target.tMm);
     const prot = d
       .filter((x) => x.extreme?.kind === 'protruding')
       .sort((a, b) => a.extreme!.order - b.extreme!.order);

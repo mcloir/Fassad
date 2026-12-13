@@ -61,13 +61,13 @@ async function imports(page, rec, tag, root, projectUrl) {
   const samples = join(root, 'samples');
   await page.goto(`${projectUrl}/formularios/conferir`);
   await rec.shot(page, 'vazio', 'levantamento-conferencia-sem-arquivo', tag);
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/formularios`);
   await pick(page, join(samples, 'levantamento-com-erros.csv'));
   await rec.shot(page, 'cheio', 'levantamento-conferencia-com-erros', tag);
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/formularios`);
   await pick(page, { name: 'planilha.csv', mimeType: 'text/csv', buffer: csvWithChange(root) });
   await rec.shot(page, 'cheio', 'levantamento-conferencia-sobrescritas', tag);
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/formularios`);
   await pick(page, join(samples, 'levantamento-sintetico.xlsx'));
   await rec.shot(page, 'cheio', 'levantamento-conferencia-xlsx', tag);
   await page.getByRole('button', { name: 'Gravar medidas' }).click();
@@ -79,7 +79,7 @@ async function imports(page, rec, tag, root, projectUrl) {
     ['levantamento-extensao-invalida', 'planilha.txt', 'text/plain', 'texto'],
   ];
   for (const [name, file, mimeType, content] of bad) {
-    await page.goto(projectUrl);
+    await page.goto(`${projectUrl}/formularios`);
     await pick(page, { name: file, mimeType, buffer: Buffer.from(content) });
     await rec.shot(page, 'erro', name, tag);
   }
@@ -90,7 +90,7 @@ async function emptyProject(page, base, rec, tag) {
   await page.goto(`${base}/projetos/novo`);
   await page.getByLabel('Nome do projeto').fill('Projeto sem arames (sintético)');
   await page.getByRole('button', { name: 'Criar projeto' }).click();
-  await page.waitForURL(/\/projetos\/[^/]+$/);
+  await page.waitForURL(/\/projetos\/(?!novo)[^/]+$/);
   const projectUrl = page.url();
   await page.goto(`${projectUrl}/geometria`);
   await page.getByLabel('Nome da nova fachada').fill('Fachada A');

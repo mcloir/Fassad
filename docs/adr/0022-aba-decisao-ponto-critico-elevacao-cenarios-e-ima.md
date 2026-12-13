@@ -53,3 +53,9 @@ na aba do mapa e um comportamento magnético nos pontos extremos.
 excluído, histerese, empate, lista vazia e entradas `NaN`/`Infinity`; `neighborPoint` nas 4 direções e sem
 vizinho; `nearestMeasuredPoint` com 2 pontos no mesmo pavimento; salvar e reabrir cenário com ponto crítico;
 referência removida ignorada e projeto ainda válido.
+
+## Emenda (BOSS, rodada 7)
+
+Antes de aplicar o Δ, o ponto crítico mostra `t + Δ` como os demais pontos (e não `e_min − c`), para a
+tabela e o mapa não misturarem planos diferentes. O alvo `e_min − c` fica no cartão do ponto crítico e
+passa a ser o valor exibido quando o Δ é aplicado (`t + Δ = e_min − c`).
