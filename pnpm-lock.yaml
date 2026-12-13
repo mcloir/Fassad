@@ -276,6 +276,12 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/modelo3d:
+    dependencies:
+      '@fassad/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/planilha:
     dependencies:
       '@fassad/core':
