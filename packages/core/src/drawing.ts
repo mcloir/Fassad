@@ -30,9 +30,9 @@ export interface DrawingShape {
 
 export interface Drawing {
   shapes: DrawingShape[];
-  /** Entidades que o leitor não interpreta (arcos, textos, blocos…): só a quantidade. */
+  /** Entidades que o leitor não interpreta (hachuras, textos, cotas, matrizes de blocos…): só a quantidade. */
   ignoredEntities: number;
-  /** Polilinhas com arco que foram aproximadas por retas. */
+  /** Arcos, círculos e polilinhas com arco aproximados por segmentos retos. */
   approximatedArcs: number;
   /** Unidade que o arquivo declara, se for uma das três aceitas. */
   suggestedUnit: DrawingUnit | null;
@@ -447,10 +447,10 @@ function layoutWarnings(d: Drawing, r: LayoutReport, hasFloorLayer: boolean): st
     out.push(`${r.recusadas} forma(s) de vão ou de tela foram recusadas: ${why.join('; ')}.`);
   }
   if (d.approximatedArcs > 0) {
-    out.push(`${d.approximatedArcs} polilinha(s) com arco foram aproximadas por retas.`);
+    out.push(`${d.approximatedArcs} arco(s), círculo(s) ou polilinha(s) com arco foram aproximados por retas.`);
   }
   if (d.ignoredEntities > 0) {
-    out.push(`${d.ignoredEntities} entidade(s) do desenho não são lidas (arcos, textos, blocos…).`);
+    out.push(`${d.ignoredEntities} entidade(s) do desenho não são lidas (hachuras, textos, cotas…).`);
   }
   return out;
 }

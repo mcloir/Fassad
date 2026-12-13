@@ -1,7 +1,8 @@
 /**
- * Leitor de DXF ASCII 2D (ADR 0007): LINE, LWPOLYLINE e POLYLINE/VERTEX viram formas neutras por
- * camada; o resto é só contado. Nenhum texto do arquivo é guardado, exceto os nomes das camadas
- * (sem caracteres de controle). Tudo é conferido e a leitura é linear.
+ * Leitor de DXF ASCII 2D (ADR 0007, ADR 0027): LINE, LWPOLYLINE, POLYLINE/VERTEX, ARC, CIRCLE e INSERT
+ * (blocos expandidos) viram formas neutras por camada; o resto é só contado. Nenhum texto do arquivo é
+ * guardado, exceto os nomes das camadas (sem caracteres de controle). Tudo é conferido e a leitura é
+ * linear; blocos são lidos da seção BLOCKS e expandidos com limite de entidades e de profundidade.
  */
 import { strFromU8 } from 'fflate';
 import {
@@ -11,6 +12,16 @@ import {
   type DrawingUnit,
   type ReadResult,
 } from '@fassad/core';
+import {
+  type Block,
+  type InsertParams,
+  type RawShape,
+  type Sink,
+  IDENTITY,
+  arcPoints,
+  circlePoints,
+  expandInsert,
+} from './blocks';
 import {
   BAD_NUMBER,
   BAD_STRUCTURE,
@@ -88,6 +99,19 @@ interface Entity {
   x2: number | null;
   y2: number | null;
   bulge: boolean;
+  /** Nome (BLOCK, INSERT). */
+  name: string;
+  /** Raio (ARC, CIRCLE). */
+  r: number | null;
+  /** ARC: ângulo inicial; INSERT: rotação (graus). */
+  a0: number | null;
+  /** ARC: ângulo final (graus). */
+  a1: number | null;
+  /** INSERT: escalas em x e y. */
+  sx: number;
+  sy: number;
+  /** Direção de extrusão invertida (código 230 < 0): espelhada, não suportada. */
+  flipped: boolean;
   bad: boolean;
   /** Vértices demais numa só entidade. */
   big: boolean;
@@ -104,6 +128,13 @@ const blank = (type: string): Entity => ({
   x2: null,
   y2: null,
   bulge: false,
+  name: '',
+  r: null,
+  a0: null,
+  a1: null,
+  sx: 1,
+  sy: 1,
+  flipped: false,
   bad: false,
   big: false,
   paper: false,
@@ -139,11 +170,40 @@ function feed(e: Entity, p: Pair) {
       if (p.code === 21) e.y2 = v;
       break;
     }
-    case 42:
-      if ((Number(p.value.trim()) || 0) !== 0) e.bulge = true;
-      break;
     default:
+      feedExtra(e, p);
   }
+}
+
+function numOrBad(e: Entity, value: string): number | null {
+  const n = num(value);
+  if (n === null) e.bad = true;
+  return n;
+}
+
+/** Códigos de INSERT: escalas e rotação (o 42 é o bulge nas demais entidades). */
+function feedInsert(e: Entity, p: Pair) {
+  if (p.code === 41) e.sx = numOrBad(e, p.value) ?? 1;
+  else if (p.code === 42) e.sy = numOrBad(e, p.value) ?? 1;
+  else if (p.code === 50) e.a0 = numOrBad(e, p.value);
+}
+
+/** Códigos de ARC e CIRCLE: raio e ângulos. */
+function feedArc(e: Entity, p: Pair) {
+  if (p.code === 40) e.r = numOrBad(e, p.value);
+  else if (p.code === 50 && e.type === 'ARC') e.a0 = numOrBad(e, p.value);
+  else if (p.code === 51 && e.type === 'ARC') e.a1 = numOrBad(e, p.value);
+}
+
+/** Códigos de nome, de ARC, CIRCLE e INSERT, e o bulge da polilinha. */
+function feedExtra(e: Entity, p: Pair) {
+  const arc = e.type === 'ARC' || e.type === 'CIRCLE';
+  const ins = e.type === 'INSERT';
+  if (p.code === 2) e.name = cleanLayerName(p.value);
+  else if (p.code === 230 && (arc || ins)) e.flipped = (num(p.value) ?? 0) < 0;
+  else if (ins) feedInsert(e, p);
+  else if (arc) feedArc(e, p);
+  else if (p.code === 42) e.bulge ||= (Number(p.value.trim()) || 0) !== 0;
 }
 
 interface State {
@@ -153,6 +213,12 @@ interface State {
   vertices: number;
   ignored: number;
   arcs: number;
+  /** Definições de bloco lidas da seção BLOCKS (nomes anônimos, "*…", não entram). */
+  blocks: Map<string, Block>;
+  /** Bloco em definição (entre BLOCK e ENDBLK); suas entidades têm contagem própria. */
+  block: Block | null;
+  blockEntities: number;
+  blockVertices: number;
   insUnits: number | null;
   /** POLYLINE aberta, esperando VERTEX até SEQEND. */
   poly: Entity | null;
@@ -171,27 +237,110 @@ function refuse(st: State, error: string): false {
   return false;
 }
 
+const inRange = (p: DrawingPoint) => Math.abs(p.x) <= MAX_COORD && Math.abs(p.y) <= MAX_COORD;
+
+/** Forma no desenho: confere coordenada, vértices e camadas antes de guardar. */
+function pushChecked(st: State, s: RawShape): boolean {
+  for (const p of s.points) if (!inRange(p)) return refuse(st, BAD_NUMBER);
+  if (st.vertices + s.points.length > MAX_VERTICES) return refuse(st, TOO_MANY);
+  pushShape(st, s.layer, s.closed, s.points);
+  if (s.arc) st.arcs++;
+  return st.layers.size <= MAX_LAYERS || refuse(st, TOO_MANY);
+}
+
+/** Destino das formas de um INSERT expandido; cada forma e cada INSERT aninhado contam como entidade. */
+function sinkOf(st: State): Sink {
+  return {
+    visit: () => ++st.entities <= MAX_ENTITIES || refuse(st, TOO_MANY),
+    emit: (layer, closed, points, arc) =>
+      ++st.entities > MAX_ENTITIES
+        ? refuse(st, TOO_MANY)
+        : pushChecked(st, { layer, closed, points, arc }),
+    skip: (count) => {
+      st.ignored += count;
+    },
+  };
+}
+
+function arcShape(e: Entity): RawShape | null {
+  const c = e.pts[0];
+  if (!c || e.pts.length !== 1 || e.r === null || e.flipped) return null;
+  const circle = e.type === 'CIRCLE';
+  if (!circle && (e.a0 === null || e.a1 === null)) return null;
+  const points = circle ? circlePoints(c.x, c.y, e.r) : arcPoints(c.x, c.y, e.r, e.a0!, e.a1!);
+  return points && { layer: e.layer, closed: circle, points, arc: true };
+}
+
+/** Entidade lida → forma neutra, ou null se não é uma entidade 2D suportada. */
+function shapeOf(e: Entity): RawShape | null {
+  if (e.type === 'LINE') {
+    const [a] = e.pts;
+    if (e.pts.length !== 1 || !a || e.x2 === null || e.y2 === null) return null;
+    return { layer: e.layer, closed: false, points: [a, { x: e.x2, y: e.y2 }], arc: false };
+  }
+  if (e.type === 'LWPOLYLINE' || e.type === 'POLYLINE') {
+    // POLYLINE 3D (8), malha (16) e face (64) não são elevação 2D.
+    if (e.pts.length < 2 || (e.type === 'POLYLINE' && (e.flags & (8 | 16 | 64)) !== 0)) return null;
+    return { layer: e.layer, closed: (e.flags & 1) === 1, points: e.pts, arc: e.bulge };
+  }
+  return e.type === 'ARC' || e.type === 'CIRCLE' ? arcShape(e) : null;
+}
+
+/** Entidade sem forma: conta como ignorada (no bloco, junto do bloco, até ele ser inserido). */
+function skipOne(st: State): true {
+  if (st.block) st.block.ignored++;
+  else st.ignored++;
+  return true;
+}
+
+function openBlock(st: State, e: Entity): boolean {
+  if (++st.blockEntities > MAX_ENTITIES) return refuse(st, TOO_MANY);
+  if (e.bad) return refuse(st, BAD_NUMBER);
+  const block: Block = { base: e.pts[0] ?? { x: 0, y: 0 }, shapes: [], inserts: [], ignored: 0 };
+  if (!e.name.startsWith('*')) st.blocks.set(e.name, block);
+  st.block = block;
+  return true;
+}
+
+function finishInsert(st: State, e: Entity): boolean {
+  const p = e.pts[0];
+  // Matriz de inserções (código 70 > 1 = colunas) e espelho por extrusão não são suportados.
+  if (e.pts.length !== 1 || !p || e.flipped || e.flags > 1) return skipOne(st);
+  const ins: InsertParams = {
+    name: e.name,
+    layer: e.layer,
+    x: p.x,
+    y: p.y,
+    sx: e.sx,
+    sy: e.sy,
+    rotDeg: e.a0 ?? 0,
+  };
+  if (st.block) {
+    st.block.inserts.push(ins);
+    return true;
+  }
+  return expandInsert(st.blocks, ins, IDENTITY, '0', 0, sinkOf(st));
+}
+
 /** Fecha a entidade lida e a transforma em forma (ou a conta como ignorada). Devolve false se passou do limite. */
 function finish(st: State, e: Entity): boolean {
-  st.entities++;
-  if (st.entities > MAX_ENTITIES) return refuse(st, TOO_MANY);
-  if (e.big) return refuse(st, TOO_MANY);
+  if (e.type === 'BLOCK') return openBlock(st, e);
+  if (e.type === 'ENDBLK') {
+    st.block = null;
+    return true;
+  }
+  const count = st.block ? ++st.blockEntities : ++st.entities;
+  if (count > MAX_ENTITIES || e.big) return refuse(st, TOO_MANY);
   if (e.bad) return refuse(st, BAD_NUMBER);
-  const closed = (e.flags & 1) === 1;
-  if (e.paper) st.ignored++;
-  else if (e.type === 'LINE') {
-    if (e.pts.length === 1 && e.x2 !== null && e.y2 !== null) {
-      pushShape(st, e.layer, false, [e.pts[0]!, { x: e.x2, y: e.y2 }]);
-    } else st.ignored++;
-  } else if (e.type === 'LWPOLYLINE' || e.type === 'POLYLINE') {
-    // POLYLINE 3D (8), malha (16) e face (64) não são elevação 2D.
-    const unsupported = e.type === 'POLYLINE' && (e.flags & (8 | 16 | 64)) !== 0;
-    if (e.pts.length >= 2 && !unsupported) {
-      if (e.bulge) st.arcs++;
-      pushShape(st, e.layer, closed, e.pts);
-    } else st.ignored++;
-  } else st.ignored++;
-  return st.vertices <= MAX_VERTICES && st.layers.size <= MAX_LAYERS ? true : refuse(st, TOO_MANY);
+  if (e.paper) return skipOne(st);
+  if (e.type === 'INSERT') return finishInsert(st, e);
+  const shape = shapeOf(e);
+  if (!shape) return skipOne(st);
+  if (!st.block) return pushChecked(st, shape);
+  st.blockVertices += shape.points.length;
+  if (st.blockVertices > MAX_VERTICES) return refuse(st, TOO_MANY);
+  st.block.shapes.push(shape);
+  return true;
 }
 
 /** Trata o início de uma entidade (código 0); devolve false se algum limite estourou. */
@@ -266,6 +415,10 @@ function newState(): State {
     vertices: 0,
     ignored: 0,
     arcs: 0,
+    blocks: new Map(),
+    block: null,
+    blockEntities: 0,
+    blockVertices: 0,
     insUnits: null,
     poly: null,
     error: null,
@@ -285,9 +438,10 @@ function readSections(pairs: Pairs, st: State): { entities: boolean } | { error:
     const section = name.value.trim();
     if (section === 'ENTITIES') sawEntities = true;
     const ok =
-      section === 'ENTITIES'
+      section === 'ENTITIES' || section === 'BLOCKS'
         ? readEntities(pairs, st)
         : skipSection(pairs, st, section === 'HEADER');
+    st.block = null;
     if (!ok) return { error: st.error ?? BAD_STRUCTURE };
   }
 }

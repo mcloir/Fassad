@@ -1,9 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import {
-  addFloorLines,
-  interpretDrawing,
-  PROJECTED_LAYER_MAP,
-} from '@fassad/core';
+import { addFloorLines, interpretDrawing, PROJECTED_LAYER_MAP } from '@fassad/core';
 import { FILE_TOO_LARGE_OBJ, MAX_OBJ_BYTES, type ObjUnit, type UpAxis } from '@fassad/modelo3d';
 import { readChosenBytes } from '../ui/file';
 import { parseDecimal } from '../ui/format';

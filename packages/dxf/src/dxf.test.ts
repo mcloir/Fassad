@@ -50,13 +50,14 @@ describe('DXF sintético', () => {
     await expect(sampleDxf()).toMatchFileSnapshot('../../../samples/fachada-sintetica.dxf');
   });
 
-  it('é lido com as camadas e a unidade declaradas; texto, arco e círculo são só contados', () => {
+  it('é lido com as camadas e a unidade declaradas; arco e círculo viram formas, só o texto é contado', () => {
     const d = sample();
     expect(d.suggestedUnit).toBe('mm');
     expect(new Set(d.shapes.map((s) => s.layer))).toEqual(
-      new Set(Object.values(SAMPLE_LAYERS).slice(0, 5)),
+      new Set(Object.values(SAMPLE_LAYERS)),
     );
-    expect(d.ignoredEntities).toBe(3);
+    expect(d.ignoredEntities).toBe(1);
+    expect(d.approximatedArcs).toBe(2);
     expect(JSON.stringify(d)).not.toContain('Anotação');
   });
 
@@ -462,5 +463,192 @@ describe('escritor de DXF (Fase 8)', () => {
         },
       ]),
     ).not.toThrow();
+  });
+});
+
+describe('ARC, CIRCLE e blocos (ADR 0027)', () => {
+  type P = Array<[number, string | number]>;
+  const ok = (text: string) => {
+    const r = read(text);
+    if (!r.ok) throw new Error(r.error);
+    return r.value;
+  };
+  const err = (text: string) => {
+    const r = read(text);
+    return r.ok ? '' : r.error;
+  };
+  const arc = (a0: number, a1: number, extra: P = [], r = 100) =>
+    pairs([0, 'ARC'], [8, 'A'], [10, 0], [20, 0], [40, r], [50, a0], [51, a1], ...extra);
+  const block = (name: string, bx: number, by: number, inner: string) =>
+    `${pairs([0, 'BLOCK'], [8, '0'], [2, name], [70, 0], [10, bx], [20, by])}\n${inner}\n${pairs([0, 'ENDBLK'], [8, '0'])}`;
+  const insert = (name: string, layer: string, x: number, y: number, extra: P = []) =>
+    pairs([0, 'INSERT'], [8, layer], [2, name], [10, x], [20, y], ...extra);
+  const docB = (blocks: string, entities: string) =>
+    `0\nSECTION\n2\nBLOCKS\n${blocks}\n0\nENDSEC\n${doc(entities)}`;
+  const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
+
+  it('ARC vira polilinha de segmentos de 1°, do ângulo inicial ao final', () => {
+    const d = ok(doc(arc(0, 90)));
+    const s = d.shapes[0]!;
+    expect(s.closed).toBe(false);
+    expect(s.points).toHaveLength(91);
+    near(s.points[0]!.x, 100);
+    near(s.points[0]!.y, 0);
+    near(s.points[90]!.x, 0);
+    near(s.points[90]!.y, 100);
+    expect(d.approximatedArcs).toBe(1);
+    expect(d.ignoredEntities).toBe(0);
+  });
+
+  it('ARC que cruza 0° e arco curto mantêm o mínimo de dois segmentos', () => {
+    expect(ok(doc(arc(350, 10))).shapes[0]!.points).toHaveLength(21);
+    const tiny = ok(doc(arc(0, 1))).shapes[0]!.points;
+    expect(tiny).toHaveLength(3);
+    expect(ok(doc(arc(0, 1))).shapes[0]!.points).toHaveLength(3);
+  });
+
+  it('ARC sem abertura, sem raio positivo ou espelhado é ignorado e contado', () => {
+    expect(ok(doc(arc(90, 90))).ignoredEntities).toBe(1);
+    expect(ok(doc(arc(0, 90, [], 0))).ignoredEntities).toBe(1);
+    expect(ok(doc(arc(0, 90, [], -5))).ignoredEntities).toBe(1);
+    expect(ok(doc(arc(0, 90, [[230, -1]]))).ignoredEntities).toBe(1);
+    expect(ok(doc(arc(0, 90, [[230, 1]]))).shapes).toHaveLength(1);
+    expect(ok(doc(pairs([0, 'ARC'], [8, 'A'], [10, 0], [20, 0], [40, 5]))).ignoredEntities).toBe(1);
+  });
+
+  it('CIRCLE vira polígono fechado de 360 lados; raio inválido recusa o arquivo', () => {
+    const c = ok(doc(pairs([0, 'CIRCLE'], [8, 'A'], [10, 5], [20, 6], [40, 10])));
+    expect(c.shapes[0]!.closed).toBe(true);
+    expect(c.shapes[0]!.points).toHaveLength(360);
+    near(c.shapes[0]!.points[0]!.x, 15);
+    near(c.shapes[0]!.points[0]!.y, 6);
+    expect(err(doc(pairs([0, 'CIRCLE'], [8, 'A'], [10, 0], [20, 0], [40, 'x'])))).toContain(
+      'coordenada inválida',
+    );
+  });
+
+  it('ARC fora da faixa de coordenadas é recusado', () => {
+    const far = pairs([0, 'CIRCLE'], [8, 'A'], [10, 1e9], [20, 0], [40, 1e9]);
+    expect(err(doc(far))).toContain('coordenada inválida');
+  });
+
+  it('INSERT aplica ponto-base, escala, rotação e inserção; camada 0 herda a do INSERT', () => {
+    const inner = `${line('0', 10, 10, 20, 10)}\n${line('PROPRIA', 10, 10, 20, 10)}`;
+    const d = ok(
+      docB(block('B', 10, 10, inner), insert('B', 'L', 100, 200, [[41, 2], [42, 2], [50, 90]])),
+    );
+    expect(d.shapes.map((s) => s.layer)).toEqual(['L', 'PROPRIA']);
+    const s = d.shapes[0]!;
+    near(s.points[0]!.x, 100);
+    near(s.points[0]!.y, 200);
+    near(s.points[1]!.x, 100);
+    near(s.points[1]!.y, 220);
+    expect(d.ignoredEntities).toBe(0);
+  });
+
+  it('INSERT com escalas diferentes e negativa (espelho) transforma cada eixo', () => {
+    const d = ok(
+      docB(block('B', 0, 0, line('0', 1, 1, 2, 3)), insert('B', 'L', 0, 0, [[41, -2], [42, 3]])),
+    );
+    const [a, b] = d.shapes[0]!.points;
+    expect([a!.x, a!.y, b!.x, b!.y]).toEqual([-2, 3, -4, 9]);
+  });
+
+  it('o mesmo bloco inserido duas vezes gera duas cópias; bloco sem INSERT não gera nada', () => {
+    const b = block('B', 0, 0, line('0', 0, 0, 1, 0));
+    const two = ok(docB(b, `${insert('B', 'L', 0, 0)}\n${insert('B', 'L', 50, 0)}`));
+    expect(two.shapes.map((s) => s.points[0]!.x)).toEqual([0, 50]);
+    expect(ok(docB(b, line('A', 0, 0, 1, 1))).shapes).toHaveLength(1);
+  });
+
+  it('blocos aninhados compõem as transformações', () => {
+    const inner = block('B', 0, 0, line('0', 0, 0, 1, 0));
+    const outer = block('A', 0, 0, insert('B', '0', 5, 0));
+    const d = ok(docB(`${inner}\n${outer}`, insert('A', 'L', 100, 0)));
+    expect(d.shapes).toHaveLength(1);
+    expect(d.shapes[0]!.layer).toBe('L');
+    expect(d.shapes[0]!.points.map((p) => p.x)).toEqual([105, 106]);
+  });
+
+  it('bloco que se insere a si mesmo termina e é contado como ignorado', () => {
+    const d = ok(docB(block('A', 0, 0, insert('A', '0', 0, 0)), insert('A', 'L', 0, 0)));
+    expect(d.shapes).toHaveLength(0);
+    expect(d.ignoredEntities).toBe(1);
+  });
+
+  it('a profundidade máxima de aninhamento é 8: 8 níveis expandem, 9 não', () => {
+    const chain = (levels: number) => {
+      const parts = [block('B0', 0, 0, line('0', 0, 0, 1, 0))];
+      for (let k = 1; k <= levels; k++) parts.push(block(`B${k}`, 0, 0, insert(`B${k - 1}`, '0', 0, 0)));
+      return parts.join('\n');
+    };
+    expect(ok(docB(chain(7), insert('B7', 'L', 0, 0))).shapes).toHaveLength(1);
+    const deep = ok(docB(chain(8), insert('B8', 'L', 0, 0)));
+    expect(deep.shapes).toHaveLength(0);
+    expect(deep.ignoredEntities).toBe(1);
+  });
+
+  it('explosão de blocos (10 inserções por nível) é recusada pelo limite de entidades', () => {
+    const parts = [block('B0', 0, 0, line('0', 0, 0, 1, 0))];
+    const ten = (n: string) => Array.from({ length: 10 }, () => insert(n, '0', 0, 0)).join('\n');
+    for (let k = 1; k <= 6; k++) parts.push(block(`B${k}`, 0, 0, ten(`B${k - 1}`)));
+    expect(err(docB(parts.join('\n'), insert('B6', 'L', 0, 0)))).toContain('passa dos limites');
+  });
+
+  it('bloco ausente, anônimo, escala nula, matriz de inserções e espelho são ignorados', () => {
+    const b = block('B', 0, 0, line('0', 0, 0, 1, 0));
+    const anon = block('*U1', 0, 0, line('0', 0, 0, 1, 0));
+    const run = (e: string) => ok(docB(`${b}\n${anon}`, e));
+    expect(run(insert('NAO-EXISTE', 'L', 0, 0)).ignoredEntities).toBe(1);
+    expect(run(insert('*U1', 'L', 0, 0)).ignoredEntities).toBe(1);
+    expect(run(insert('B', 'L', 0, 0, [[41, 0]])).ignoredEntities).toBe(1);
+    expect(run(insert('B', 'L', 0, 0, [[70, 2]])).ignoredEntities).toBe(1);
+    expect(run(insert('B', 'L', 0, 0, [[230, -1]])).ignoredEntities).toBe(1);
+    expect(run(insert('B', 'L', 0, 0, [[70, 1]])).shapes).toHaveLength(1);
+  });
+
+  it('escala inválida recusa o arquivo; resultado fora da faixa também', () => {
+    const b = block('B', 0, 0, line('0', 1e9, 0, 0, 0));
+    expect(err(docB(b, insert('B', 'L', 0, 0, [[41, 'abc']])))).toContain('coordenada inválida');
+    expect(err(docB(b, insert('B', 'L', 0, 0, [[41, 1e9]])))).toContain('coordenada inválida');
+    const base = pairs([0, 'BLOCK'], [8, '0'], [2, 'C'], [10, 'x'], [20, 0]);
+    const badBase = `${base}\n${pairs([0, 'ENDBLK'], [8, '0'])}`;
+    expect(err(docB(badBase, line('A', 0, 0, 1, 1)))).toContain('coordenada inválida');
+  });
+
+  it('entidade sem forma dentro do bloco só conta como ignorada quando o bloco é inserido', () => {
+    const hatch = pairs([0, 'HATCH'], [8, '0']);
+    const b = block('B', 0, 0, `${hatch}\n${line('0', 0, 0, 1, 0)}`);
+    expect(ok(docB(b, line('A', 0, 0, 1, 1))).ignoredEntities).toBe(0);
+    expect(ok(docB(b, `${insert('B', 'L', 0, 0)}\n${insert('B', 'L', 9, 0)}`)).ignoredEntities).toBe(2);
+  });
+
+  it('entidades de espaço papel (código 67) continuam ignoradas, inclusive ARC e INSERT', () => {
+    const b = block('B', 0, 0, line('0', 0, 0, 1, 0));
+    expect(ok(doc(arc(0, 90, [[67, 1]]))).ignoredEntities).toBe(1);
+    expect(ok(docB(b, insert('B', 'L', 0, 0, [[67, 1]]))).shapes).toHaveLength(0);
+  });
+
+  it('o limite de entidades de bloco inclui o cabeçalho: MAX-1 linhas passam, MAX recusam', () => {
+    const one = line('A', 0, 0, 1, 1);
+    const wrap = (n: number) => docB(block('B', 0, 0, `${one}\n`.repeat(n).trimEnd()), one);
+    expect(ok(wrap(MAX_ENTITIES - 1)).shapes).toHaveLength(1);
+    expect(err(wrap(MAX_ENTITIES))).toContain('passa dos limites');
+  });
+});
+
+describe('erro da aproximação de arcos', () => {
+  it('a flecha máxima fica abaixo de 0,0000381·r, e os segmentos continuam limitados', () => {
+    for (const r of [100, 5000]) {
+      const txt = doc(pairs([0, 'ARC'], [8, 'A'], [10, 0], [20, 0], [40, r], [50, 0], [51, 359]));
+      const res = read(txt);
+      if (!res.ok) throw new Error(res.error);
+      const pts = res.value.shapes[0]!.points;
+      expect(pts.length).toBeLessThanOrEqual(361);
+      const a = pts[0]!;
+      const b = pts[1]!;
+      const sag = r - Math.hypot((a.x + b.x) / 2, (a.y + b.y) / 2);
+      expect(sag).toBeLessThan(0.0000381 * r);
+    }
   });
 });
