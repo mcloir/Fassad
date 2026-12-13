@@ -35,6 +35,37 @@ describe('repositório', () => {
     }
   });
 
+  it('formatos de modelo 3D e CAD são ignorados pelo git (nada de projeto real por engano)', () => {
+    const exts = [
+      'obj',
+      'mtl',
+      'ifc',
+      'ifczip',
+      'ifcxml',
+      'skp',
+      'skb',
+      'stl',
+      'fbx',
+      'dae',
+      '3ds',
+      '3dm',
+      'gltf',
+      'glb',
+      'blend',
+      'dgn',
+      'step',
+      'stp',
+      'iges',
+      'rvt',
+      'ply',
+    ];
+    for (const ext of exts) {
+      const r = spawnSync('git', ['check-ignore', '-q', `modelo.${ext}`]);
+      expect(r.status, ext).toBe(0);
+    }
+    expect(tracked().filter((f) => new RegExp(`\\.(${exts.join('|')})$`, 'i').test(f))).toEqual([]);
+  });
+
   it('nenhum DXF, DWG, PDF ou planilha rastreado fora de samples/', () => {
     const outside = tracked().filter(
       (f) => /\.(dwg|dxf|pdf|xlsx?|xlsm|csv)$/i.test(f) && !f.startsWith('samples/'),

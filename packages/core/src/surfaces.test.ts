@@ -65,7 +65,10 @@ describe('groupSurfaces', () => {
   });
 
   it('triângulo de área zero e vértice repetido são descartados e contados', () => {
-    const m = mesh(wall(0, 1000, 0, 1000), { v: [0, 0, 0, 1, 0, 0, 2, 0, 0, 5, 5, 5], t: [0, 1, 2, 3, 3, 3] });
+    const m = mesh(wall(0, 1000, 0, 1000), {
+      v: [0, 0, 0, 1, 0, 0, 2, 0, 0, 5, 5, 5],
+      t: [0, 1, 2, 3, 3, 3],
+    });
     expect(groups(m).degenerate).toBe(2);
   });
 
@@ -75,11 +78,16 @@ describe('groupSurfaces', () => {
     bad({ vertices: [0, 0, 0, 1, 0, 0, 1, 0, 1], triangles: [0, 1, 3] });
     bad({ vertices: [0, 0, 0, 1, 0, 0, 1, 0, 1], triangles: [0, 1] });
     bad({ vertices: [2e6, 0, 0, 1, 0, 0, 1, 0, 1], triangles: [0, 1, 2] });
-    bad({ vertices: [0, 0, 0], triangles: { length: (SURFACE_LIMITS.maxTriangles + 1) * 3 } as never });
+    bad({
+      vertices: [0, 0, 0],
+      triangles: { length: (SURFACE_LIMITS.maxTriangles + 1) * 3 } as never,
+    });
   });
 
   it('teto de superfícies: as menores saem e são contadas', () => {
-    const parts = Array.from({ length: SURFACE_LIMITS.maxSurfaces + 3 }, (_, i) => wall(0, 100, 0, 100, i * 100));
+    const parts = Array.from({ length: SURFACE_LIMITS.maxSurfaces + 3 }, (_, i) =>
+      wall(0, 100, 0, 100, i * 100),
+    );
     const g = groups(mesh(...parts));
     expect(g.surfaces).toHaveLength(SURFACE_LIMITS.maxSurfaces);
     expect(g.omitted).toBe(3);
@@ -101,13 +109,20 @@ describe('projectSurfaces', () => {
   it('gera o mesmo layout que um desenho de elevação: largura, altura, pavimentos e vão', () => {
     const { m, set } = setup();
     const { big, small } = ids(set);
-    const r = projectSurfaces(m, set, { contorno: [big], vaos: [small], pisosMm: [3000, 6000], invert: false });
+    const r = projectSurfaces(m, set, {
+      contorno: [big],
+      vaos: [small],
+      pisosMm: [3000, 6000],
+      invert: false,
+    });
     if (!r.ok) throw new Error(r.error);
     const layout = interpretDrawing(r.value.drawing, PROJECTED_LAYER_MAP, opts);
     expect(layout.ok).toBe(true);
     if (!layout.ok) return;
     expect(layout.larguraMm).toBe(10_000);
-    expect(layout.pavimentos.map((p: { alturaMm: number }) => p.alturaMm)).toEqual([3000, 3000, 3000]);
+    expect(layout.pavimentos.map((p: { alturaMm: number }) => p.alturaMm)).toEqual([
+      3000, 3000, 3000,
+    ]);
     expect(layout.vaos).toHaveLength(1);
     expect(r.value.report.depthSpreadMm).toBe(0);
     expect(r.value.report.vaosApproximated).toBe(0);
@@ -117,11 +132,27 @@ describe('projectSurfaces', () => {
   it('invert espelha x', () => {
     const { m, set } = setup();
     const { big, small } = ids(set);
-    const a = projectSurfaces(m, set, { contorno: [big], vaos: [small], pisosMm: [], invert: false });
-    const b = projectSurfaces(m, set, { contorno: [big], vaos: [small], pisosMm: [], invert: true });
+    const a = projectSurfaces(m, set, {
+      contorno: [big],
+      vaos: [small],
+      pisosMm: [],
+      invert: false,
+    });
+    const b = projectSurfaces(m, set, {
+      contorno: [big],
+      vaos: [small],
+      pisosMm: [],
+      invert: true,
+    });
     if (!a.ok || !b.ok) throw new Error('falhou');
-    const xa = a.value.drawing.shapes.at(-1)!.points.map((p) => p.x).sort((p, q) => p - q);
-    const xb = b.value.drawing.shapes.at(-1)!.points.map((p) => -p.x).sort((p, q) => p - q);
+    const xa = a.value.drawing.shapes
+      .at(-1)!
+      .points.map((p) => p.x)
+      .sort((p, q) => p - q);
+    const xb = b.value.drawing.shapes
+      .at(-1)!
+      .points.map((p) => -p.x)
+      .sort((p, q) => p - q);
     expect(xb).toEqual(xa);
   });
 
@@ -136,7 +167,8 @@ describe('projectSurfaces', () => {
   it('recusa: sem contorno, id inexistente, piso inválido, piso demais', () => {
     const { m, set } = setup();
     const base: ProjectionInput = { contorno: [0], vaos: [], pisosMm: [], invert: false };
-    const no = (i: Partial<ProjectionInput>) => expect(projectSurfaces(m, set, { ...base, ...i }).ok).toBe(false);
+    const no = (i: Partial<ProjectionInput>) =>
+      expect(projectSurfaces(m, set, { ...base, ...i }).ok).toBe(false);
     no({ contorno: [] });
     no({ contorno: [99] });
     no({ vaos: [99] });
@@ -149,13 +181,20 @@ describe('projectSurfaces', () => {
     const slab = { v: [0, 0, 0, 1000, 0, 0, 1000, 1000, 0, 0, 1000, 0], t: [0, 1, 2, 0, 2, 3] };
     const side = { v: [0, 0, 0, 0, 1000, 0, 0, 1000, 1000, 0, 0, 1000], t: [0, 1, 2, 0, 2, 3] };
     const a = mesh(slab);
-    expect(projectSurfaces(a, groups(a), { contorno: [0], vaos: [], pisosMm: [], invert: false }).ok).toBe(false);
+    expect(
+      projectSurfaces(a, groups(a), { contorno: [0], vaos: [], pisosMm: [], invert: false }).ok,
+    ).toBe(false);
     const b = mesh(wall(0, 3000, 0, 3000), side);
-    expect(projectSurfaces(b, groups(b), { contorno: [0, 1], vaos: [], pisosMm: [], invert: false }).ok).toBe(false);
+    expect(
+      projectSurfaces(b, groups(b), { contorno: [0, 1], vaos: [], pisosMm: [], invert: false }).ok,
+    ).toBe(false);
   });
 
   it('vão não paralelo é descartado e contado', () => {
-    const m = mesh(wall(0, 5000, 0, 3000), { v: [0, 0, 0, 0, 1000, 0, 0, 1000, 1000, 0, 0, 1000], t: [0, 1, 2, 0, 2, 3] });
+    const m = mesh(wall(0, 5000, 0, 3000), {
+      v: [0, 0, 0, 0, 1000, 0, 0, 1000, 1000, 0, 0, 1000],
+      t: [0, 1, 2, 0, 2, 3],
+    });
     const set = groups(m);
     const r = projectSurfaces(m, set, { contorno: [0], vaos: [1], pisosMm: [], invert: false });
     if (!r.ok) throw new Error(r.error);
@@ -175,7 +214,10 @@ describe('projectSurfaces', () => {
     const o = [0, 4000, 4000, 0];
     const i = [1000, 3000, 3000, 1000];
     const v: number[] = [];
-    for (const [xs, zs] of [[o, o.map((_, k) => [0, 0, 4000, 4000][k]!)], [i, i.map((_, k) => [1000, 1000, 3000, 3000][k]!)]] as const) {
+    for (const [xs, zs] of [
+      [o, o.map((_, k) => [0, 0, 4000, 4000][k]!)],
+      [i, i.map((_, k) => [1000, 1000, 3000, 3000][k]!)],
+    ] as const) {
       xs.forEach((x, k) => v.push(x, -50, zs[k]!));
     }
     const ring = { v, t: [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7] };
@@ -186,4 +228,32 @@ describe('projectSurfaces', () => {
     expect(r.value.report.vaosApproximated).toBe(1);
     expect(r.value.drawing.shapes.find((x) => x.layer === 'vaos')!.points).toHaveLength(4);
   });
+
+  it('superfície enorme (centenas de milhares de triângulos) projeta sem estourar a pilha', () => {
+    const n = 360; // grade n x n de quadrados = 2·n² triângulos (259.200)
+    const vertices: number[] = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) vertices.push(i * 10, 0, j * 10);
+    const triangles: number[] = [];
+    const at = (i: number, j: number) => j * (n + 1) + i;
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        triangles.push(
+          at(i, j),
+          at(i + 1, j),
+          at(i + 1, j + 1),
+          at(i, j),
+          at(i + 1, j + 1),
+          at(i, j + 1),
+        );
+      }
+    }
+    const m: TriMesh = {
+      vertices: Float64Array.from(vertices),
+      triangles: Uint32Array.from(triangles),
+    };
+    const set = groups(m);
+    expect(set.surfaces).toHaveLength(1);
+    const r = projectSurfaces(m, set, { contorno: [0], vaos: [], pisosMm: [], invert: false });
+    expect(r.ok ? 'ok' : r.error).toBe('ok');
+  }, 30_000);
 });

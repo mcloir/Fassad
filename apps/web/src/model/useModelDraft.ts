@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { interpretDrawing, PROJECTED_LAYER_MAP, projectSurfaces } from '@fassad/core';
 import { FILE_TOO_LARGE_OBJ, MAX_OBJ_BYTES, type ObjUnit, type UpAxis } from '@fassad/modelo3d';
 import { readChosenBytes } from '../ui/file';
@@ -58,7 +58,9 @@ export function useModelDraft() {
     setPicked({ of: data, map: next });
   };
 
-  const pisos = useMemo(() => parseFloors(floors), [floors]);
+  // A projeção acompanha a digitação das cotas sem travar a tela a cada tecla.
+  const deferredFloors = useDeferredValue(floors);
+  const pisos = useMemo(() => parseFloors(deferredFloors), [deferredFloors]);
   const projection = useMemo(() => {
     if (!data || pisos === null) return null;
     const ids = (role: Role) => [...roles].filter(([, r]) => r === role).map(([id]) => id);

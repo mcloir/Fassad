@@ -56,12 +56,14 @@ export const UNIT_MM: Readonly<Record<ObjUnit, number>> = { mm: 1, cm: 10, m: 10
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 const INTEGER = /^[+-]?\d+$/;
 
-/** Nome limpo: sem controle, sem espaços nas pontas, até 64 caracteres. */
+/** Controle, formato (inclui direção de texto e invisíveis) e separadores de linha e parágrafo. */
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+/** Nome limpo: sem controle nem caractere invisível ou de direção, sem espaços nas pontas, até 64. */
 export function cleanName(raw: string): string {
   let out = '';
   for (const ch of raw) {
-    const c = ch.codePointAt(0) ?? 0;
-    if (c < 32 || (c >= 127 && c < 160)) continue;
+    if (HIDDEN.test(ch)) continue;
     out += ch;
     if (out.length >= MAX_NAME_CHARS) break;
   }

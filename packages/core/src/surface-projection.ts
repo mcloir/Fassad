@@ -6,10 +6,22 @@
 import type { Drawing, DrawingShape, LayerMap } from './drawing';
 import type { ReadResult } from './project-file';
 import { MAX_COORD_MM } from './units';
-import { meshError, vertexAt, weldVertices, type MeshSurface, type SurfaceSet, type TriMesh, type Vec3 } from './surfaces';
+import {
+  meshError,
+  vertexAt,
+  weldVertices,
+  type MeshSurface,
+  type SurfaceSet,
+  type TriMesh,
+  type Vec3,
+} from './surfaces';
 
 /** Camadas sintéticas do desenho projetado e o mapeamento que as liga aos elementos. */
-export const PROJECTED_LAYERS = { contorno: 'contorno', pavimentos: 'pavimentos', vaos: 'vaos' } as const;
+export const PROJECTED_LAYERS = {
+  contorno: 'contorno',
+  pavimentos: 'pavimentos',
+  vaos: 'vaos',
+} as const;
 export const PROJECTED_LAYER_MAP: LayerMap = {
   contorno: [PROJECTED_LAYERS.contorno],
   pavimentos: [PROJECTED_LAYERS.pavimentos],
@@ -70,7 +82,12 @@ function meanNormal(list: readonly MeshSurface[]): Vec3 {
     for (let k = 0; k < 3; k++) sum[k] = sum[k]! + sign * s.areaMm2 * s.normal[k]!;
   }
   const l = Math.hypot(sum[0], sum[1], sum[2]);
-  return l < NORMAL_EPSILON * Math.max(1, list.reduce((a, s) => a + s.areaMm2, 0))
+  return l <
+    NORMAL_EPSILON *
+      Math.max(
+        1,
+        list.reduce((a, s) => a + s.areaMm2, 0),
+      )
     ? [0, 0, 0]
     : [sum[0] / l, sum[1] / l, sum[2] / l];
 }
@@ -84,7 +101,9 @@ function frameOf(contorno: readonly MeshSurface[], invert: boolean): ReadResult<
   const cosSpread = Math.cos(rad(PROJECTION_LIMITS.maxSpreadDeg));
   for (const s of contorno) {
     if (Math.abs(s.normal[0] * m[0] + s.normal[1] * m[1] + s.normal[2] * m[2]) < cosSpread) {
-      return fail('As superfícies escolhidas não são paralelas: trate cada plano como uma fachada.');
+      return fail(
+        'As superfícies escolhidas não são paralelas: trate cada plano como uma fachada.',
+      );
     }
   }
   const sign = invert ? -1 : 1;
@@ -96,9 +115,15 @@ type Pt = { x: number; y: number };
 const project = (f: Frame, p: Vec3): Pt => ({ x: dot2(p, f.u), y: p[2] });
 
 function boxOf(points: readonly Pt[]) {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  // Laço acumulador: `Math.min(...pontos)` estoura a pilha com centenas de milhares de pontos.
+  const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+  for (const p of points) {
+    if (p.x < box.x0) box.x0 = p.x;
+    if (p.x > box.x1) box.x1 = p.x;
+    if (p.y < box.y0) box.y0 = p.y;
+    if (p.y > box.y1) box.y1 = p.y;
+  }
+  return box;
 }
 
 function surfacePoints(mesh: TriMesh, f: Frame, s: MeshSurface): Pt[] {
@@ -155,7 +180,10 @@ function rectangle(b: ReturnType<typeof boxOf>): Pt[] {
 }
 
 const inRange = (p: Pt) =>
-  Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) <= MAX_COORD_MM && Math.abs(p.y) <= MAX_COORD_MM;
+  Number.isFinite(p.x) &&
+  Number.isFinite(p.y) &&
+  Math.abs(p.x) <= MAX_COORD_MM &&
+  Math.abs(p.y) <= MAX_COORD_MM;
 
 function pick(set: SurfaceSet, ids: readonly number[]): MeshSurface[] | null {
   const out: MeshSurface[] = [];
@@ -174,17 +202,16 @@ function depthOf(mesh: TriMesh, f: Frame, s: MeshSurface): number {
   return sum / s.triangles.length;
 }
 
-export function projectSurfaces(
+function projectChecked(
   mesh: TriMesh,
   set: SurfaceSet,
   input: ProjectionInput,
 ): ReadResult<Projection> {
-  const error = meshError(mesh);
-  if (error) return fail(error);
   const contorno = pick(set, input.contorno);
   const vaos = pick(set, input.vaos);
   if (!contorno || !vaos) return fail('Superfície escolhida não existe na lista.');
-  if (contorno.length === 0) return fail('Escolha ao menos uma superfície para o contorno da fachada.');
+  if (contorno.length === 0)
+    return fail('Escolha ao menos uma superfície para o contorno da fachada.');
   if (input.pisosMm.length > PROJECTION_LIMITS.maxFloorLines) return fail('Linhas de piso demais.');
   if (input.pisosMm.some((z) => !Number.isFinite(z) || Math.abs(z) > MAX_COORD_MM)) {
     return fail('Há uma cota de piso inválida.');
@@ -192,14 +219,14 @@ export function projectSurfaces(
   const framed = frameOf(contorno, input.invert);
   if (!framed.ok) return framed;
   const f = framed.value;
-  const w = weldVertices(mesh);
+  const w = weldOf(mesh);
   const rep: number[] = [];
-  w.forEach((id, i) => rep[id] ??= i);
+  w.forEach((id, i) => (rep[id] ??= i));
   const shapes: DrawingShape[] = [];
   const outer: Pt[] = [];
   for (const s of contorno) {
     const pts = surfacePoints(mesh, f, s);
-    outer.push(...pts);
+    for (const p of pts) outer.push(p);
     shapes.push({ layer: PROJECTED_LAYERS.contorno, closed: true, points: rectangle(boxOf(pts)) });
   }
   const box = boxOf(outer);
@@ -223,10 +250,14 @@ export function projectSurfaces(
     shapes.push({
       layer: PROJECTED_LAYERS.pavimentos,
       closed: false,
-      points: [{ x: box.x0, y: z }, { x: box.x1, y: z }],
+      points: [
+        { x: box.x0, y: z },
+        { x: box.x1, y: z },
+      ],
     });
   }
-  if (!shapes.every((s) => s.points.every(inRange))) return fail('A projeção gerou uma coordenada inválida.');
+  if (!shapes.every((s) => s.points.every(inRange)))
+    return fail('A projeção gerou uma coordenada inválida.');
   const depths = contorno.map((s) => depthOf(mesh, f, s));
   return {
     ok: true,
@@ -241,4 +272,33 @@ export function projectSurfaces(
       },
     },
   };
+}
+
+/** Soldagem por malha, calculada uma vez: marcar papéis e cotas não refaz o trabalho de leitura. */
+const welds = new WeakMap<object, Uint32Array>();
+const checked = new WeakSet<object>();
+function weldOf(mesh: TriMesh): Uint32Array {
+  let w = welds.get(mesh);
+  if (!w) {
+    w = weldVertices(mesh);
+    welds.set(mesh, w);
+  }
+  return w;
+}
+
+export function projectSurfaces(
+  mesh: TriMesh,
+  set: SurfaceSet,
+  input: ProjectionInput,
+): ReadResult<Projection> {
+  try {
+    if (!checked.has(mesh)) {
+      const error = meshError(mesh);
+      if (error) return fail(error);
+      checked.add(mesh);
+    }
+    return projectChecked(mesh, set, input);
+  } catch {
+    return fail('Não foi possível projetar as superfícies escolhidas.');
+  }
 }

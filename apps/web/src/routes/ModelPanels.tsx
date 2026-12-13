@@ -139,7 +139,12 @@ export function SurfaceTable({ set, names, roles, onRole }: TableProps) {
             <div className="min-w-48 flex-1 text-sm">
               <div className="font-medium">
                 Superfície {s.id + 1}
-                {names[s.id] ? ` · ${names[s.id]}` : ''}
+                {names[s.id] ? (
+                  <>
+                    {' '}
+                    · <bdi>{names[s.id]}</bdi>
+                  </>
+                ) : null}
               </div>
               <div className="text-xs ui-muted tabular-nums">
                 {formatM2(s.areaMm2 / 1e6)} · {formatM(s.max[0] - s.min[0])} ×{' '}

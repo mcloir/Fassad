@@ -116,7 +116,14 @@ describe('readObj: arquivo hostil', () => {
   });
 
   it('índice zero, fora de faixa, negativo demais, texto, enorme', () => {
-    for (const f of ['f 0 1 2', 'f 1 2 4', 'f -4 1 2', 'f a b c', 'f 1 2 99999999999999999999', 'f 1 2']) {
+    for (const f of [
+      'f 0 1 2',
+      'f 1 2 4',
+      'f -4 1 2',
+      'f a b c',
+      'f 1 2 99999999999999999999',
+      'f 1 2',
+    ]) {
       bad(`${triangle}${f}\n`);
     }
   });
@@ -171,8 +178,14 @@ describe('readObj: arquivo hostil', () => {
     for (const text of hostile) expect(bad(text)).not.toContain(secret);
   });
 
+  it('nome sem direção de texto, invisíveis nem separadores', () => {
+    expect(cleanName('A\u202EB\u2066C\u200BD\uFEFFE\u2028F\u2029G')).toBe('ABCDEFG');
+  });
+
   it('nome com HTML e fórmula vira só texto limpo (sem controle)', () => {
-    expect(cleanName('<img onerror=x>\u0007=HYPERLINK("a")')).toBe('<img onerror=x>=HYPERLINK("a")');
+    expect(cleanName('<img onerror=x>\u0007=HYPERLINK("a")')).toBe(
+      '<img onerror=x>=HYPERLINK("a")',
+    );
   });
 });
 
