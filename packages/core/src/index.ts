@@ -208,6 +208,7 @@ export {
   POINTS_HEADER,
   quantitiesTable,
   QUANTITIES_HEADER,
+  reportFileName,
   reportParameters,
   type DrawPath,
   type DrawPoint,

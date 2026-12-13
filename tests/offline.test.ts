@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildServiceWorker, injectCspMeta } from '../apps/web/precache-plugin';
+import { injectCspMeta } from '../apps/web/csp-plugin';
+import { buildServiceWorker } from '../apps/web/precache-plugin';
 
 const template = readFileSync(new URL('../apps/web/sw-template.js', import.meta.url), 'utf8');
 

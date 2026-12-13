@@ -8,6 +8,7 @@ import {
   pointsByFacade,
   pointsTable,
   quantitiesTable,
+  reportFileName,
   reportParameters,
   sumBuckets,
   sumMesh,
@@ -100,7 +101,7 @@ export function ExportCard({ project }: { project: Project }) {
     run((now) => {
       const r = reportFor(project, scenarioId, now);
       if (!r.ok) return r.error;
-      downloadFile(`fassad-relatorio-${localIsoDate(now)}.pdf`, r.bytes, 'application/pdf');
+      downloadFile(reportFileName(now), r.bytes, 'application/pdf');
     });
   const quantities = (kind: 'csv' | 'xlsx') =>
     run((now) => {

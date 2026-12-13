@@ -124,6 +124,9 @@ export function quantitiesTable(
   return rows;
 }
 
+/** Nome neutro do relatório PDF. */
+export const reportFileName = (now: Date) => `fassad-relatorio-${localIsoDate(now)}.pdf`;
+
 export const exportTableName = (kind: 'pontos' | 'quantitativos', ext: 'csv' | 'xlsx', now: Date) =>
   `fassad-${kind}-${localIsoDate(now)}.${ext}`;
 

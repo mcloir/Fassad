@@ -14,7 +14,7 @@ import {
   type MeshQuantity,
   type Surface,
 } from '@fassad/core';
-import { PageCanvas, textWidth, type HatchKind, type Rgb } from './canvas';
+import { PageCanvas, textWidth, type Box, type HatchKind, type Rgb } from './canvas';
 import { PAGE_H, PAGE_W } from './layout';
 import { assemblePdf } from './pdf-doc';
 
@@ -128,8 +128,6 @@ function sampleGrid(s: Surface): Grid | null {
   }
   return { cols, rows: rws, cell, widthMm, heightMm };
 }
-
-type Box = readonly [number, number, number, number];
 
 /** Retângulos (com agrupamento horizontal) das células que o filtro aceita, em mm de página. */
 function runs(

@@ -19,26 +19,11 @@ export function buildServiceWorker(
     .replace('__VERSION__', version.replace(/[^\w]/g, ''));
 }
 
-/** Insere a CSP como meta no HTML (sem frame-ancestors, que meta não suporta): vale mesmo em host que não repete os cabeçalhos. */
-export function injectCspMeta(html: string, csp: string): string {
-  const policy = csp
-    .split(';')
-    .map((d) => d.trim())
-    .filter((d) => d && !d.startsWith('frame-ancestors'))
-    .join('; ');
-  if (/[<>"]/.test(policy)) throw new Error('CSP inválida para meta.');
-  return html.replace(
-    '<head>',
-    `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
-  );
-}
-
 /** Gera `sw.js` no build com a lista exata dos arquivos do app (nomes com hash) e a versão pelo conteúdo. */
-export function precachePlugin(csp: string): Plugin {
+export function precachePlugin(): Plugin {
   return {
     name: 'fassad-precache',
     apply: 'build',
-    transformIndexHtml: (html) => injectCspMeta(html, csp),
     generateBundle(_options, bundle) {
       const template = readFileSync(new URL('./sw-template.js', import.meta.url), 'utf8');
       const hash = createHash('sha256');

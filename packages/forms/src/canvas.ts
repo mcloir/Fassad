@@ -6,6 +6,7 @@ import { PAGE_H } from './layout';
 import { n, pdfText, PT } from './pdf-doc';
 
 export type Rgb = readonly [number, number, number];
+export type Box = readonly [number, number, number, number];
 export type HatchKind = 'none' | 'diagonal' | 'cross' | 'vertical' | 'dots';
 
 const BLACK: Rgb = [0, 0, 0];
@@ -53,23 +54,18 @@ export class PageCanvas {
   }
 
   /** Vários retângulos de uma vez (um só caminho): preenchimento e/ou recorte para hachura. */
-  rects(list: readonly (readonly [number, number, number, number])[]): string {
+  rects(list: readonly Box[]): string {
     return list
       .map(([x, y, w, h]) => `${px(x)} ${py(y + h)} ${n(w * PT)} ${n(h * PT)} re`)
       .join(' ');
   }
 
-  fillRects(list: readonly (readonly [number, number, number, number])[], c: Rgb) {
+  fillRects(list: readonly Box[], c: Rgb) {
     if (list.length) this.out += `${col(c)} rg ${this.rects(list)} f\n`;
   }
 
   /** Hachura (linhas pretas finas) só dentro das áreas dadas. */
-  hatch(
-    list: readonly (readonly [number, number, number, number])[],
-    box: readonly [number, number, number, number],
-    kind: HatchKind,
-    gap = 1.6,
-  ) {
+  hatch(list: readonly Box[], box: Box, kind: HatchKind, gap = 1.6) {
     if (kind === 'none' || list.length === 0) return;
     const [bx, by, bw, bh] = box;
     this.out += `q ${this.rects(list)} W n 0 G 0.15 w 0 g\n`;
