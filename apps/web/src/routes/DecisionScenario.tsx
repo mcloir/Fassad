@@ -14,11 +14,16 @@ import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import type { Decision } from './useDecision';
 
-/** O cenário com o estado de trabalho desta fachada (Δ e ponto crítico); áreas e ajustes por pavimento ficam. */
+/** O cenário com o estado de trabalho desta fachada (Δ, ponto crítico e cortes por ponto); áreas e ajustes por pavimento ficam. */
 function withWork(sc: Scenario, facade: Facade, d: Decision): Scenario {
   const entry = { ...entryOrDefault(sc, facade.id), deltaMm: d.delta };
   delete entry.pontoCritico;
-  return putScenarioFacade(sc, d.critical ? { ...entry, pontoCritico: d.critical } : entry);
+  delete entry.cortesPontos;
+  return putScenarioFacade(sc, {
+    ...entry,
+    ...(d.critical ? { pontoCritico: d.critical } : {}),
+    ...(d.cuts.length > 0 ? { cortesPontos: d.cuts } : {}),
+  });
 }
 
 /** Cenário ativo da aba Decisão: abrir, salvar como novo e atualizar (sempre manual). */

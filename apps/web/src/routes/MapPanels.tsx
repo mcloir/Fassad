@@ -1,7 +1,7 @@
 import type { FacadeQuantities, Inspection, Surface } from '@fassad/core';
 import { Card, Empty } from '../ui/kit';
 import { CLASS_LABEL, KIND_LABEL, KIND_STYLES, swatchStyle } from '../ui/classes';
-import { RAMP_GRADIENT, thicknessRange, type MapMode } from '../ui/map-draw';
+import { HEAT_GRADIENT, RAMP_GRADIENT, thicknessRange, type MapMode } from '../ui/map-draw';
 import { formatMm, formatMmOne as oneDecimal } from '../ui/format';
 import { formatLevel, formatM2 } from '../ui/units';
 
@@ -39,12 +39,16 @@ export function MapLegend({
   return (
     <Card className="space-y-3">
       <h2>Legenda</h2>
-      {mode === 'thickness' && (
+      {mode !== 'classes' && (
         <div className="space-y-1">
-          <p className="text-sm font-medium">Espessura t (mm)</p>
+          <p className="text-sm font-medium">
+            {mode === 'heat'
+              ? 'Espessura t (mm): mais fino à esquerda, mais espesso à direita'
+              : 'Espessura t (mm)'}
+          </p>
           <div
             className="h-3 rounded-sm border border-line"
-            style={{ backgroundImage: RAMP_GRADIENT }}
+            style={{ backgroundImage: mode === 'heat' ? HEAT_GRADIENT : RAMP_GRADIENT }}
             aria-hidden
           />
           <div className="flex justify-between text-xs tabular-nums ui-muted">
@@ -76,7 +80,7 @@ export function MapLegend({
           </li>
         ))}
       </ul>
-      {mode === 'thickness' && (
+      {mode !== 'classes' && (
         <p className="text-xs ui-muted">
           Neste modo as classes não têm cor própria: troque para "Classes" para vê-las com cor e
           hachura.

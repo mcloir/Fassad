@@ -192,6 +192,7 @@ export {
   type CriticalInput,
   type MeasuredPoint,
 } from './critical-point';
+export { applyPointCuts, checkPointCut, type PointCut } from './point-cuts';
 export { facadeExtremes, rankExtremes, type ExtremeKind, type RankedPoint } from './extremes';
 export {
   clampSlice,

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
+  applyPointCuts,
   checkCritical,
   criticalDelta,
+  decisionKey,
   decisionPoints,
   nearestMeasuredPoint,
   findProminentPoint,
@@ -10,6 +12,7 @@ import {
   type DecisionPoint,
   type Facade,
   type MeasuredPoint,
+  type PointCut,
   type Profile,
   type Project,
   type Scenario,
@@ -26,10 +29,20 @@ export interface CriticalDraft {
   eMin: string;
 }
 
+/** Cortes em ordem fixa (por ponto), para comparar com o cenário sem depender da ordem de edição. */
+const sortedCuts = (cuts: readonly PointCut[]) =>
+  [...cuts].sort((a, b) => decisionKey(a).localeCompare(decisionKey(b)));
+
 const draftOf = (c: CriticalPointDecision): CriticalDraft => ({
   point: { arameId: c.arameId, pavimentoId: c.pavimentoId, base: c.base },
   cut: decimalToField(c.cortesMm),
   eMin: decimalToField(c.espessuraMinimaMm),
+});
+
+const pickPoint = (p: Pick<MeasuredPoint, 'arameId' | 'pavimentoId' | 'base'>) => ({
+  arameId: p.arameId,
+  pavimentoId: p.pavimentoId,
+  base: p.base,
 });
 
 /** Valores do rascunho com reserva (0 e o mínimo da camada) enquanto o texto não é número válido. */
@@ -107,17 +120,24 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
   const [magnet, setMagnet] = useState(true);
   const [extremesBase, setExtremesBase] = useState<Base | null>(null);
   const [reload, setReload] = useState(0);
+  const [cuts, setCuts] = useState<PointCut[]>([]);
   const scenario: Scenario | null = project.cenarios.find((c) => c.id === scenarioId) ?? null;
   const entry: ScenarioFacade | undefined = scenario?.fachadas.find(
     (e) => e.fachadaId === facade.id,
   );
 
   const critical = draft ? criticalFrom(draft, profile.camadas.minimaMm) : null;
+  const criticalKey = draft ? decisionKey(draft.point) : null;
+  // A fachada depois dos cortes por ponto (ADR 0028); o corte do ponto crítico já entra no Δ.
+  const cutFacade = useMemo(
+    () => applyPointCuts(facade, cuts, criticalKey),
+    [facade, cuts, criticalKey],
+  );
   const points: DecisionPoint[] = useMemo(
-    () => decisionPoints(facade, profile, { deltaMm: delta, critical, extremesBase }),
+    () => decisionPoints(cutFacade, profile, { deltaMm: delta, critical, extremesBase }),
     // `critical` é derivado de `draft`; depender dele evita recriar a lista a cada render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [facade, profile, delta, draft, extremesBase],
+    [cutFacade, profile, delta, draft, extremesBase],
   );
   const criticalPoint = points.find((p) => p.critical) ?? null;
   const { result, check } = evaluateCritical(criticalPoint, draft, profile);
@@ -129,6 +149,16 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
       cut: '0',
       eMin: decimalToField(profile.camadas.minimaMm),
     });
+  /** Aceita (mm > 0) ou remove (mm ≤ 0 ou vazio) o corte de um ponto; o mapa recalcula na hora. */
+  const setCut = (
+    p: Pick<MeasuredPoint, 'arameId' | 'pavimentoId' | 'base'>,
+    mm: number | null,
+  ) => {
+    const key = decisionKey(p);
+    const rest = cuts.filter((c) => decisionKey(c) !== key);
+    const next = mm !== null && mm > 0 ? [...rest, { ...pickPoint(p), cortesMm: mm }] : rest;
+    setCuts(sortedCuts(next));
+  };
   const loadScenario = (id: string | null) => {
     const sc = project.cenarios.find((c) => c.id === id);
     const e = sc?.fachadas.find((x) => x.fachadaId === facade.id);
@@ -136,11 +166,13 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     const a = sc ? null : anchoredStart(facade, profile);
     setDelta(sc ? (e?.deltaMm ?? 0) : a!.delta);
     setDraft(e?.pontoCritico ? draftOf(e.pontoCritico) : (a?.draft ?? null));
+    setCuts(sortedCuts(e?.cortesPontos ?? []));
     setReload((n) => n + 1);
   };
   const dirty =
     delta !== (entry?.deltaMm ?? 0) ||
-    JSON.stringify(critical) !== JSON.stringify(entry?.pontoCritico ?? null);
+    JSON.stringify(critical) !== JSON.stringify(entry?.pontoCritico ?? null) ||
+    JSON.stringify(cuts) !== JSON.stringify(sortedCuts(entry?.cortesPontos ?? []));
 
   return {
     delta,
@@ -152,6 +184,9 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     result,
     check,
     points,
+    cuts,
+    cutFacade,
+    setCut,
     scenario,
     entry,
     dirty,
@@ -165,8 +200,9 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     extremesBase,
     setExtremesBase,
     useSelected: () =>
-      selected && chooseCritical(nearestMeasuredPoint(facade, profile, selected.xMm, selected.yMm)),
-    useProminent: () => chooseCritical(findProminentPoint(facade, profile)),
+      selected &&
+      chooseCritical(nearestMeasuredPoint(cutFacade, profile, selected.xMm, selected.yMm)),
+    useProminent: () => chooseCritical(findProminentPoint(cutFacade, profile)),
   };
 }
 export type Decision = ReturnType<typeof useDecision>;

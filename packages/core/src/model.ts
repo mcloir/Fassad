@@ -106,6 +106,15 @@ export const areaSchema = z.strictObject({
 
 const delta = z.number().min(-LIMITS.deltaMm).max(LIMITS.deltaMm);
 
+/** Corte decidido num ponto medido, além do ponto crítico (ADR 0028): `m' = m + corte`. */
+export const pointCutSchema = z.strictObject({
+  arameId: id,
+  pavimentoId: id,
+  /** Id do ponto de medição. */
+  base: id,
+  cortesMm: z.number().gt(0).max(LIMITS.deltaMm),
+});
+
 /** Decisões de um cenário sobre uma fachada (ADR 0009). */
 /** Ponto crítico decidido num cenário (ADR 0017 e 0022): o ponto medido, o corte e a espessura mínima. */
 export const criticalPointSchema = z.strictObject({
@@ -128,6 +137,8 @@ export const scenarioFacadeSchema = z.strictObject({
   areas: z.array(areaSchema).max(LIMITS.areas),
   /** Ponto crítico que originou o Δ; opcional. Referência a ponto removido é ignorada (ADR 0022). */
   pontoCritico: criticalPointSchema.optional(),
+  /** Cortes por ponto nas protuberâncias (ADR 0028); opcional, arquivos antigos seguem válidos. */
+  cortesPontos: z.array(pointCutSchema).max(LIMITS.pontosPorFachada).optional(),
 });
 
 export const SCENARIO_ORIGINS = ['levantamento', 'duplicado', 'sugestao'] as const;

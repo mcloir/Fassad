@@ -5,7 +5,8 @@
 import { columns, KIND, rows, type Surface } from '@fassad/core';
 import { KIND_STYLES, type Hatch } from './classes';
 
-export type MapMode = 'thickness' | 'classes';
+/** `heat` = mapa de calor (mais fino → mais espesso, ADR 0028); `thickness` = rampa de uma cor. */
+export type MapMode = 'heat' | 'thickness' | 'classes';
 
 const css = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
 
@@ -96,7 +97,7 @@ function addKind(f: Frame, kind: number) {
 
 function drawKinds(f: Frame, canvas: HTMLCanvasElement, mode: MapMode) {
   for (const style of KIND_STYLES) {
-    const byRamp = mode === 'thickness' && style.kind >= KIND.cut;
+    const byRamp = mode !== 'classes' && style.kind >= KIND.cut;
     if (style.kind === KIND.opening || byRamp) continue;
     addKind(f, style.kind);
     f.ctx.fillStyle = style.series
@@ -115,11 +116,20 @@ function drawKinds(f: Frame, canvas: HTMLCanvasElement, mode: MapMode) {
 /** Passos da rampa: células na mesma faixa de espessura viram um só caminho e um só preenchimento. */
 const RAMP_STEPS = 64;
 
-function drawRamp(f: Frame, canvas: HTMLCanvasElement) {
+/** Cor do mapa de calor: do mais fino (`negative`, f = 0) ao mais espesso (`positive`, f = 1), por `attention`. */
+const heat = (c: [string, string, string], f: number) =>
+  f < 0.5 ? ramp(c[0], c[1], f * 2) : ramp(c[1], c[2], (f - 0.5) * 2);
+
+function drawRamp(f: Frame, canvas: HTMLCanvasElement, mode: MapMode) {
   const range = thicknessRange(f.s);
   if (!range) return;
   const light = css(canvas, '--color-slate-300');
   const strong = css(canvas, '--color-accent');
+  const stops: [string, string, string] = [
+    css(canvas, '--color-negative'),
+    css(canvas, '--color-attention'),
+    css(canvas, '--color-positive'),
+  ];
   const span = range[1] - range[0] || 1;
   const paths = Array.from({ length: RAMP_STEPS }, () => new Path2D());
   for (let r = 0; r < f.ny; r++) {
@@ -133,7 +143,8 @@ function drawRamp(f: Frame, canvas: HTMLCanvasElement) {
     }
   }
   paths.forEach((path, i) => {
-    f.ctx.fillStyle = ramp(light, strong, (i + 0.5) / RAMP_STEPS);
+    const at = (i + 0.5) / RAMP_STEPS;
+    f.ctx.fillStyle = mode === 'heat' ? heat(stops, at) : ramp(light, strong, at);
     f.ctx.fill(path);
   });
 }
@@ -208,7 +219,7 @@ export function drawMap(
   };
   f.ctx.clearRect(0, 0, width, height);
   drawKinds(f, canvas, mode);
-  if (mode === 'thickness') drawRamp(f, canvas);
+  if (mode !== 'classes') drawRamp(f, canvas, mode);
   drawOpenings(f, canvas);
   return height;
 }
@@ -216,3 +227,7 @@ export function drawMap(
 /** Cores da rampa para a legenda do mapa de calor (tokens, como no canvas). */
 export const RAMP_GRADIENT =
   'linear-gradient(to right, var(--color-slate-300), var(--color-accent))';
+
+/** Rampa do mapa de calor para a legenda: do mais fino ao mais espesso. */
+export const HEAT_GRADIENT =
+  'linear-gradient(to right, var(--color-negative), var(--color-attention), var(--color-positive))';
