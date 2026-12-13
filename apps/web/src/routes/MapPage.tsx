@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { inspectAt, type Facade, type Project, type Surface } from '@fassad/core';
+import { finishDistanceMm, inspectAt, type Facade, type Project, type Surface } from '@fassad/core';
 import { Card, Columns, Empty, PageHeader, Segmented, Toolbar, Workspace } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
 import { formatMm } from '../ui/format';
@@ -77,7 +77,8 @@ function MapView({
       <p className="text-sm text-slate-600 dark:text-slate-300">
         {project.nome} · perfil «{project.perfil.nome}»: camada de {formatMm(limits.minimaMm)} a{' '}
         {formatMm(limits.maximaMm)}, total até {formatMm(limits.totalMaximaMm)}, valor de partida{' '}
-        {formatMm(surface.startMm)}.
+        {formatMm(surface.startMm)} (arame guia à referência). Plano de acabamento a{' '}
+        {formatMm(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
       </p>
       <Toolbar>
         <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
@@ -177,7 +178,12 @@ function DecisionAside({
   return (
     <Columns>
       <ScenarioCard project={project} facade={facade} d={d} />
-      <CriticalCard d={d} minLayerMm={limits.minimaMm} hasSelection={selected !== null} />
+      <CriticalCard
+        d={d}
+        minLayerMm={limits.minimaMm}
+        startMm={built.surface.startMm}
+        hasSelection={selected !== null}
+      />
       <SlicerCard
         key={d.reload}
         deltaMm={d.delta}

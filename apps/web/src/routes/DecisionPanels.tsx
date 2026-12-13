@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { SNAP_RADIUS_PX, surveyPoints, type DecisionPoint, type Facade } from '@fassad/core';
+import {
+  SNAP_RADIUS_PX,
+  distanceAfterCutMm,
+  finishDistanceMm,
+  reliefDeviationMm,
+  reliefKind,
+  surveyPoints,
+  type DecisionPoint,
+  type Facade,
+} from '@fassad/core';
 import { Button, Card, ErrorText, Field, Input, Segmented, Select } from '../ui/kit';
 import { decimalToField, formatMmOne } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
@@ -90,7 +99,7 @@ export function PointsCard({
               <th className="py-1 pr-3 font-medium">Tipo</th>
               <th className="py-1 pr-3 font-medium">Ponto</th>
               <th className="hidden whitespace-nowrap py-1 pr-3 text-right font-medium sm:table-cell">
-                Medida
+                Do arame
               </th>
               <th className="whitespace-nowrap py-1 text-right font-medium">Espessura total</th>
             </tr>
@@ -124,14 +133,42 @@ export function PointsCard({
   );
 }
 
+const RELIEF_TEXT = { protrusion: 'saliência', recess: 'reentrância', flush: 'alinhado' } as const;
+
+/** Leitura do arame no ponto crítico: medida, saliência ou reentrância e a medida depois do corte. */
+function WireReading({ d, startMm }: { d: Decision; startMm: number }) {
+  const m = d.criticalPoint?.point.medidaMm;
+  if (m === undefined || !d.critical) return null;
+  const dev = reliefDeviationMm(m, startMm);
+  const cut = d.critical.cortesMm;
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        Medida do arame ao substrato: <b>{formatMmOne(m)}</b>, {RELIEF_TEXT[reliefKind(m, startMm)]}
+        {dev !== 0 && <> de {formatMmOne(Math.abs(dev))}</>} em relação aos {formatMmOne(startMm)}{' '}
+        do arame à referência.
+      </p>
+      {cut > 0 && (
+        <p>
+          Depois do corte de {formatMmOne(cut)}: <b>{formatMmOne(distanceAfterCutMm(m, cut))}</b> do
+          arame.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Ponto crítico: escolha, corte, espessura mínima e o Δ que daí resulta (ADR 0017 e 0022). */
 export function CriticalCard({
   d,
   minLayerMm,
+  startMm,
   hasSelection,
 }: {
   d: Decision;
   minLayerMm: number;
+  /** Valor de partida `d₀`: distância do arame guia à referência (cabeça ou base da fachada). */
+  startMm: number;
   hasSelection: boolean;
 }) {
   const point = d.criticalPoint;
@@ -161,9 +198,7 @@ export function CriticalCard({
       )}
       {point && d.draft && (
         <>
-          <p className="text-sm">
-            Espessura no levantamento: <b>{formatMmOne(point.point.tMm)}</b>
-          </p>
+          <WireReading d={d} startMm={startMm} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Corte no ponto (mm)">
               <Input
@@ -185,6 +220,10 @@ export function CriticalCard({
               <p className="text-sm">
                 Δ = {d.draft.eMin} − {decimalToField(point.point.tMm)} − {d.draft.cut} ={' '}
                 <b>{formatMmOne(res.deltaMm)}</b>
+              </p>
+              <p className="text-sm">
+                Acabamento a <b>{formatMmOne(finishDistanceMm(startMm, res.deltaMm))}</b> do arame
+                guia ({formatMmOne(startMm)} − Δ).
               </p>
               <Button
                 disabled={res.deltaMm === d.delta}

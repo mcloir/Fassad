@@ -5,7 +5,7 @@ export type ValueMode = 'total' | 'raw' | 'none';
 
 export const VALUE_MODES: ReadonlyArray<{ value: ValueMode; label: string }> = [
   { value: 'total', label: 'Espessura total' },
-  { value: 'raw', label: 'Medida bruta' },
+  { value: 'raw', label: 'Distância ao arame' },
   { value: 'none', label: 'Nenhum' },
 ];
 

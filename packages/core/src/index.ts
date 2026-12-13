@@ -277,3 +277,11 @@ export {
   type Direction,
   type SnapCandidate,
 } from './decision';
+export {
+  distanceAfterCutMm,
+  finishDistanceMm,
+  mortarFromWireMm,
+  reliefDeviationMm,
+  reliefKind,
+} from './wire-plane';
+export type { Relief } from './wire-plane';
