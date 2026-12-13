@@ -102,6 +102,7 @@ function useDxfDraft(project: Project) {
     regions,
     gap,
     needsRegion,
+    scoped,
     setRegion,
     setGap,
     onFile,
@@ -208,6 +209,8 @@ function useApplyDxf(args: {
 function AdjustSection(props: {
   d: ReturnType<typeof useDxfDraft>;
   drawing: Drawing;
+  /** O desenho já recortado pela região escolhida. */
+  scoped: Drawing;
   open: boolean;
   saveMap: boolean;
   tooManyLayers: boolean;
@@ -226,7 +229,8 @@ function AdjustSection(props: {
       </summary>
       <div className="space-y-4">
         <LayerTable
-          layers={drawingLayers(drawing)}
+          layers={drawingLayers(props.scoped)}
+          drawing={props.scoped}
           mapping={d.mapping}
           onChange={(layer, el) => d.setMapping((m) => new Map(m).set(layer, el))}
         />
@@ -322,6 +326,7 @@ function DxfBody({ project, facade, isNew }: { project: Project; facade: Facade;
           <AdjustSection
             d={d}
             drawing={drawing}
+            scoped={d.scoped ?? drawing}
             open={needsAdjust}
             saveMap={saveMap}
             tooManyLayers={tooManyLayers}

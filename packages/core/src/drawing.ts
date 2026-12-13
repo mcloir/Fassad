@@ -126,6 +126,8 @@ export interface LayoutReport {
   zonasTela: number;
   /** Formas recusadas: não fechadas, sem área, fora da fachada ou com vértices demais. */
   recusadas: number;
+  /** Motivo das recusadas (a soma é `recusadas`). */
+  recusadasPor: RefusedShapes;
   /** Linhas de piso e juntas fora da fachada ou na borda (ignoradas). */
   foraDaFachada: number;
 }
@@ -243,25 +245,103 @@ function jointPositions(f: Frame, shapes: DrawingShape[], width: number) {
   return { inner, outside: all.length - inner.length };
 }
 
-/** Polígonos de uma lista de formas fechadas, com a contagem do que foi recusado. */
+type MmPoint = { xMm: number; yMm: number };
+
+/** Teto de contornos abertos que se tenta fechar: o arquivo é não confiável e a junção é quadrática. */
+const MAX_JOIN = 3000;
+
+const pointKey = (p: MmPoint) =>
+  `${Math.round(p.xMm / SLOPE_TOL_MM)}|${Math.round(p.yMm / SLOPE_TOL_MM)}`;
+
+interface End {
+  chain: number;
+  atStart: boolean;
+}
+
+/** Pontas (início e fim) de cada cadeia, por posição. */
+function chainEnds(chains: MmPoint[][]): Map<string, End[]> {
+  const ends = new Map<string, End[]>();
+  chains.forEach((c, chain) => {
+    for (const atStart of [true, false]) {
+      const k = pointKey(atStart ? c[0]! : c.at(-1)!);
+      const list = ends.get(k) ?? [];
+      list.push({ chain, atStart });
+      ends.set(k, list);
+    }
+  });
+  return ends;
+}
+
+/** Cadeia `a` seguida da `b`, ligadas pela ponta indicada de cada uma. */
+function link(a: MmPoint[], aStart: boolean, b: MmPoint[], bStart: boolean): MmPoint[] {
+  const head = aStart ? [...a].reverse() : a;
+  const tail = bStart ? b : [...b].reverse();
+  return [...head, ...tail.slice(1)];
+}
+
+/**
+ * Junta linhas soltas que se tocam pelas pontas (um vão desenhado com quatro LINE, por exemplo).
+ * Só junta onde duas pontas se encontram sozinhas: encontro de três ou mais é ambíguo e fica como está.
+ */
+function joinOpen(input: MmPoint[][]): { closed: MmPoint[][]; open: MmPoint[][] } {
+  if (input.length > MAX_JOIN) return { closed: [], open: input };
+  let live = input.map((c) => [...c]);
+  const closed: MmPoint[][] = [];
+  for (let again = true; again;) {
+    again = false;
+    for (const refs of chainEnds(live).values()) {
+      const [x, y] = refs;
+      if (refs.length !== 2 || !x || !y) continue;
+      if (x.chain === y.chain) {
+        const ring = live[x.chain]!;
+        if (ring.length >= 4) closed.push(ring.slice(0, -1));
+        live = live.filter((_, i) => i !== x.chain);
+      } else {
+        const joined = link(live[x.chain]!, x.atStart, live[y.chain]!, y.atStart);
+        live = [...live.filter((_, i) => i !== x.chain && i !== y.chain), joined];
+      }
+      again = true;
+      break;
+    }
+  }
+  return { closed, open: live };
+}
+
+const isRing = (pts: MmPoint[], closedFlag: boolean) => {
+  const first = pts[0];
+  const last = pts.at(-1);
+  return (
+    closedFlag ||
+    (!!first &&
+      !!last &&
+      pts.length > 3 &&
+      Math.abs(first.xMm - last.xMm) <= SLOPE_TOL_MM &&
+      Math.abs(first.yMm - last.yMm) <= SLOPE_TOL_MM)
+  );
+};
+
+export interface RefusedShapes {
+  /** Não fecham contorno, nem juntando linhas soltas. */
+  abertas: number;
+  /** Algum vértice cai fora da fachada. */
+  fora: number;
+  /** Menos de 3 vértices, vértices demais ou área nula. */
+  semArea: number;
+}
+
+/** Polígonos de uma lista de formas (fechadas ou linhas que se fecham), com o que foi recusado e por quê. */
 function polygons(f: Frame, shapes: DrawingShape[], width: number, height: number, label: string) {
   const out: LayoutShape[] = [];
-  let refused = 0;
+  const why: RefusedShapes = { abertas: 0, fora: 0, semArea: 0 };
+  const rings: MmPoint[][] = [];
+  const chains: MmPoint[][] = [];
   for (const s of shapes) {
-    let pts = s.points.map((p) => toMm(f, p));
-    const first = pts[0];
-    const last = pts.at(-1);
-    const closed =
-      s.closed ||
-      (!!first &&
-        !!last &&
-        pts.length > 3 &&
-        Math.abs(first.xMm - last.xMm) <= SLOPE_TOL_MM &&
-        Math.abs(first.yMm - last.yMm) <= SLOPE_TOL_MM);
-    if (!closed) {
-      refused++;
-      continue;
-    }
+    const pts = s.points.map((p) => toMm(f, p));
+    (isRing(pts, s.closed) ? rings : chains).push(pts);
+  }
+  const joined = joinOpen(chains);
+  why.abertas = joined.open.length;
+  for (let pts of [...rings, ...joined.closed]) {
     if (pts.length > 1 && pts[0]!.xMm === pts.at(-1)!.xMm && pts[0]!.yMm === pts.at(-1)!.yMm) {
       pts = pts.slice(0, -1);
     }
@@ -276,13 +356,12 @@ function polygons(f: Frame, shapes: DrawingShape[], width: number, height: numbe
       xMm: Math.min(width, Math.max(0, p.xMm)),
       yMm: Math.min(height, Math.max(0, p.yMm)),
     }));
-    if (pts.length < 3 || pts.length > LIMITS.vertices || !inside || polygonAreaMm2(clamped) <= 0) {
-      refused++;
-      continue;
-    }
-    out.push({ nome: `${label} ${out.length + 1}`, poligono: clamped });
+    if (!inside) why.fora++;
+    else if (pts.length < 3 || pts.length > LIMITS.vertices || polygonAreaMm2(clamped) <= 0) {
+      why.semArea++;
+    } else out.push({ nome: `${label} ${out.length + 1}`, poligono: clamped });
   }
-  return { out, refused };
+  return { out, refused: why.abertas + why.fora + why.semArea, why };
 }
 
 const failure = (error: string): Layout => ({ ok: false, error });
@@ -334,6 +413,11 @@ export function interpretDrawing(d: Drawing, map: LayerMap, o: LayoutOptions): L
     juntas: juntas.inner.length,
     zonasTela: zonas.out.length,
     recusadas: vaos.refused + zonas.refused,
+    recusadasPor: {
+      abertas: vaos.why.abertas + zonas.why.abertas,
+      fora: vaos.why.fora + zonas.why.fora,
+      semArea: vaos.why.semArea + zonas.why.semArea,
+    },
     foraDaFachada: levels.outside + juntas.outside,
   };
   return {
@@ -355,9 +439,12 @@ function layoutWarnings(d: Drawing, r: LayoutReport, hasFloorLayer: boolean): st
     out.push('Nenhuma linha de piso foi encontrada: a fachada ficou com um único pavimento.');
   }
   if (r.recusadas > 0) {
-    out.push(
-      `${r.recusadas} forma(s) de vão ou de tela foram recusadas (abertas, sem área, fora da fachada ou com vértices demais).`,
-    );
+    const why = [
+      r.recusadasPor.abertas > 0 && `${r.recusadasPor.abertas} não fecham contorno`,
+      r.recusadasPor.fora > 0 && `${r.recusadasPor.fora} ficam fora da fachada`,
+      r.recusadasPor.semArea > 0 && `${r.recusadasPor.semArea} sem área ou com vértices demais`,
+    ].filter(Boolean);
+    out.push(`${r.recusadas} forma(s) de vão ou de tela foram recusadas: ${why.join('; ')}.`);
   }
   if (d.approximatedArcs > 0) {
     out.push(`${d.approximatedArcs} polilinha(s) com arco foram aproximadas por retas.`);

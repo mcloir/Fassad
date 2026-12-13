@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import {
+  drawingBounds,
   DRAWING_ELEMENTS,
   DRAWING_UNITS,
+  type Drawing,
   type DrawingElement,
   type DrawingUnit,
   type LayerAssignment,
@@ -20,16 +23,73 @@ export const ELEMENT_LABEL: Record<DrawingElement, string> = {
   tela: 'Zonas de tela de projeto',
 };
 
+/** Teto de formas por miniatura: é só para reconhecer a camada, como no CAD. */
+const MAX_THUMB_SHAPES = 800;
+
+interface LayerView {
+  path: string;
+  closed: number;
+}
+
+/** Traço (e quantas formas são fechadas) de cada camada do desenho. */
+function layerViews(d: Drawing): Map<string, LayerView> {
+  const out = new Map<string, LayerView & { n: number }>();
+  for (const s of d.shapes) {
+    const v = out.get(s.layer) ?? { path: '', closed: 0, n: 0 };
+    if (s.closed) v.closed++;
+    if (v.n++ < MAX_THUMB_SHAPES) {
+      const pts = s.points.map(
+        (p) => `${Math.round(p.x * 100) / 100} ${Math.round(-p.y * 100) / 100}`,
+      );
+      v.path += `M${pts.join('L')}${s.closed ? 'Z' : ''}`;
+    }
+    out.set(s.layer, v);
+  }
+  return out;
+}
+
+/** Miniatura da camada na mesma moldura do desenho inteiro, para reconhecê-la como no CAD. */
+function LayerThumb({
+  path,
+  box,
+}: {
+  path: string;
+  box: NonNullable<ReturnType<typeof drawingBounds>>;
+}) {
+  const w = box.xMax - box.xMin || 1;
+  const h = box.yMax - box.yMin || 1;
+  return (
+    <svg
+      aria-hidden
+      viewBox={`${box.xMin} ${-box.yMax} ${w} ${h}`}
+      className="h-14 w-24 rounded border border-line bg-canvas"
+    >
+      <path
+        d={path}
+        fill="none"
+        className="stroke-slate-500"
+        strokeWidth={1}
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
 /** Camadas do arquivo: cada uma vai para um elemento da fachada ou fica de fora. */
 export function LayerTable({
   layers,
   mapping,
   onChange,
+  drawing,
 }: {
   layers: LayerSummary[];
   mapping: LayerAssignment;
   onChange: (layer: string, element: DrawingElement | '') => void;
+  /** Se dado, cada camada ganha uma miniatura e a contagem de formas fechadas. */
+  drawing?: Drawing;
 }) {
+  const views = useMemo(() => (drawing ? layerViews(drawing) : null), [drawing]);
+  const box = useMemo(() => (drawing ? drawingBounds(drawing.shapes) : null), [drawing]);
   return (
     <Card className="space-y-2">
       <h2>Camadas do desenho</h2>
@@ -41,10 +101,18 @@ export function LayerTable({
         {layers.map((l) => (
           <li
             key={l.name}
-            className="grid gap-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto_15rem] sm:items-center sm:gap-3"
+            className="grid gap-1 py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_15rem] sm:items-center sm:gap-3"
           >
+            {views && box ? (
+              <LayerThumb path={views.get(l.name)?.path ?? ''} box={box} />
+            ) : (
+              <span className="hidden sm:block" />
+            )}
             <span className="break-all text-sm font-medium">{l.name}</span>
-            <span className="text-xs ui-muted">{plural(l.shapes, 'forma', 'formas')}</span>
+            <span className="text-xs ui-muted">
+              {plural(l.shapes, 'forma', 'formas')}
+              {views && ` · ${plural(views.get(l.name)?.closed ?? 0, 'fechada', 'fechadas')}`}
+            </span>
             <Select
               aria-label={`Elemento da camada ${l.name}`}
               className="w-full"
