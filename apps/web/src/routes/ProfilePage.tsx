@@ -10,10 +10,11 @@ import {
   writeProfileFile,
   type Profile,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input, PageHeader } from '../ui/kit';
+import { Button, Card, ErrorText, Field, Input, PageHeader } from '../ui/kit';
 import { downloadJson, readChosenFile } from '../ui/file';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import {
   draftFromProfile,
   profileFromDraft,
@@ -151,12 +152,12 @@ export function ProfilePage() {
   const back = project ? `/projetos/${project.id}` : '/';
   if (!project) {
     return (
-      <>
-        <PageHeader title="Perfil de parâmetros" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Projeto não encontrado neste navegador.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Perfil de parâmetros"
+        back={back}
+        loading={loading}
+        message="Projeto não encontrado neste navegador."
+      />
     );
   }
   return (

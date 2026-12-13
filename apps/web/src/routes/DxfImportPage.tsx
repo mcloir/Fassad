@@ -19,12 +19,13 @@ import {
   type Project,
 } from '@fassad/core';
 import { readDxf } from '@fassad/dxf';
-import { Button, Card, Empty, ErrorText, PageHeader } from '../ui/kit';
+import { Button, Card, ErrorText, PageHeader } from '../ui/kit';
 import { readChosenBytes } from '../ui/file';
 import { parseDecimal } from '../ui/format';
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { describeLoss, LayerTable, LayoutPreview, ScaleCard } from './DxfPanels';
 
 export const DXF_ORIGIN_WARNING =
@@ -219,12 +220,12 @@ export function DxfImportPage() {
   const back = project && facade ? `/projetos/${project.id}/fachadas/${facade.id}` : '/';
   if (!project || !facade) {
     return (
-      <>
-        <PageHeader title="Importar DXF" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Fachada não encontrada neste projeto.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Importar DXF"
+        back={back}
+        loading={loading}
+        message="Fachada não encontrada neste projeto."
+      />
     );
   }
   return (

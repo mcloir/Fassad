@@ -15,6 +15,7 @@ import { Card, Empty, ErrorText, Field, PageHeader, Select } from '../ui/kit';
 import { formatM2, formatM3 } from '../ui/units';
 import { formatMm } from '../ui/format';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { GapMap } from './GapMap';
 import { GAP_STYLE } from './scenario-labels';
 
@@ -158,12 +159,12 @@ export function ComparePage() {
   const back = project ? `/projetos/${project.id}/cenarios` : '/';
   if (!project) {
     return (
-      <>
-        <PageHeader title="Comparar cenários" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Projeto não encontrado neste navegador.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Comparar cenários"
+        back={back}
+        loading={loading}
+        message="Projeto não encontrado neste navegador."
+      />
     );
   }
   const ids = new Set([BASELINE, ...project.cenarios.map((c) => c.id)]);

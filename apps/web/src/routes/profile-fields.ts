@@ -3,7 +3,7 @@
  * "caminho → texto digitado"; a conversão para o perfil passa pelo esquema do `core`.
  */
 import type { Profile } from '@fassad/core';
-import { parseDecimal } from '../ui/format';
+import { decimalToField, parseDecimal } from '../ui/format';
 
 /** Os pesos só valem uns em relação aos outros (ex.: 1, 2 e 1). */
 const WEIGHT_HINT = 'Sem unidade, de 0 a 1.000: vale a proporção entre os três pesos.';
@@ -211,7 +211,7 @@ function setAt(obj: Record<string, unknown>, path: string, value: unknown) {
   o[keys.at(-1)!] = value;
 }
 
-const toText = (v: unknown) => (typeof v === 'number' ? String(v).replace('.', ',') : '');
+const toText = (v: unknown) => (typeof v === 'number' ? decimalToField(v) : '');
 
 export function draftFromProfile(p: Profile): ProfileDraft {
   // O mapeamento de camadas do DXF não tem campo na tela: viaja no rascunho como texto JSON.

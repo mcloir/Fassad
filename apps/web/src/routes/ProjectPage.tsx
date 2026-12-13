@@ -18,6 +18,7 @@ import { formatMm } from '../ui/format';
 import { useProjects } from '../state/projects';
 import { newId } from '../state/ids';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { ExportCard } from './ExportCard';
 import { FormCard } from './FormCard';
 import { SurveyCard } from './SurveyCard';
@@ -191,14 +192,13 @@ export function ProjectPage() {
 
   if (!project) {
     return (
-      <>
-        <PageHeader title="Projeto" back="/" />
-        <Card>
-          <Empty>
-            {loading ? 'Carregando o projeto…' : 'Projeto não encontrado neste navegador.'}
-          </Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Projeto"
+        back="/"
+        loading={loading}
+        message="Projeto não encontrado neste navegador."
+        loadingMessage="Carregando o projeto…"
+      />
     );
   }
   const s = summarize(project);

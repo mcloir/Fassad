@@ -6,6 +6,7 @@ import { KIND_STYLES, OPENING_LABEL, swatchStyle } from '../ui/classes';
 import { formatMm } from '../ui/format';
 import { formatCount, formatM, formatM2, formatM3 } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { MeshCard } from './MeshCard';
 import { useAllQuantities } from './useSurface';
 
@@ -179,12 +180,12 @@ export function QuantitiesPage() {
 
   if (!project) {
     return (
-      <>
-        <PageHeader title="Quantitativos" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Projeto não encontrado neste navegador.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Quantitativos"
+        back={back}
+        loading={loading}
+        message="Projeto não encontrado neste navegador."
+      />
     );
   }
   const names = new Map(project.fachadas.map((f) => [f.id, f.nome]));

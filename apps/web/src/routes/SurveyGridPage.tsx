@@ -15,11 +15,13 @@ import {
   type Wire,
 } from '@fassad/core';
 import { Card, Empty, ErrorText, Input, PageHeader, Segmented } from '../ui/kit';
+import { decimalToField } from '../ui/format';
 import { formatCount, formatLevel, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 
-const show = (mm: number | null) => (mm === null ? '' : String(mm).replace('.', ','));
+const show = (mm: number | null) => (mm === null ? '' : decimalToField(mm));
 
 interface CellProps {
   value: number | null;
@@ -206,12 +208,12 @@ export function SurveyGridPage() {
 
   if (!project || !facade) {
     return (
-      <>
-        <PageHeader title="Levantamento" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Fachada não encontrada neste projeto.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Levantamento"
+        back={back}
+        loading={loading}
+        message="Fachada não encontrada neste projeto."
+      />
     );
   }
   const slots = facade.arames.length * facade.pavimentos.length;

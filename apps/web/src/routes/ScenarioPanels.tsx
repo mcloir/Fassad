@@ -12,12 +12,10 @@ import {
   type Scenario,
 } from '@fassad/core';
 import { Button, Card, ErrorText, Field, Input, LinkButton } from '../ui/kit';
-import { parseDecimal } from '../ui/format';
+import { decimalToField as mmText, parseDecimal } from '../ui/format';
 import { formatM2 } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { GAP_STYLE } from './scenario-labels';
-
-const mmText = (v: number) => String(v).replace('.', ',');
 
 /** Resumo das lacunas de uma fachada num cenário: o que o levantamento exige e a decisão não cobre. */
 export function GapSummary({

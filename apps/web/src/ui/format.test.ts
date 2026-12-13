@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMm, parseDecimal } from './format';
+import { decimalToField, formatMm, formatMmOne, parseDecimal } from './format';
 
 describe('formatMm', () => {
   it('usa vírgula decimal e a unidade', () => {
@@ -18,5 +18,20 @@ describe('parseDecimal', () => {
 
   it.each(['', '  ', 'abc', '1,2,3', '12,', ',5', '1e3', 'Infinity'])('rejeita %j', (text) => {
     expect(parseDecimal(text)).toBeNull();
+  });
+});
+
+describe('formatMmOne', () => {
+  it('fixa uma casa decimal', () => {
+    expect(formatMmOne(12)).toBe('12,0 mm');
+    expect(formatMmOne(12.54)).toBe('12,5 mm');
+  });
+});
+
+describe('decimalToField', () => {
+  it('troca o ponto pela vírgula, sem unidade', () => {
+    expect(decimalToField(12.5)).toBe('12,5');
+    expect(decimalToField(7)).toBe('7');
+    expect(decimalToField(-0.25)).toBe('-0,25');
   });
 });

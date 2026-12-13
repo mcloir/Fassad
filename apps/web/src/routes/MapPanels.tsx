@@ -2,7 +2,7 @@ import type { FacadeQuantities, Inspection, Surface } from '@fassad/core';
 import { Card, Empty } from '../ui/kit';
 import { CLASS_LABEL, KIND_LABEL, KIND_STYLES, swatchStyle } from '../ui/classes';
 import { RAMP_GRADIENT, thicknessRange, type MapMode } from '../ui/map-draw';
-import { formatMm } from '../ui/format';
+import { formatMm, formatMmOne as oneDecimal } from '../ui/format';
 import { formatLevel, formatM2 } from '../ui/units';
 
 const AREA_OF: Record<number, keyof FacadeQuantities | null> = {
@@ -13,9 +13,6 @@ const AREA_OF: Record<number, keyof FacadeQuantities | null> = {
   4: 'meshM2',
   5: 'outM2',
 };
-
-const one = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const oneDecimal = (mm: number) => `${one.format(mm)} mm`;
 
 /** Faixas de espessura de cada classe, com os limites do perfil (o mapa de calor não tem cor por classe). */
 function thresholds(s: Surface): Array<[string, string]> {

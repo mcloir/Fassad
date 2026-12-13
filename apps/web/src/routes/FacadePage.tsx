@@ -8,11 +8,12 @@ import {
   type Facade,
   type Project,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
+import { Button, Card, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
 import { formatMm, parseDecimal } from '../ui/format';
 import { formatM, mToField, parseMToMm, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { FloorsCard } from './FloorsCard';
 import { WiresCard } from './WiresCard';
 import { WiresProposalCard } from './WiresProposalCard';
@@ -114,12 +115,12 @@ export function FacadePage() {
 
   if (!project || !facade) {
     return (
-      <>
-        <PageHeader title="Fachada" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Fachada não encontrada neste projeto.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Fachada"
+        back={back}
+        loading={loading}
+        message="Fachada não encontrada neste projeto."
+      />
     );
   }
   return (

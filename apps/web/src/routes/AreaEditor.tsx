@@ -1,5 +1,6 @@
-import { useId, useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { facadeHeightMm, type AreaType, type AutoArea, type Facade } from '@fassad/core';
+import { ElevationSvg, polygonPoints as points } from '../ui/Elevation';
 import { formatM } from '../ui/units';
 
 type Pt = { xMm: number; yMm: number };
@@ -13,8 +14,6 @@ export const AREA_STYLE: Record<
   cheia: { label: 'Cheia', dash: undefined, hatch: false },
   tela: { label: 'Tela', dash: '3 5', hatch: true },
 };
-
-const points = (poly: Pt[]) => poly.map((p) => `${p.xMm},${p.yMm}`).join(' ');
 
 export interface AreaEditorProps {
   facade: Facade;
@@ -214,11 +213,9 @@ export function AreaEditor(props: AreaEditorProps) {
   const w = f.larguraMm;
   const h = facadeHeightMm(f);
   const group = useRef<SVGGElement>(null);
-  const hatch = useId();
   const [drag, setDrag] = useState<Drag | null>(null);
   if (!(w > 0) || !(h > 0)) return null;
   const r = Math.max(w, h) / 90;
-  const cell = Math.max(w, h) / 50;
 
   const local = (e: PointerEvent): Pt | null => {
     const m = group.current?.getScreenCTM();
@@ -233,10 +230,13 @@ export function AreaEditor(props: AreaEditorProps) {
     drag && drag.id === id ? poly.map((p, i) => (i === drag.index ? drag.at : p)) : poly;
 
   return (
-    <svg
+    <ElevationSvg
+      widthMm={w}
+      heightMm={h}
+      hatchDivisor={8}
+      groupRef={group}
       role="application"
       aria-label={`Desenho da fachada de ${formatM(w)} por ${formatM(h)}. Clique para ${drawing ? 'marcar um vértice' : 'selecionar uma área'}.`}
-      viewBox={`0 0 ${w} ${h}`}
       className="max-h-[32rem] w-full touch-none select-none text-slate-600 dark:text-slate-300"
       onPointerMove={(e) => {
         if (drag) {
@@ -254,41 +254,38 @@ export function AreaEditor(props: AreaEditorProps) {
         if (p) props.onAddPoint(p);
       }}
     >
-      <defs>
-        <pattern id={hatch} width={cell} height={cell} patternUnits="userSpaceOnUse">
-          <path d={`M0,${cell} L${cell},0`} stroke="currentColor" strokeWidth={cell / 8} />
-        </pattern>
-      </defs>
-      <g ref={group} transform={`translate(0,${h}) scale(1,-1)`}>
-        <Backdrop
-          facade={f}
-          auto={props.auto}
-          onBackground={(e) => {
-            if (!drawing) return props.onSelect(null);
-            const p = local(e);
-            if (p) props.onAddPoint(p);
-          }}
-          onAccept={props.onAccept}
-        />
-        <AreaShapes
-          areas={f.areas}
-          selectedId={props.selectedId}
-          drawing={!!drawing}
-          hatch={hatch}
-          shown={shown}
-          local={local}
-          onSelect={props.onSelect}
-          onAddPoint={props.onAddPoint}
-        />
-        <VertexHandles
-          areas={f.areas}
-          selectedId={props.selectedId}
-          r={r}
-          shown={shown}
-          onGrab={setDrag}
-        />
-        {drawing && <DrawingPath drawing={drawing} r={r} />}
-      </g>
-    </svg>
+      {(hatch) => (
+        <>
+          <Backdrop
+            facade={f}
+            auto={props.auto}
+            onBackground={(e) => {
+              if (!drawing) return props.onSelect(null);
+              const p = local(e);
+              if (p) props.onAddPoint(p);
+            }}
+            onAccept={props.onAccept}
+          />
+          <AreaShapes
+            areas={f.areas}
+            selectedId={props.selectedId}
+            drawing={!!drawing}
+            hatch={hatch}
+            shown={shown}
+            local={local}
+            onSelect={props.onSelect}
+            onAddPoint={props.onAddPoint}
+          />
+          <VertexHandles
+            areas={f.areas}
+            selectedId={props.selectedId}
+            r={r}
+            shown={shown}
+            onGrab={setDrag}
+          />
+          {drawing && <DrawingPath drawing={drawing} r={r} />}
+        </>
+      )}
+    </ElevationSvg>
   );
 }

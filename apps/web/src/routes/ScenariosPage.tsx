@@ -14,6 +14,7 @@ import { Button, Card, Empty, ErrorText, Field, Input, LinkButton, PageHeader } 
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { ScenarioFacadeCard } from './ScenarioPanels';
 import { ORIGIN_LABEL } from './scenario-labels';
 
@@ -198,12 +199,12 @@ export function ScenariosPage() {
   const back = project ? `/projetos/${project.id}` : '/';
   if (!project) {
     return (
-      <>
-        <PageHeader title="Cenários" back={back} />
-        <Card>
-          <Empty>{loading ? 'Carregando…' : 'Projeto não encontrado neste navegador.'}</Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Cenários"
+        back={back}
+        loading={loading}
+        message="Projeto não encontrado neste navegador."
+      />
     );
   }
   const selected = project.cenarios.find((c) => c.id === selectedId) ?? null;

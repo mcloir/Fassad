@@ -18,11 +18,12 @@ import {
   putScenarioFacade,
   scenarioFacade,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, PageHeader, Segmented } from '../ui/kit';
+import { Button, Card, ErrorText, PageHeader, Segmented } from '../ui/kit';
 import { formatM, plural } from '../ui/units';
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
+import { RouteMissing } from './RouteMissing';
 import { useFacadeSurface } from './useSurface';
 import { AreaEditor, AREA_STYLE } from './AreaEditor';
 import { AreaDetail, AreaList } from './AreaPanels';
@@ -287,14 +288,12 @@ export function AreasPage() {
       : `/projetos/${project.id}/fachadas/${facadeId}`;
   if (missing) {
     return (
-      <>
-        <PageHeader title="Áreas" back={back} />
-        <Card>
-          <Empty>
-            {loading ? 'Carregando…' : 'Fachada ou cenário não encontrado neste projeto.'}
-          </Empty>
-        </Card>
-      </>
+      <RouteMissing
+        title="Áreas"
+        back={back}
+        loading={loading}
+        message="Fachada ou cenário não encontrado neste projeto."
+      />
     );
   }
   const where = scenario ? ` · cenário ${scenario.nome}` : '';

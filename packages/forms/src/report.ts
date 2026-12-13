@@ -44,6 +44,12 @@ export const MAX_REPORT_PAGES = 300;
 const POINT_PAGES_PER_FACADE = 15;
 const ROWS_PER_PAGE = 52;
 const M = 15;
+/** Topo do mapa (mm) e altura máxima dele nas páginas de classes e de espessura. */
+const MAP_TOP = 48;
+const MAP_MAX_H_CLASS = 175;
+const MAP_MAX_H_THICK = 170;
+/** Linha do aviso quando a página não tem mapa. */
+const NOTE_Y = 55;
 const GRID_COLS = 120;
 const GRID_ROWS = 180;
 
@@ -227,12 +233,12 @@ function classPage(input: ReportInput, f: ReportFacade): PageCanvas {
   header(c, input, f.nome, 'Mapa de classes de espessura');
   const g = sampleGrid(f.surface);
   if (!g) {
-    c.text(M, 55, 10, 'Sem superfície calculada (faltam arames ou pavimentos).');
+    c.text(M, NOTE_Y, 10, 'Sem superfície calculada (faltam arames ou pavimentos).');
     return c;
   }
-  const { w, h } = fit(g, PAGE_W - 2 * M, 175);
+  const { w, h } = fit(g, PAGE_W - 2 * M, MAP_MAX_H_CLASS);
   const x0 = (PAGE_W - w) / 2;
-  const y0 = 48;
+  const y0 = MAP_TOP;
   const kindOf = (i: number) => f.surface.kind[i]!;
   for (const cl of CLASSES) {
     const list = runs(g, x0, y0, w, h, (i) => kindOf(i) === cl.kind);
@@ -289,13 +295,13 @@ function thicknessPage(input: ReportInput, f: ReportFacade): PageCanvas {
       )
     : null;
   if (!g || !bins) {
-    c.text(M, 55, 10, 'Sem espessura calculada (faltam medidas).');
+    c.text(M, NOTE_Y, 10, 'Sem espessura calculada (faltam medidas).');
     return c;
   }
   const { lo, step, bin } = bins;
-  const { w, h } = fit(g, PAGE_W - 2 * M, 170);
+  const { w, h } = fit(g, PAGE_W - 2 * M, MAP_MAX_H_THICK);
   const x0 = (PAGE_W - w) / 2;
-  const y0 = 48;
+  const y0 = MAP_TOP;
   RAMP.forEach((color, b) => {
     c.fillRects(
       runs(g, x0, y0, w, h, (i) => Number.isFinite(t[i]!) && bin(t[i]!) === b),
