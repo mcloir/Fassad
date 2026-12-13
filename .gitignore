@@ -13,6 +13,11 @@
 *.rvt
 *.ifc
 *.skp
+*.skb
+*.obj
+*.mtl
+*.ifczip
+*.ifcxml
 *.e57
 *.las
 *.laz

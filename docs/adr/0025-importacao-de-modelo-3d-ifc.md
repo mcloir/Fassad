@@ -110,3 +110,67 @@ dependência. A escolha depende de IFC de teste do dono (pergunta aberta abaixo)
   o leitor completo. IFC que já traga malha triangulada pode ser lido pela B antes disso.
 - A classificação por classe IFC só existe na fase 2; no OBJ o usuário classifica na seleção (contorno,
   vão) e a camada ou grupo do OBJ serve de dica de nome.
+
+## Requisitos de segurança (Defender, rodada 1)
+
+Padrão de referência: `packages/dxf/src/limits.ts` (limites antes de alocar, parada no primeiro limite,
+mensagens sem conteúdo do arquivo). O OBJ tem módulo próprio de limites no mesmo estilo.
+
+### Leitor de OBJ (fase 1)
+
+- Só texto UTF-8 sem byte nulo; binário com extensão `.obj` é recusado.
+- Limites (valores a fixar na implementação): bytes, linhas, comprimento de linha, vértices, faces,
+  vértices por face, **triângulos após a triangulação (calculado antes de alocar)**, grupos e objetos,
+  nome com até 64 caracteres. Leitura linear; para no primeiro limite.
+- Índices (positivos e negativos) validados contra a contagem já lida; zero, fora de faixa, `NaN` ou
+  infinito são recusados. Coordenada finita e dentro do teto de 1.000.000 mm depois da escala.
+- `mtllib`, `usemtl`, `map_*` e qualquer referência a arquivo são **ignorados**: nunca abrir nem resolver
+  caminho; `.mtl` e texturas não são lidos.
+- **Unidade obrigatória, sem padrão silencioso:** o usuário escolhe mm, cm, m ou polegada e confere a
+  caixa envolvente (largura e altura em mm) antes de seguir. Escala zero, negativa ou não finita é
+  recusada; altura fora de uma faixa plausível gera aviso (constante de sanidade, não normativa). A
+  conversão fica só na borda do adaptador; a malha neutra sai sempre em mm.
+
+### Núcleo e desempenho
+
+- Triângulos de área zero ou não finita são descartados e contados antes do agrupamento.
+- Agrupamento coplanar por **adjacência de arestas em hash (custo linear)**, com teto de triângulos e de
+  superfícies candidatas; lista com virtualização ou paginação; vista 3D com malha limitada ou decimada.
+  Parser e agrupamento rodam **fora da thread da UI**, com botão de cancelar.
+- Seleção cuja normal média tem comprimento abaixo de um epsilon (sanidade geométrica) é recusada.
+  Superfícies de uma mesma fachada ficam dentro de um ângulo máximo do plano; as demais viram fachada
+  ou pano próprio. Toda coordenada projetada é validada (finita, dentro do teto) antes do `Layout`.
+
+### Nomes, metadados e persistência
+
+- Nomes de grupo, camada e classe são só texto (escape do React, nunca `dangerouslySetInnerHTML`) e
+  vivem **apenas na tela de seleção**: não entram no projeto salvo, no resultado projetado, nos ids,
+  nas exportações (CSV, XLSX, PDF, DXF), nos nomes de arquivo, nos logs nem nas mensagens. Ids são do
+  app (contador). O rótulo da fachada criada vem do usuário.
+- A malha e os nomes são liberados ao confirmar, cancelar ou sair; nada vai para localStorage,
+  IndexedDB, cache ou log. O nome do arquivo de origem não entra no projeto. Autor, empresa, caminho e
+  aplicação nunca saem do parser.
+- A tela de importação avisa que o arquivo é lido só no navegador e deve vir de fonte confiável.
+
+### Repositório
+
+- `.gitignore` cobre `*.obj`, `*.mtl`, `*.ifczip`, `*.ifcxml` e `*.skb`, além de `*.ifc` e `*.skp`.
+  Amostras sintéticas entram por lista nominal, com marcador de arquivo sintético e nomes fictícios.
+
+### Fase 2 (IFC): condições para adotar o `web-ifc`
+
+Versão exata no lockfile, sem script de instalação, licença e avisos conferidos; `.wasm` empacotado no
+build e conferido por hash (nunca CDN nem URL externa); execução em **Web Worker** dedicado, sem DOM nem
+rede, devolvendo só malha neutra revalidada pelo núcleo; CSP restrita (`connect-src 'self'`); limites de
+memória e tempo com terminação do worker; cabeçalho `ISO-10303-21` e limites de tamanho e entidades
+antes de entregar ao WASM.
+
+### Testes adicionais
+
+OBJ: face gigante, índice negativo e fora de faixa, `NaN`/infinito, coordenada acima do teto, linha
+gigante, binário `.obj`, `mtllib ../../x` sem leitura de arquivo, mensagens sem trecho do arquivo, mesma
+malha em mm, cm, m e polegada, escala inválida. Núcleo: normais opostas, normal média nula, triângulo
+degenerado, saída com `NaN`, limites exatos do epsilon, malha no teto em tempo limitado e acima do teto
+recusada antes do agrupamento. Segurança: nome `<img onerror=...>` e `=HYPERLINK(...)` não chegam ao
+projeto nem às exportações; metadados fictícios e nome do arquivo ausentes do projeto salvo; teste de
+`.gitignore` com as extensões; teste de `samples/` com marcador sintético.
