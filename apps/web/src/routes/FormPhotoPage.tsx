@@ -12,7 +12,7 @@ import {
   crop,
   findMarkers,
   otsu,
-  parseQrPayload,
+  matchSheet,
   rectify,
   union,
   type FormPage,
@@ -63,20 +63,16 @@ function usePhotoImport(project: Project, facade: Facade) {
       if ('error' in photo) return setError(photo.error);
       const markers = findMarkers(photo.gray);
       if (!markers.ok) return setError(markers.error);
-      const qr = parseQrPayload(photo.qr);
-      if (photo.qr && (!qr || qr.project !== project.id || qr.facade !== facade.id)) {
-        return setError('Esta folha não é deste projeto e fachada.');
-      }
-      const page = pages.find((p) => p.index === (qr ? qr.index : manualSheet));
-      if (!page) return setError('A folha não existe no formulário atual desta fachada.');
-      const code = qr ? qr.code : manualCode.trim().toLowerCase();
-      if (code !== page.fingerprint) {
-        return setError(
-          qr
-            ? 'Formulário desatualizado: arames ou pavimentos mudaram. Emita o formulário de novo.'
-            : 'O código digitado não confere com a folha escolhida. Confira o código impresso no cabeçalho.',
-        );
-      }
+      const match = matchSheet({
+        qrText: photo.qr,
+        projectId: project.id,
+        facadeId: facade.id,
+        pages,
+        manualSheet,
+        manualCode,
+      });
+      if (!match.ok) return setError(match.error);
+      const page = match.page;
       const flat = rectify(photo.gray, markers.corners, PPM);
       if (!flat) return setError('Não foi possível corrigir a perspectiva da foto.');
       setRows(

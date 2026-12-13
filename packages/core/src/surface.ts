@@ -58,6 +58,9 @@ export interface Surface {
 
 export const columns = (s: Pick<Surface, 'xs'>) => Math.max(0, s.xs.length - 1);
 export const rows = (s: Pick<Surface, 'ys'>) => Math.max(0, s.ys.length - 1);
+/** Área (mm²) da célula na linha `r`, coluna `c`. */
+export const cellArea = (s: Pick<Surface, 'xs' | 'ys'>, r: number, c: number) =>
+  (s.xs[c + 1]! - s.xs[c]!) * (s.ys[r + 1]! - s.ys[r]!);
 
 /** Maior índice i com a[i] <= v, limitado a [0, a.length - 2]. */
 export function findCell(a: Float64Array, v: number): number {

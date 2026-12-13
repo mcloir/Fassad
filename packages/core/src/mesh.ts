@@ -7,7 +7,7 @@ import { facadeHeightMm, type Facade } from './model';
 import type { Profile } from './profile';
 import { sortedFloors } from './project';
 import { m2Rounded, roundTo } from './units';
-import { columns, forEachCellInPolygons, KIND, rows, type Surface } from './surface';
+import { cellArea, columns, forEachCellInPolygons, KIND, rows, type Surface } from './surface';
 
 type Shape = Array<{ xMm: number; yMm: number }>;
 
@@ -60,7 +60,7 @@ function claim(s: Surface, covered: Uint8Array, cells: Iterable<number>): number
     covered[i] = 1;
     const r = Math.floor(i / nx);
     const c = i - r * nx;
-    area += (s.xs[c + 1]! - s.xs[c]!) * (s.ys[r + 1]! - s.ys[r]!);
+    area += cellArea(s, r, c);
   }
   return area;
 }

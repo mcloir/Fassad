@@ -8,7 +8,7 @@ import {
   taliscaCount,
   type Project,
 } from '@fassad/core';
-import { buildReport, MAX_REPORT_PAGES, type ReportInput } from './report';
+import { buildReport, thicknessBins, MAX_REPORT_PAGES, type ReportInput } from './report';
 
 const text = (b: Uint8Array) => {
   let out = '';
@@ -85,5 +85,20 @@ describe('relatório PDF', () => {
     const one = input(p).fachadas[0]!;
     const many = Array.from({ length: MAX_REPORT_PAGES }, () => one);
     expect(buildReport(input(p, { fachadas: many }))).toMatchObject({ ok: false });
+  });
+});
+
+describe('faixas de espessura do mapa', () => {
+  it('limites exatos, valor constante, não finitos e vazio', () => {
+    const b = thicknessBins([10, 20, 30, 40, 50, 60], 5)!;
+    expect(b.lo).toBe(10);
+    expect(b.bin(10)).toBe(0);
+    expect(b.bin(60)).toBe(4);
+    expect(b.bin(22)).toBe(1);
+    const k = thicknessBins([25, 25, Number.NaN], 5)!;
+    expect(k.step).toBe(1);
+    expect(k.bin(25)).toBe(0);
+    expect(thicknessBins([Number.NaN, Infinity], 5)).toBeNull();
+    expect(thicknessBins([], 5)).toBeNull();
   });
 });

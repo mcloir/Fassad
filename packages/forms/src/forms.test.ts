@@ -376,3 +376,24 @@ describe('paginação: o total impresso bate com as folhas geradas', () => {
     }
   });
 });
+
+describe('conferência da folha pela foto', () => {
+  it('QR de outro projeto, folha inexistente, código errado e certo', async () => {
+    const { matchSheet, buildQrPayload } = await import('./qr-payload');
+    const pages = [{ index: 1, fingerprint: 'abc123xy' }];
+    const base = { projectId: 'p', facadeId: 'f', pages, manualSheet: 1, manualCode: '' };
+    const qr = (o: object) =>
+      buildQrPayload({ project: 'p', facade: 'f', index: 1, total: 1, code: 'abc123xy', ...o });
+    expect(matchSheet({ ...base, qrText: qr({ project: 'outro' }) })).toMatchObject({ ok: false });
+    expect(matchSheet({ ...base, qrText: qr({ index: 2 }) })).toMatchObject({ ok: false });
+    expect(matchSheet({ ...base, qrText: qr({ code: 'zzzzzzzz' }) })).toMatchObject({ ok: false });
+    expect(matchSheet({ ...base, qrText: qr({}) })).toMatchObject({ ok: true });
+    expect(matchSheet({ ...base, qrText: null, manualCode: ' ABC123XY ' })).toMatchObject({
+      ok: true,
+    });
+    expect(matchSheet({ ...base, qrText: null, manualCode: 'errado' })).toMatchObject({
+      ok: false,
+    });
+    expect(matchSheet({ ...base, qrText: 'lixo' })).toMatchObject({ ok: false });
+  });
+});

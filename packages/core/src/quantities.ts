@@ -5,7 +5,7 @@
  * Fase 5; aqui a tela é só a "por espessura", sem transpasse nem perda.
  */
 import type { Facade, Floor, Project } from './model';
-import { m2Rounded, MM3_TO_M3 } from './units';
+import { m2Rounded, MM3_TO_M3, roundTo } from './units';
 import { columns, KIND, rows, type Surface } from './surface';
 
 export interface Bucket {
@@ -110,11 +110,11 @@ function finish(a: Acc): Bucket {
     outM2: out!,
     noDataM2: noData!,
     openingM2: m2(a.openingM2),
-    coatableM2: Math.round((cut! + singleA! + mesh! + out! + noData!) * 100) / 100,
+    coatableM2: roundTo(cut! + singleA! + mesh! + out! + noData!, 2),
     singleMortarM3: single,
     fillMortarM3: fill,
     finalMortarM3: final,
-    mortarM3: Math.round((single + fill + final) * 1000) / 1000,
+    mortarM3: roundTo(single + fill + final, 3),
     cutVolumeM3: m3(a.cutVolumeM3),
     meshByThicknessM2: mesh!,
     infeasibleM2: m2(a.infeasibleM2),

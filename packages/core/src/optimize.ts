@@ -7,7 +7,7 @@ import { autoAreas } from './areas';
 import type { Area, Facade, Project, Scenario, ScenarioFacade } from './model';
 import type { Profile } from './profile';
 import { scenarioFacade } from './scenario';
-import { buildSurface, columns, facadeCellCap, KIND, rows } from './surface';
+import { buildSurface, cellArea, columns, facadeCellCap, KIND, rows } from './surface';
 
 /** Teto de candidatos de Δ e de operações da varredura (proteção do navegador, não é norma). */
 const MAX_CANDIDATES = 400;
@@ -124,7 +124,7 @@ function collectCells(f: Facade, profile: Profile, cap: number | undefined) {
       const i = r * nx + c;
       if (s.kind[i] === KIND.opening || !Number.isFinite(s.t[i]!)) continue;
       t.push(s.t[i]!);
-      a.push((s.xs[c + 1]! - s.xs[c]!) * (s.ys[r + 1]! - s.ys[r]!));
+      a.push(cellArea(s, r, c));
       floor.push(s.rowFloor[r]!);
     }
   }

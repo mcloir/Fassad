@@ -9,7 +9,15 @@ import type { Area, Facade, Project, Scenario, ScenarioFacade } from './model';
 import { m2Rounded, round3 as r3 } from './units';
 import type { Profile } from './profile';
 import { facadeQuantities, type FacadeQuantities } from './quantities';
-import { buildSurface, columns, forEachCellInPolygons, KIND, rows, type Surface } from './surface';
+import {
+  buildSurface,
+  cellArea,
+  columns,
+  forEachCellInPolygons,
+  KIND,
+  rows,
+  type Surface,
+} from './surface';
 
 /** Entrada do cenário para a fachada, ou undefined (Δ = 0 e sem áreas de decisão). */
 export const scenarioEntry = (sc: Scenario, facadeId: string): ScenarioFacade | undefined =>
@@ -104,7 +112,7 @@ export function findGaps(f: Facade, s: Surface, profile: Profile): Gaps {
     mask[i] = g;
     const r = Math.floor(i / nx);
     const c = i - r * nx;
-    sums[g]! += (s.xs[c + 1]! - s.xs[c]!) * (s.ys[r + 1]! - s.ys[r]!);
+    sums[g]! += cellArea(s, r, c);
   }
   const m2 = m2Rounded;
   const runs = mergedRuns(mask, nx, rows(s), (k) => k !== GAP.ok);
@@ -195,7 +203,7 @@ export function thicknessDiff(a: Surface, b: Surface): ThicknessDiff | null {
     if (a.kind[i] !== b.kind[i]) {
       const r = Math.floor(i / nx);
       const c = i - r * nx;
-      changed += (a.xs[c + 1]! - a.xs[c]!) * (a.ys[r + 1]! - a.ys[r]!);
+      changed += cellArea(a, r, c);
     }
   }
   return { dt, maxAbsMm: max, classChangedM2: m2Rounded(changed) };

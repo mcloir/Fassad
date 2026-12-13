@@ -263,28 +263,39 @@ function legend(c: PageCanvas, items: readonly ClassStyle[], y: number) {
   });
 }
 
+/** Faixas iguais de espessura entre o mínimo e o máximo finitos; null sem nenhum valor. Faixa única quando constante. */
+export function thicknessBins(values: Iterable<number>, count: number) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of values)
+    if (Number.isFinite(v)) {
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+  if (lo > hi) return null;
+  const step = (hi - lo) / count || 1;
+  return { lo, hi, step, bin: (v: number) => Math.min(count - 1, Math.floor((v - lo) / step)) };
+}
+
 function thicknessPage(input: ReportInput, f: ReportFacade): PageCanvas {
   const c = new PageCanvas();
   header(c, input, f.nome, 'Mapa de espessura do revestimento');
   const g = sampleGrid(f.surface);
   const t = f.surface.t;
-  let lo = Infinity;
-  let hi = -Infinity;
-  if (g)
-    for (const i of g.cell)
-      if (Number.isFinite(t[i]!)) {
-        lo = Math.min(lo, t[i]!);
-        hi = Math.max(hi, t[i]!);
-      }
-  if (!g || lo > hi) {
+  const bins = g
+    ? thicknessBins(
+        g.cell.map((i) => t[i]!),
+        RAMP.length,
+      )
+    : null;
+  if (!g || !bins) {
     c.text(M, 55, 10, 'Sem espessura calculada (faltam medidas).');
     return c;
   }
+  const { lo, step, bin } = bins;
   const { w, h } = fit(g, PAGE_W - 2 * M, 170);
   const x0 = (PAGE_W - w) / 2;
   const y0 = 48;
-  const step = (hi - lo) / RAMP.length || 1;
-  const bin = (v: number) => Math.min(RAMP.length - 1, Math.floor((v - lo) / step));
   RAMP.forEach((color, b) => {
     c.fillRects(
       runs(g, x0, y0, w, h, (i) => Number.isFinite(t[i]!) && bin(t[i]!) === b),

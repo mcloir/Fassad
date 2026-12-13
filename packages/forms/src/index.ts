@@ -41,4 +41,4 @@ export {
   type ReportInput,
   type ReportResult,
 } from './report';
-export { parseQrPayload, type SheetId } from './qr-payload';
+export { matchSheet, parseQrPayload, type SheetId } from './qr-payload';
