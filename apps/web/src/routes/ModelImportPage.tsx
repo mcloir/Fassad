@@ -123,6 +123,7 @@ function ModelBody({
           {noContorno && (
             <p className="text-sm text-attention">Marque ao menos uma superfície como contorno.</p>
           )}
+          {d.calculating && <p className="text-sm ui-muted">Calculando a elevação…</p>}
           {projection && !projection.ok && <ErrorText>{projection.error}</ErrorText>}
           {projection?.ok && <ReportLine report={projection.value.report} />}
           {layout && !layout.ok && <ErrorText>{layout.error}</ErrorText>}
