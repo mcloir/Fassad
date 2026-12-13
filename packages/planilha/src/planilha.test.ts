@@ -4,6 +4,7 @@ import { SURVEY_HEADER, readSurveyTable, syntheticProject, type Cell } from '@fa
 import { readCsv, writeCsv } from './csv';
 import { MAX_CELL_CHARS, neutralize, unneutralize } from './limits';
 import { readSurveyFile, surveyCsv, surveyXlsx } from './survey';
+import { tableCsv, tableXlsx } from './export';
 import { readXlsx } from './xlsx-read';
 import { columnName, writeXlsx } from './xlsx-write';
 import { escapeXml, scanXml, type XmlHandler } from './xml';
@@ -329,5 +330,38 @@ describe('arquivo escolhido', () => {
     expect(readSurveyFile('a.csv', strToU8('a;b')).ok).toBe(true);
     expect(readSurveyFile('a.csv', new Uint8Array([0x61, 0xff, 0x62])).ok).toBe(false);
     expect(readSurveyFile('a.txt', strToU8('a')).ok).toBe(false);
+  });
+});
+
+describe('exportação de tabelas (Fase 8)', () => {
+  const table: Cell[][] = [
+    ['Fachada', 'Observação', 'Valor'],
+    ['=HYPERLINK("x")', '@SUM(1)', 12.5],
+    ['+1', '-2', null],
+  ];
+
+  it('CSV neutraliza fórmulas em toda célula de texto e usa vírgula decimal', () => {
+    const csv = tableCsv(table);
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).toContain("'@SUM(1)");
+    expect(csv).toContain("'+1");
+    expect(csv).toContain("'-2");
+    expect(csv).toContain('12,5');
+    expect(readCsv(csv)).toMatchObject({
+      ok: true,
+      value: [table[0], ['=HYPERLINK("x")', '@SUM(1)', '12,5'], ['+1', '-2', '']],
+    });
+  });
+
+  it('XLSX lê de volta o mesmo conteúdo e não leva autor nem empresa', () => {
+    const bytes = tableXlsx('Pontos', table, new Date('2026-11-22T12:00:00Z'));
+    expect(readXlsx(bytes)).toMatchObject({
+      ok: true,
+      value: [table[0], table[1], ['+1', '-2']],
+    });
+    const raw = Object.values(unzipSync(bytes))
+      .map((b) => strFromU8(b))
+      .join('\n');
+    expect(raw).not.toMatch(/dc:creator|Company|lastModifiedBy/);
   });
 });

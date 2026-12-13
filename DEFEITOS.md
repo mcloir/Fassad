@@ -204,3 +204,9 @@ Ciclo liberado pelo usuário ao iniciar a Fase 3 (nova tarefa, porte grande).
 - Defender: rodada 1 (2 médias, 1 baixa: impressão digital do layout, bomba de descompressão, ruído sem teto) corrigida; rodada 2 SEGURO.
 - Eren: rodada 1 RESISTIU. Não alcançou a conferência (foto sem marcadores); cobertura da conferência só pela verificação manual e pelo Defender.
 - Arquiteto: A1 (ruído de ponto flutuante em arame movido) e A5(a, c) (tinta fraca, tipo do status) corrigidos. Faxina pendente: A2 (total de folhas e QR sem validar tamanho), A3 (chave de campo e payload do QR num só lugar, ids com ":"), A4 (regra "esta foto é desta folha" como função pura testável; memoizar layout), A6 (exports sem uso no index), A7 (jpeg com APP grande, filtro duplicado), A8 (índices por fachada).
+
+## Fase 8: relatório e exportações (ADR 0011)
+
+- BOSS: não rodou (trava do ciclo da Fase 4). PDF, CSV, XLSX e DXF gerados no navegador e conferidos; o PDF foi aberto e os mapas (cor e hachura) e o resumo estão legíveis.
+- Defender: rodada 1 SEGURO. Eren: rodada 1 RESISTIU (não exercitou XLSX/PDF abertos nem lógica de negócio; o Eren deixou o projeto de exemplo do navegador de teste com nomes de fórmula, sem relevância para o repositório).
+- Arquiteto: A1 (pontos por id de fachada), A9 (camada por protótipo), A6 (nota de truncamento) corrigidos. Faxina pendente: A2, A3 (orquestração fora da tela), A4 (formatador pt-BR único), A5 (constantes de layout, legenda única), A7, A8 (larguras reais Helvetica), A10.

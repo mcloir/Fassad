@@ -34,3 +34,10 @@ export {
 } from './vision';
 export { imageSize, type ImageSize } from './header';
 export { fingerprintOf } from './layout';
+export {
+  buildReport,
+  MAX_REPORT_PAGES,
+  type ReportFacade,
+  type ReportInput,
+  type ReportResult,
+} from './report';

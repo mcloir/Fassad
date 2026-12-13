@@ -6,3 +6,4 @@ export { readCsv, writeCsv } from './csv';
 export { neutralize, unneutralize } from './limits';
 export { readXlsx } from './xlsx-read';
 export { surveyCsv, surveyXlsx, readSurveyFile } from './survey';
+export { tableCsv, tableXlsx } from './export';

@@ -204,7 +204,7 @@ O escopo completo, com regras de cálculo, fases e critérios de aceite, está e
 - [x] Desenho de áreas (corte, cheia, tela), regiões automáticas e quantitativo de tela (Fase 5)
 - [x] Cenários, plano de acabamento deslocado, sugestão de plano ótimo e comparação com a superfície de controle (Fase 6)
 - [x] Formulário PDF e importação por foto, com distância entre arames (conferência obrigatória; sem reconhecimento automático de manuscrito, ADR 0010)
-- [ ] Exportação (PDF, CSV, DXF)
+- [x] Exportação (relatório PDF, CSV, XLSX, DXF; ADR 0011)
 - [ ] App Android (futuro)
 
 ## Contribuindo

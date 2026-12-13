@@ -116,7 +116,7 @@ describe('PDF', () => {
   it('texto: escapa ( ) \\, mantém acentos Latin-1 e troca o resto por ?', () => {
     expect(pdfText('a(b)c\\')).toBe('(a\\(b\\)c\\\\)');
     expect(pdfText('Fachada Ação')).toBe('(Fachada A\\347\\343o)');
-    expect(pdfText('x‮y\n€')).toBe('(x?y??)');
+    expect(pdfText('x\u202Ey\n€')).toBe('(x?y??)');
   });
 });
 

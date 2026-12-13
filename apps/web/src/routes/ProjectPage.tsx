@@ -18,6 +18,7 @@ import { formatMm } from '../ui/format';
 import { useProjects } from '../state/projects';
 import { newId } from '../state/ids';
 import { useOpenProject } from './useOpenProject';
+import { ExportCard } from './ExportCard';
 import { FormCard } from './FormCard';
 import { SurveyCard } from './SurveyCard';
 
@@ -215,6 +216,7 @@ export function ProjectPage() {
       <FacadesCard project={project} />
       <SurveyCard project={project} />
       <FormCard project={project} />
+      <ExportCard project={project} />
       <ResultsCard project={project} />
       <ProfileCard project={project} />
       <FileCard project={project} />

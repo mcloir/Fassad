@@ -199,3 +199,16 @@ export {
   type FormEntry,
   type RowStatus,
 } from './form-reading';
+export {
+  DXF_LAYERS,
+  exportTableName,
+  facadeDrawing,
+  pointsByFacade,
+  pointsTable,
+  POINTS_HEADER,
+  quantitiesTable,
+  QUANTITIES_HEADER,
+  reportParameters,
+  type DrawPath,
+  type DrawPoint,
+} from './export';

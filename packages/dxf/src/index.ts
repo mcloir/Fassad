@@ -4,3 +4,4 @@
  */
 export { readDxf, cleanLayerName } from './read';
 export { sampleDxf, SAMPLE_LAYERS, SAMPLE_OFFSET } from './samples';
+export { writeDxf, dxfFileName } from './write';

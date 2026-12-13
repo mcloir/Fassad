@@ -1,7 +1,9 @@
-import { strToU8 } from 'fflate';
+import { strFromU8, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
   applyLayout,
+  DXF_LAYERS,
+  facadeDrawing,
   guessElement,
   initialAssignment,
   layerMapOf,
@@ -15,6 +17,7 @@ import {
   type LayerMap,
 } from '@fassad/core';
 import { readDxf } from './read';
+import { writeDxf } from './write';
 import { sampleDxf, SAMPLE_LAYERS, SAMPLE_OFFSET } from './samples';
 import { MAX_ENTITIES, MAX_LAYERS, MAX_VERTICES } from './limits';
 
@@ -358,5 +361,91 @@ describe('mapeamento de camadas e aplicação', () => {
     expect(next.vaos).toHaveLength(0);
     expect(next.pavimentos.map((x) => x.id)).toEqual(f.pavimentos.map((x) => x.id));
     expect(next.pontos).toHaveLength(f.pontos.length);
+  });
+});
+
+describe('escritor de DXF (Fase 8)', () => {
+  const f = syntheticProject({ id: 'p', now: new Date('2026-11-22T12:00:00Z') }).fachadas[0]!;
+  const withAreas = {
+    ...f,
+    areas: [
+      {
+        id: 'a1',
+        nome: '=cmd|x',
+        tipo: 'corte' as const,
+        origem: 'manual' as const,
+        travado: false,
+        poligono: [
+          { xMm: 100, yMm: 100 },
+          { xMm: 900, yMm: 100 },
+          { xMm: 900, yMm: 700 },
+        ],
+      },
+    ],
+  };
+
+  it('o que escreve o leitor lê de volta: camadas, contagem e coordenadas', () => {
+    const paths = facadeDrawing(withAreas);
+    const r = readDxf(writeDxf(paths));
+    if (!r.ok) throw new Error(r.error);
+    const layers = new Set(r.value.shapes.map((s) => s.layer));
+    expect(layers.has(DXF_LAYERS.arames)).toBe(true);
+    expect(layers.has(DXF_LAYERS.corte)).toBe(true);
+    expect(r.value.shapes.length).toBe(paths.length);
+    const wires = r.value.shapes.filter((s) => s.layer === DXF_LAYERS.arames);
+    expect(wires.length).toBe(f.arames.length);
+  });
+
+  it('nenhum texto do projeto vai para o arquivo; camada desconhecida é descartada', () => {
+    const text = strFromU8(
+      writeDxf([
+        ...facadeDrawing(withAreas),
+        {
+          layer: 'MEU-NOME',
+          closed: false,
+          points: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+        },
+      ]),
+    );
+    expect(text).not.toContain('=cmd');
+    expect(text).not.toContain(f.nome);
+    expect(text).not.toContain('MEU-NOME');
+    expect(text.startsWith('0\nSECTION')).toBe(true);
+  });
+
+  it('chaves de protótipo não viram camada', () => {
+    const text = strFromU8(
+      writeDxf([
+        {
+          layer: 'constructor',
+          closed: false,
+          points: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+        },
+      ]),
+    );
+    expect(text).not.toContain('constructor');
+  });
+
+  it('é determinístico e recusa coordenada não finita sem quebrar', () => {
+    const a = writeDxf(facadeDrawing(f));
+    expect(strFromU8(a)).toBe(strFromU8(writeDxf(facadeDrawing(f))));
+    expect(() =>
+      writeDxf([
+        {
+          layer: DXF_LAYERS.arames,
+          closed: false,
+          points: [
+            { x: NaN, y: 0 },
+            { x: Infinity, y: 1 },
+          ],
+        },
+      ]),
+    ).not.toThrow();
   });
 });
