@@ -68,6 +68,30 @@ describe('layout do formulário', () => {
     expect(layout(facade()).every(inside)).toBe(true);
   });
 
+  it('pontos de medição: uma coluna por ponto aplicável ao pavimento, com o nome no cabeçalho', () => {
+    const base = facade();
+    const alto = base.pavimentos.map((p, i) => (i === 0 ? { ...p, alturaMm: 2000 } : p));
+    const f = facade({
+      pavimentos: alto,
+      pontosMedicao: [
+        { id: 'pa', nome: 'Alvenaria', alturaMm: 1400 },
+        { id: 'pc', nome: 'Concreto', alturaMm: 2500 },
+      ],
+      pontos: [],
+    });
+    const keys = layout(f).flatMap((pg) => pg.fields.map((x) => x.key));
+    const first = alto[0]!.id;
+    const second = alto[1]!.id;
+    const w = f.arames[0]!.id;
+    expect(keys).toContain(`m:${w}:${first}:pa`);
+    expect(keys).not.toContain(`m:${w}:${first}:pc`); // 2500 mm não cabe em 2000 mm
+    expect(keys).toContain(`m:${w}:${second}:pa`);
+    expect(keys).toContain(`m:${w}:${second}:pc`);
+    const texts = layout(f).flatMap((pg) => pg.texts.map((t) => t.text));
+    expect(texts).toContain('Alvenaria');
+    expect(texts).toContain('Concreto');
+  });
+
   it('recusa fachada sem arames ou pavimentos e mais de 200 folhas', () => {
     expect(
       buildFormLayout({ projectId: 'p', facade: facade({ arames: [] }), profile: profile() }).ok,

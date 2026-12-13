@@ -4,7 +4,16 @@
  * canto superior esquerdo da folha. O mesmo layout gera o PDF e localiza as caixas na foto.
  */
 import { buildQrPayload, isQrId } from './qr-payload';
-import { sortedFloors, sortedWires, type Base, type Facade, type Profile } from '@fassad/core';
+import {
+  appliesTo,
+  sortedFloors,
+  sortedWires,
+  surveyPoints,
+  type Base,
+  type Facade,
+  type MeasurementPoint,
+  type Profile,
+} from '@fassad/core';
 
 export const PAGE_W = 210;
 export const PAGE_H = 297;
@@ -198,7 +207,7 @@ function distancePages(
 function measurePages(
   c: Ctx,
   wires: ReturnType<typeof sortedWires>,
-  bases: Base[],
+  bases: MeasurementPoint[],
   digits: number,
   cap: ReturnType<typeof capacity>,
 ) {
@@ -210,23 +219,33 @@ function measurePages(
       floors.forEach((fl, fi) => {
         const x0 = 34 + fi * fieldW * bases.length;
         page.texts.push({ x: x0, y: BODY_TOP, size: 8, text: fl.nome, bold: true });
+        // Com mais de um ponto de medição, cada coluna traz o nome do ponto (ADR 0021).
+        if (bases.length > 1) {
+          bases.forEach((b, bi) => {
+            if (!appliesTo(fl, b)) return;
+            const room = Math.max(3, Math.floor(fieldW / 1.2));
+            const label = b.nome.slice(0, room);
+            page.texts.push({ x: x0 + bi * fieldW, y: BODY_TOP + 6, size: 6, text: label });
+          });
+        }
       });
       rowGroup.forEach((w, ri) => {
         const y = BODY_TOP + 9 + ri * ROW_H;
         page.texts.push({ x: 18, y: y + 5, size: 10, text: w.rotulo });
         floors.forEach((fl, fi) =>
-          bases.forEach((b, bi) =>
+          bases.forEach((b, bi) => {
+            if (!appliesTo(fl, b)) return;
             page.fields.push({
-              key: `m:${w.id}:${fl.id}:${b}`,
+              key: `m:${w.id}:${fl.id}:${b.id}`,
               kind: 'med',
               wireId: w.id,
               floorId: fl.id,
-              base: b,
+              base: b.id as Base,
               digits,
               boxes: boxes(34 + fi * fieldW * bases.length + bi * fieldW, y, digits),
               expectedMm: null,
-            }),
-          ),
+            });
+          }),
         );
       });
     }
@@ -247,8 +266,8 @@ export function buildFormLayout(input: {
       error: 'A fachada precisa de arames e pavimentos para gerar o formulário.',
     };
   }
-  // Uma única medida por arame e pavimento (ADR 0016): sem distinção de base no formulário.
-  const bases: Base[] = ['alvenaria'];
+  // Uma coluna por ponto de medição colhido (ADR 0021); legado: só a alvenaria (ADR 0016).
+  const bases = surveyPoints(facade.pontosMedicao);
   const digits = measureDigits(profile);
   const cap = capacity(digits, bases.length);
   const dist = Math.ceil(Math.max(0, wires.length - 1) / cap.distRows);

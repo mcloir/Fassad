@@ -328,7 +328,7 @@ function thicknessPage(input: ReportInput, f: ReportFacade): PageCanvas {
 const COLS = [
   { x: M, label: 'Pavimento', right: false, at: 1 },
   { x: 85, label: 'Arame', right: false, at: 2 },
-  { x: 112, label: 'Base', right: false, at: 4 },
+  { x: 112, label: 'Ponto de medição', right: false, at: 4 },
   { x: 155, label: 'Medida (mm)', right: true, at: 5 },
   { x: PAGE_W - M, label: 'Data', right: true, at: 6 },
 ] as const;

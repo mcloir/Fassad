@@ -245,3 +245,12 @@ export {
   surveyPointsFor,
   zoneEdgesMm,
 } from './measurement-points';
+export {
+  addMeasurementPoint,
+  defineLegacyHeight,
+  measuredCount,
+  removeMeasurementPoint,
+  renameMeasurementPoint,
+  setPointHeight,
+  type PointEdit,
+} from './measurement-ops';
