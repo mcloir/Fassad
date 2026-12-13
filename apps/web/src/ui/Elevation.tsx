@@ -14,6 +14,9 @@ export function ElevationSvg({
   hatchDivisor,
   groupRef,
   children,
+  padLeftMm = 0,
+  padTopMm = 0,
+  overlay,
   ...svg
 }: Omit<SVGProps<SVGSVGElement>, 'children'> & {
   widthMm: number;
@@ -21,12 +24,17 @@ export function ElevationSvg({
   /** Espessura da hachura = tamanho da célula ÷ este valor. */
   hatchDivisor: number;
   groupRef?: Ref<SVGGElement>;
+  /** Margem (mm) à esquerda e acima da fachada, para rótulos de eixo. */
+  padLeftMm?: number;
+  padTopMm?: number;
+  /** Rótulos em y para baixo a partir do topo da fachada (texto não espelhado), sobre a margem. */
+  overlay?: ReactNode;
   children: (hatchId: string) => ReactNode;
 }) {
   const hatch = useId();
   const cell = Math.max(w, h) / 50;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} {...svg}>
+    <svg viewBox={`${-padLeftMm} ${-padTopMm} ${w + padLeftMm} ${h + padTopMm}`} {...svg}>
       <defs>
         <pattern id={hatch} width={cell} height={cell} patternUnits="userSpaceOnUse">
           <path
@@ -39,6 +47,7 @@ export function ElevationSvg({
       <g ref={groupRef} transform={`translate(0,${h}) scale(1,-1)`}>
         {children(hatch)}
       </g>
+      {overlay}
     </svg>
   );
 }

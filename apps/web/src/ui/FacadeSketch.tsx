@@ -19,6 +19,11 @@ export interface SketchPoint {
 export interface SketchProps {
   /** Pontos medidos do levantamento; com eles o esboço vira a malha medida da fachada. */
   pontos?: SketchPoint[];
+  /** Rótulos dos eixos (arames no alto, pavimentos à esquerda), só com os pontos medidos. */
+  rotulos?: {
+    arames: Array<{ xMm: number; texto: string }>;
+    pavimentos: Array<{ yMm: number; texto: string }>;
+  };
   larguraMm: number;
   alturaMm: number;
   pavimentos: Array<{ cotaMm: number; alturaMm: number }>;
@@ -79,6 +84,13 @@ export function FacadeSketch(props: SketchProps) {
         widthMm={w}
         heightMm={h}
         hatchDivisor={6}
+        padLeftMm={props.rotulos ? Math.max(w, h) / 12 : 0}
+        padTopMm={props.rotulos ? Math.max(w, h) / 30 : 0}
+        overlay={
+          props.rotulos && (
+            <AxisLabels labels={props.rotulos} heightMm={h} sizeMm={Math.max(w, h) / 60} />
+          )
+        }
         role="img"
         aria-label={label}
         preserveAspectRatio="xMidYMid meet"
@@ -179,6 +191,35 @@ function MeasuredPoints({ points, sizeMm: s }: { points: SketchPoint[]; sizeMm: 
   );
 }
 
+/** Rótulos dos eixos em texto normal (fora do grupo espelhado): arames no alto, pavimentos à esquerda. */
+function AxisLabels({
+  labels,
+  heightMm,
+  sizeMm: s,
+}: {
+  labels: NonNullable<SketchProps['rotulos']>;
+  heightMm: number;
+  sizeMm: number;
+}) {
+  const every = Math.max(1, Math.ceil(labels.arames.length / 14));
+  return (
+    <g className="fill-slate-500 dark:fill-slate-400" fontSize={s} aria-hidden>
+      {labels.arames.map((a, i) =>
+        i % every === 0 ? (
+          <text key={`a${i}`} x={a.xMm} y={-s * 0.5} textAnchor="middle">
+            {a.texto}
+          </text>
+        ) : null,
+      )}
+      {labels.pavimentos.map((p, i) => (
+        <text key={`p${i}`} x={-s * 0.4} y={heightMm - p.yMm + s * 0.35} textAnchor="end">
+          {p.texto}
+        </text>
+      ))}
+    </g>
+  );
+}
+
 function SketchLegend({ only }: { only?: SketchProps | undefined }) {
   const shown = only
     ? LEGEND.filter(([kind]) => {
@@ -245,13 +286,13 @@ function PointsLegend() {
         <svg width="14" height="14" aria-hidden>
           <polygon points="7,1 1,12 13,12" className="fill-negative stroke-current" />
         </svg>
-        Mais saliente (maior = mais saliente)
+        Mais saliente (▲; o maior é o 1º)
       </li>
       <li className="flex items-center gap-1.5">
         <svg width="14" height="14" aria-hidden>
           <polygon points="7,13 1,2 13,2" className="fill-attention stroke-current" />
         </svg>
-        Mais profundo (maior = mais profundo)
+        Mais profundo (▼; o maior é o 1º)
       </li>
     </>
   );

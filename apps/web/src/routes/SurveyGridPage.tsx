@@ -20,7 +20,13 @@ import { formatCount, formatLevel, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
 import { RouteMissing } from './RouteMissing';
-import { ExtremesCard, RankBadge, rankCellClass, rankLabel } from './SurveyExtremes';
+import {
+  ExtremeSummary,
+  ExtremesCard,
+  RankBadge,
+  rankCellClass,
+  rankLabel,
+} from './SurveyExtremes';
 
 const show = (mm: number | null) => (mm === null ? '' : decimalToField(mm));
 
@@ -266,6 +272,13 @@ export function SurveyGridPage() {
                   lados trocam de arame no começo ou no fim do texto; Enter grava e desce; Esc
                   desfaz. A data de hoje fica registrada em cada medida nova.
                 </p>
+                {ranked.length === 0 ? (
+                  <p className="text-xs ui-muted">
+                    Sem medidas suficientes para apontar os extremos.
+                  </p>
+                ) : (
+                  <ExtremeSummary ranked={ranked} facade={facade} />
+                )}
               </>
             )}
           </Card>

@@ -41,7 +41,8 @@ export function RankBadge({ rank }: { rank: Rank }) {
 
 export const rankLabel = (r: Rank) => `${NAME[r.kind]} ${r.order}`;
 
-function ExtremeList({ ranked, facade }: { ranked: RankedPoint[]; facade: Facade }) {
+/** Lista dos extremos com a posição (arame, pavimento) e a medida. */
+export function ExtremeSummary({ ranked, facade }: { ranked: RankedPoint[]; facade: Facade }) {
   const wires = new Map(facade.arames.map((w) => [w.id, w.rotulo]));
   const floors = new Map(facade.pavimentos.map((p) => [p.id, p.nome]));
   const group = (kind: Rank['kind']) =>
@@ -108,12 +109,14 @@ export function ExtremesCard({
           kind: a.travado ? 'travado' : 'existente',
         }))}
         pontos={pontos}
+        rotulos={{
+          arames: facade.arames.map((a) => ({ xMm: a.xMm, texto: a.rotulo })),
+          pavimentos: facade.pavimentos.map((p) => ({
+            yMm: p.cotaMm + p.alturaMm / 2,
+            texto: p.nome.split(' ')[0]!,
+          })),
+        }}
       />
-      {ranked.length === 0 ? (
-        <p className="text-xs ui-muted">Sem medidas suficientes para apontar os extremos.</p>
-      ) : (
-        <ExtremeList ranked={ranked} facade={facade} />
-      )}
       <p className="text-xs ui-muted">
         Cada ponto fica na altura de medida do pavimento (no meio da faixa de alvenaria).
       </p>
