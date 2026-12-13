@@ -66,6 +66,12 @@ Decisão sobre modelo 3D: **não agora**. O saque como deslocamento do plano por
 que o cálculo precisa; um 3D completo só entraria se a planta baixa mostrar que a fachada tem
 dobras que a faixa não descreve. Reavaliar depois da primeira importação real de corte.
 
+## Desdobramentos
+
+[ADR 0017](0017-ponto-critico-define-o-plano-de-acabamento.md) (ponto crítico),
+[ADR 0018](0018-profundidade-de-saque-variavel-por-planta.md) (saques por pavimento, profundidade ≥ 0 e
+variável em x) e [ADR 0019](0019-blocos-insert-no-importador-de-dxf.md) (blocos no importador).
+
 ## Em aberto
 
 - Ordem de implementação: modelo e edição manual de saques primeiro; leitura do DXF do corte e da
