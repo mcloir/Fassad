@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BASE_LABEL, MAX_REPORTED, type SurveyReport } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, PageHeader } from '../ui/kit';
+import { Button, Card, Columns, Empty, ErrorText, PageHeader } from '../ui/kit';
 import { formatMm } from '../ui/format';
 import { formatCount, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
@@ -143,54 +143,57 @@ export function SurveyReviewPage() {
   return (
     <>
       <PageHeader title="Importar planilha" back={back} />
-      <Card className="space-y-3">
-        <h2>Confira antes de gravar</h2>
-        <p className="border-l-4 border-attention pl-3 text-sm">
-          <span className="font-semibold">Atenção: </span>
-          {SURVEY_ORIGIN_WARNING}
-        </p>
-        <p className="text-sm">
-          Arquivo escolhido: <span className="font-semibold">{pending.fileName}</span>
-        </p>
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
-          {rows.map(([label, n, indent]) => (
-            <div key={label} className="flex justify-between gap-2 border-b border-line py-1">
-              <dt className={`text-slate-600 dark:text-slate-300 ${indent ? 'pl-4' : ''}`}>
-                {label}
-              </dt>
-              <dd className="tabular-nums font-medium">{formatCount(n)}</dd>
-            </div>
-          ))}
-        </dl>
-        <ErrorText>{error}</ErrorText>
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={report.accepted === 0} onClick={() => void confirm()}>
-            Gravar medidas
-          </Button>
-          <Button variant="secondary" onClick={cancel}>
-            Cancelar
-          </Button>
-        </div>
-        <ExtremesNotes report={report} />
-        {report.notListed > 0 && (
+      <Columns>
+        <Card className="space-y-3">
+          <h2>Confira antes de gravar</h2>
           <p className="border-l-4 border-attention pl-3 text-sm">
             <span className="font-semibold">Atenção: </span>
-            {plural(
-              report.notListed,
-              'ponto do projeto não está',
-              'pontos do projeto não estão',
-            )}{' '}
-            na planilha: o projeto pode ter ganhado arames ou pavimentos depois que ela foi emitida.
+            {SURVEY_ORIGIN_WARNING}
           </p>
-        )}
-        {report.accepted === 0 && (
-          <p className="text-xs ui-muted">
-            Nenhuma linha aceita: não há o que gravar. Corrija a planilha e importe de novo.
+          <p className="text-sm">
+            Arquivo escolhido: <span className="font-semibold">{pending.fileName}</span>
           </p>
-        )}
-      </Card>
-      <RejectedCard report={report} />
-      <OverwrittenCard report={report} />
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+            {rows.map(([label, n, indent]) => (
+              <div key={label} className="flex justify-between gap-2 border-b border-line py-1">
+                <dt className={`text-slate-600 dark:text-slate-300 ${indent ? 'pl-4' : ''}`}>
+                  {label}
+                </dt>
+                <dd className="tabular-nums font-medium">{formatCount(n)}</dd>
+              </div>
+            ))}
+          </dl>
+          <ErrorText>{error}</ErrorText>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={report.accepted === 0} onClick={() => void confirm()}>
+              Gravar medidas
+            </Button>
+            <Button variant="secondary" onClick={cancel}>
+              Cancelar
+            </Button>
+          </div>
+          <ExtremesNotes report={report} />
+          {report.notListed > 0 && (
+            <p className="border-l-4 border-attention pl-3 text-sm">
+              <span className="font-semibold">Atenção: </span>
+              {plural(
+                report.notListed,
+                'ponto do projeto não está',
+                'pontos do projeto não estão',
+              )}{' '}
+              na planilha: o projeto pode ter ganhado arames ou pavimentos depois que ela foi
+              emitida.
+            </p>
+          )}
+          {report.accepted === 0 && (
+            <p className="text-xs ui-muted">
+              Nenhuma linha aceita: não há o que gravar. Corrija a planilha e importe de novo.
+            </p>
+          )}
+        </Card>
+        <RejectedCard report={report} />
+        <OverwrittenCard report={report} />
+      </Columns>
     </>
   );
 }

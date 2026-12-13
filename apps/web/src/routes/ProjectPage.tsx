@@ -11,7 +11,17 @@ import {
   writeProjectFile,
   type Project,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
+import {
+  Button,
+  Card,
+  Columns,
+  Empty,
+  ErrorText,
+  Field,
+  Input,
+  LinkButton,
+  PageHeader,
+} from '../ui/kit';
 import { downloadJson } from '../ui/file';
 import { formatM, parseMToMm, plural } from '../ui/units';
 import { formatMm } from '../ui/format';
@@ -212,14 +222,16 @@ export function ProjectPage() {
       </p>
       {notice && <p className="text-sm text-attention">{notice}</p>}
       <ErrorText>{error}</ErrorText>
-      <RenameCard key={project.nome} project={project} />
-      <FacadesCard project={project} />
-      <SurveyCard project={project} />
-      <FormCard project={project} />
-      <ExportCard project={project} />
-      <ResultsCard project={project} />
-      <ProfileCard project={project} />
-      <FileCard project={project} />
+      <Columns>
+        <RenameCard key={project.nome} project={project} />
+        <FacadesCard project={project} />
+        <SurveyCard project={project} />
+        <FormCard project={project} />
+        <ExportCard project={project} />
+        <ResultsCard project={project} />
+        <ProfileCard project={project} />
+        <FileCard project={project} />
+      </Columns>
     </>
   );
 }

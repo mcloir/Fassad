@@ -9,6 +9,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const VIEWPORTS = {
   desktop: { width: 1366, height: 768 },
+  largo: { width: 1920, height: 1080 },
   celular: { width: 390, height: 844 },
 };
 

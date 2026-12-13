@@ -10,7 +10,18 @@ import {
   type Project,
   type Scenario,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
+import {
+  Button,
+  Card,
+  Columns,
+  Empty,
+  ErrorText,
+  Field,
+  Input,
+  LinkButton,
+  PageHeader,
+  Workspace,
+} from '../ui/kit';
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
@@ -154,7 +165,7 @@ function ScenarioDetail({ project, scenario }: { project: Project; scenario: Sce
       return sc ? putScenario(p, { ...sc, nome: nome.trim() || sc.nome, observacao: obs }, now) : p;
     });
   return (
-    <>
+    <Columns>
       <Card className="space-y-3">
         <h2>Cenário</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -187,7 +198,7 @@ function ScenarioDetail({ project, scenario }: { project: Project; scenario: Sce
           facade={f}
         />
       ))}
-    </>
+    </Columns>
   );
 }
 
@@ -220,26 +231,40 @@ export function ScenariosPage() {
         }
       />
       <ErrorText>{storeError}</ErrorText>
-      <NewScenarioCard project={project} onCreated={setSelectedId} />
-      <Card className="space-y-3">
-        <h2>Cenários do projeto</h2>
-        {project.cenarios.length === 0 ? (
-          <Empty>Nenhum cenário ainda. Crie um acima.</Empty>
-        ) : (
-          <ul className="space-y-2">
-            {project.cenarios.map((c) => (
-              <ScenarioRow
-                key={c.id}
-                project={project}
-                scenario={c}
-                selected={c.id === selectedId}
-                onSelect={() => setSelectedId(c.id)}
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
-      {selected && <ScenarioDetail key={selected.id} project={project} scenario={selected} />}
+      <Workspace
+        main={
+          selected ? (
+            <ScenarioDetail key={selected.id} project={project} scenario={selected} />
+          ) : (
+            <Card>
+              <Empty>Escolha um cenário na lista para ver e editar.</Empty>
+            </Card>
+          )
+        }
+        aside={
+          <>
+            <NewScenarioCard project={project} onCreated={setSelectedId} />
+            <Card className="space-y-3">
+              <h2>Cenários do projeto</h2>
+              {project.cenarios.length === 0 ? (
+                <Empty>Nenhum cenário ainda. Crie um acima.</Empty>
+              ) : (
+                <ul className="space-y-2">
+                  {project.cenarios.map((c) => (
+                    <ScenarioRow
+                      key={c.id}
+                      project={project}
+                      scenario={c}
+                      selected={c.id === selectedId}
+                      onSelect={() => setSelectedId(c.id)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </>
+        }
+      />
     </>
   );
 }

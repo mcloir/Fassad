@@ -28,7 +28,7 @@ function ProjectRow({ project }: { project: Project }) {
     <li>
       <Link
         to={`/projetos/${project.id}`}
-        className="block rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+        className="block rounded-lg border border-line px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
       >
         <span className="block font-medium text-accent">{project.nome}</span>
         <span className="block text-xs ui-muted">
@@ -120,7 +120,7 @@ export function ProjectsPage() {
         ) : shown.length === 0 ? (
           <Empty>Nenhum projeto com esse nome.</Empty>
         ) : (
-          <ul className="-mx-1 divide-y divide-line">
+          <ul className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
             {shown.map((p) => (
               <ProjectRow key={p.id} project={p} />
             ))}

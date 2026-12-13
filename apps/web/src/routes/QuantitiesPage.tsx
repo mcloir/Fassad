@@ -208,6 +208,30 @@ const taliscasOf = (project: Project, facadeId: string | undefined) =>
     .filter((f) => !facadeId || f.id === facadeId)
     .reduce((n, f) => n + taliscaCount(f, project.perfil).total, 0);
 
+type MaterialsProps = React.ComponentProps<typeof Materials>;
+
+function MaterialsCard(props: MaterialsProps) {
+  return (
+    <Card className="space-y-3">
+      <h2>Materiais e serviços</h2>
+      <Materials {...props} />
+      <p className="text-xs ui-muted">
+        Arame vai da base ao topo da fachada. A tela com transpasse, perda e rolos está no cartão
+        abaixo.
+      </p>
+    </Card>
+  );
+}
+
+function ClassNote() {
+  return (
+    <p className="text-xs ui-muted">
+      A soma das classes e do "sem dado" é a área revestível: a fachada menos os vãos. "Sem dado" é
+      lacuna de medida, borda além dos arames extremos ou trecho fora de pavimento: não vira zero.
+    </p>
+  );
+}
+
 export function QuantitiesPage() {
   const { projectId } = useParams();
   const { project, loading } = useOpenProject(projectId);
@@ -246,58 +270,53 @@ export function QuantitiesPage() {
         </Card>
       ) : (
         <>
-          <Card className="space-y-3">
-            <div className="max-w-sm">
-              <Field label="Fachada">
-                <Select value={which} onChange={(e) => setWhich(e.target.value)}>
-                  <option value={ALL}>Todas as fachadas</option>
-                  {project.fachadas.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.nome}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Card className="space-y-3">
+              <div className="max-w-sm">
+                <Field label="Fachada">
+                  <Select value={which} onChange={(e) => setWhich(e.target.value)}>
+                    <option value={ALL}>Todas as fachadas</option>
+                    {project.fachadas.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.nome}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <h2>Áreas por classe</h2>
+              {one ? (
+                <AreasTable
+                  firstColumn="Pavimento"
+                  rows={[...one.floors]
+                    .reverse()
+                    .map((f) => ({ id: f.floor.id, label: f.floor.nome, b: f }))}
+                  total={one}
+                />
+              ) : (
+                <AreasTable
+                  firstColumn="Fachada"
+                  rows={all.map((q) => ({
+                    id: q.facadeId,
+                    label: names.get(q.facadeId) ?? '',
+                    b: q,
+                  }))}
+                  total={shown}
+                />
+              )}
+              <MeanLine stats={stats} facadeId={one?.facadeId} />
+              <ClassNote />
+            </Card>
+            <div className="space-y-4">
+              <MaterialsCard b={shown} wires={wires} taliscas={taliscas} />
+              <MeshCard
+                title="Tela"
+                mesh={
+                  one ? meshes.get(one.facadeId)! : sumMesh([...meshes.values()], project.perfil)
+                }
+              />
             </div>
-            <h2>Áreas por classe</h2>
-            {one ? (
-              <AreasTable
-                firstColumn="Pavimento"
-                rows={[...one.floors]
-                  .reverse()
-                  .map((f) => ({ id: f.floor.id, label: f.floor.nome, b: f }))}
-                total={one}
-              />
-            ) : (
-              <AreasTable
-                firstColumn="Fachada"
-                rows={all.map((q) => ({
-                  id: q.facadeId,
-                  label: names.get(q.facadeId) ?? '',
-                  b: q,
-                }))}
-                total={shown}
-              />
-            )}
-            <MeanLine stats={stats} facadeId={one?.facadeId} />
-            <p className="text-xs ui-muted">
-              A soma das classes e do "sem dado" é a área revestível: a fachada menos os vãos. "Sem
-              dado" é lacuna de medida, borda além dos arames extremos ou trecho fora de pavimento:
-              não vira zero.
-            </p>
-          </Card>
-          <Card className="space-y-3">
-            <h2>Materiais e serviços</h2>
-            <Materials b={shown} wires={wires} taliscas={taliscas} />
-            <p className="text-xs ui-muted">
-              Arame vai da base ao topo da fachada. A tela com transpasse, perda e rolos está no
-              cartão abaixo.
-            </p>
-          </Card>
-          <MeshCard
-            title="Tela"
-            mesh={one ? meshes.get(one.facadeId)! : sumMesh([...meshes.values()], project.perfil)}
-          />
+          </div>
           <Notices
             failed={failed}
             coarse={resolutions.map((q) => names.get(q.facadeId) ?? '')}

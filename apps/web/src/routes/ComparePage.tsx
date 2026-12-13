@@ -130,7 +130,7 @@ function CompareBody({
   }
   const diff = thicknessDiff(sa.surface, sb.surface);
   return (
-    <>
+    <div className="grid gap-4 xl:grid-cols-3">
       <Card className="space-y-3">
         <h2>Diferença de quantitativos</h2>
         <DiffTable rows={compareQuantities(sa, sb)} nameA={nameOf(a)} nameB={nameOf(b)} />
@@ -144,11 +144,9 @@ function CompareBody({
           Os totais de cada lado são os mesmos da tela de quantitativos para o mesmo cenário.
         </p>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SideCard name={`A: ${nameOf(a)}`} side={sa} />
-        <SideCard name={`B: ${nameOf(b)}`} side={sb} />
-      </div>
-    </>
+      <SideCard name={`A: ${nameOf(a)}`} side={sa} />
+      <SideCard name={`B: ${nameOf(b)}`} side={sb} />
+    </div>
   );
 }
 

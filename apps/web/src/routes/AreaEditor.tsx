@@ -237,7 +237,7 @@ export function AreaEditor(props: AreaEditorProps) {
       groupRef={group}
       role="application"
       aria-label={`Desenho da fachada de ${formatM(w)} por ${formatM(h)}. Clique para ${drawing ? 'marcar um vértice' : 'selecionar uma área'}.`}
-      className="max-h-[32rem] w-full touch-none select-none text-slate-600 dark:text-slate-300"
+      className="max-h-[max(32rem,calc(100vh-16rem))] w-full touch-none select-none text-slate-600 dark:text-slate-300"
       onPointerMove={(e) => {
         if (drag) {
           const p = local(e);

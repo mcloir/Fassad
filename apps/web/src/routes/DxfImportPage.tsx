@@ -19,7 +19,7 @@ import {
   type Project,
 } from '@fassad/core';
 import { readDxf } from '@fassad/dxf';
-import { Button, Card, ErrorText, PageHeader } from '../ui/kit';
+import { Button, Card, Columns, ErrorText, PageHeader } from '../ui/kit';
 import { readChosenBytes } from '../ui/file';
 import { parseDecimal } from '../ui/format';
 import { newId } from '../state/ids';
@@ -160,7 +160,7 @@ function DxfBody({ project, facade }: { project: Project; facade: Facade }) {
   };
 
   return (
-    <>
+    <Columns>
       <FileCard hasDrawing={!!drawing} error={d.error} onFile={d.onFile} />
       {drawing && (
         <>
@@ -208,7 +208,7 @@ function DxfBody({ project, facade }: { project: Project; facade: Facade }) {
           </Card>
         </>
       )}
-    </>
+    </Columns>
   );
 }
 

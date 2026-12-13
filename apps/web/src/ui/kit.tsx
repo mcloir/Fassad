@@ -212,6 +212,34 @@ export function Card({
   );
 }
 
+/** Cartões em colunas conforme a largura da tela (1, 2 ou 3); cada filho fica inteiro numa coluna. */
+export function Columns({ children }: { children: ReactNode }) {
+  return (
+    <div className="ui-columns-box">
+      <div className="ui-columns">{children}</div>
+    </div>
+  );
+}
+
+/** Área principal (mapa, desenho) com um painel lateral que acompanha a rolagem em telas largas. */
+export function Workspace({
+  main,
+  aside,
+  even = false,
+}: {
+  main: ReactNode;
+  aside: ReactNode;
+  /** Metade e metade (mapa estreito de fachada alta): o painel ganha espaço para duas colunas. */
+  even?: boolean;
+}) {
+  return (
+    <div className={`ui-workspace ${even ? 'ui-workspace-even' : ''}`}>
+      <div className="space-y-4">{main}</div>
+      <aside className="ui-aside">{aside}</aside>
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   back,

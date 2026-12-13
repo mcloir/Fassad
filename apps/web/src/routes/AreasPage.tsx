@@ -18,7 +18,7 @@ import {
   putScenarioFacade,
   scenarioFacade,
 } from '@fassad/core';
-import { Button, Card, ErrorText, PageHeader, Segmented } from '../ui/kit';
+import { Button, Card, ErrorText, PageHeader, Segmented, Workspace } from '../ui/kit';
 import { formatM, plural } from '../ui/units';
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
@@ -170,6 +170,16 @@ function useAreasUi() {
   };
 }
 
+function DrawLegend({ facade }: { facade: Facade }) {
+  return (
+    <p className="text-xs ui-muted">
+      Corte: traço longo e hachura. Cheia: contorno liso. Tela: traço curto e hachura. Contorno
+      pontilhado fino: região automática da classificação. Fachada de {formatM(facade.larguraMm)} ×{' '}
+      {formatM(facadeHeightMm(facade))}.
+    </p>
+  );
+}
+
 function AreasBody({
   project,
   facade,
@@ -208,66 +218,68 @@ function AreasBody({
   });
 
   return (
-    <>
-      <Card className="space-y-3">
-        <h2>Áreas de corte, cheia e tela</h2>
-        <DrawBar
-          drawing={drawing}
-          type={type}
-          onType={setType}
-          onStart={() => {
-            setSelectedId(null);
-            setDrawing([]);
-          }}
-          onUndo={() => setDrawing((d) => (d ? d.slice(0, -1) : d))}
-          onFinish={() => void finish()}
-          onCancel={() => setDrawing(null)}
-        />
-        <AreaEditor
-          facade={facade}
-          auto={drawn}
-          selectedId={selectedId}
-          drawing={drawing}
-          onSelect={setSelectedId}
-          onAddPoint={(p) => setDrawing((d) => (d ? [...d, p] : d))}
-          onMoveVertex={(id, i, p) => {
-            const a = facade.areas.find((x) => x.id === id);
-            if (a) void change({ ...a, poligono: a.poligono.map((v, k) => (k === i ? p : v)) });
-          }}
-          onAccept={(a) => void accept(a)}
-        />
-        <p className="text-xs ui-muted">
-          Corte: traço longo e hachura. Cheia: contorno liso. Tela: traço curto e hachura. Contorno
-          pontilhado fino: região automática da classificação. Fachada de{' '}
-          {formatM(facade.larguraMm)} × {formatM(facadeHeightMm(facade))}.
-        </p>
-        <ErrorText>{storeError}</ErrorText>
-      </Card>
-      <Card className="space-y-3">
-        <h2>Áreas da fachada</h2>
-        <AreaList areas={facade.areas} selectedId={selectedId} onSelect={ui.selectFromList} />
-      </Card>
-      {selected && (
-        <AreaDetail
-          key={selected.id}
-          area={selected}
-          error={detailError}
-          onChange={(a) => {
-            void change(a);
-            return '';
-          }}
-          onDelete={() => confirmDelete(selected)}
-        />
-      )}
-      <AutoCard
-        show={showAuto}
-        onToggle={() => setShowAuto((v) => !v)}
-        error={built && 'error' in built ? built.error : ''}
-        auto={auto}
-        onAccept={(a) => void accept(a)}
-      />
-      {built && 'mesh' in built && <MeshCard title="Tela desta fachada" mesh={built.mesh} />}
-    </>
+    <Workspace
+      main={
+        <Card className="space-y-3">
+          <h2>Áreas de corte, cheia e tela</h2>
+          <DrawBar
+            drawing={drawing}
+            type={type}
+            onType={setType}
+            onStart={() => {
+              setSelectedId(null);
+              setDrawing([]);
+            }}
+            onUndo={() => setDrawing((d) => (d ? d.slice(0, -1) : d))}
+            onFinish={() => void finish()}
+            onCancel={() => setDrawing(null)}
+          />
+          <AreaEditor
+            facade={facade}
+            auto={drawn}
+            selectedId={selectedId}
+            drawing={drawing}
+            onSelect={setSelectedId}
+            onAddPoint={(p) => setDrawing((d) => (d ? [...d, p] : d))}
+            onMoveVertex={(id, i, p) => {
+              const a = facade.areas.find((x) => x.id === id);
+              if (a) void change({ ...a, poligono: a.poligono.map((v, k) => (k === i ? p : v)) });
+            }}
+            onAccept={(a) => void accept(a)}
+          />
+          <DrawLegend facade={facade} />
+          <ErrorText>{storeError}</ErrorText>
+        </Card>
+      }
+      aside={
+        <>
+          <Card className="space-y-3">
+            <h2>Áreas da fachada</h2>
+            <AreaList areas={facade.areas} selectedId={selectedId} onSelect={ui.selectFromList} />
+          </Card>
+          {selected && (
+            <AreaDetail
+              key={selected.id}
+              area={selected}
+              error={detailError}
+              onChange={(a) => {
+                void change(a);
+                return '';
+              }}
+              onDelete={() => confirmDelete(selected)}
+            />
+          )}
+          <AutoCard
+            show={showAuto}
+            onToggle={() => setShowAuto((v) => !v)}
+            error={built && 'error' in built ? built.error : ''}
+            auto={auto}
+            onAccept={(a) => void accept(a)}
+          />
+          {built && 'mesh' in built && <MeshCard title="Tela desta fachada" mesh={built.mesh} />}
+        </>
+      }
+    />
   );
 }
 

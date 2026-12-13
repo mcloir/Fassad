@@ -274,7 +274,7 @@ function writeIndex(rec, roundNumber) {
       'Cenários: `vazio` (navegador sem projetos), `cheio` (projeto de exemplo sintético, importação',
       'do arquivo de samples/, pontos de cada classe na ferramenta de espessura), `erro` (formulário em',
       'branco, arquivo inválido, limites fora de ordem).',
-      'Tamanhos: `desktop` (1366×768) e `celular` (390×844). Modos: `claro` e `escuro`. Português do Brasil.',
+      'Tamanhos: `desktop` (1366×768), `largo` (1920×1080) e `celular` (390×844). Modos: `claro` e `escuro`. Português do Brasil.',
       '',
       ...rec.index,
     ].join('\n'),

@@ -25,10 +25,7 @@ export function Layout() {
   return (
     <>
       <header className="border-b border-line bg-surface">
-        <nav
-          aria-label="Principal"
-          className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-1 px-4"
-        >
+        <nav aria-label="Principal" className="flex flex-wrap items-center gap-x-1 px-4 lg:px-6">
           <span className="mr-3 py-2 font-semibold">Fassad</span>
           {LINKS.map((l) => (
             <NavLink
@@ -48,7 +45,7 @@ export function Layout() {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-3xl space-y-4 p-4">
+      <main className="w-full space-y-4 p-4 lg:px-6">
         <Outlet />
       </main>
     </>

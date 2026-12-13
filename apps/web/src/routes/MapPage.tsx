@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { inspectAt, type Facade, type Project, type Surface } from '@fassad/core';
-import { Card, Empty, PageHeader, Segmented, Toolbar } from '../ui/kit';
+import { Card, Columns, Empty, PageHeader, Segmented, Toolbar, Workspace } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
 import { formatMm } from '../ui/format';
 import { formatM } from '../ui/units';
@@ -85,54 +85,62 @@ function MapView({
           pedidos.
         </p>
       )}
-      <Card className="space-y-2">
-        {usable && !drawable ? (
-          <Empty>
-            A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)}) é
-            extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os quantitativos
-            continuam valendo.
-          </Empty>
-        ) : !usable ? (
-          <Empty>
-            {measured === 0
-              ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
-              : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
-            <Link to={`${back}/levantamento`} className="font-medium text-accent">
-              Ir para o levantamento
-            </Link>
-          </Empty>
-        ) : (
-          <MapCanvas
-            facade={facade}
-            surface={surface}
-            mode={mode}
-            selected={selected}
-            onSelect={setSelected}
-          />
-        )}
-      </Card>
-      {usable && (
-        <>
-          <SlicerCard
-            deltaMm={delta}
-            maxTotalMm={limits.totalMaximaMm}
-            onChange={setDelta}
-            base={built}
-            now={sliced}
-          />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Inspector info={info} />
-            <MapLegend surface={surface} q={q} mode={mode} />
-          </div>
-          <p className="text-xs ui-muted">
-            Os quantitativos desta fachada estão na tela{' '}
-            <Link to={`/projetos/${project.id}/quantitativos`} className="font-medium text-accent">
-              Quantitativos
-            </Link>
-            , com os mesmos números.
-          </p>
-        </>
-      )}
+      <Workspace
+        even
+        main={
+          <Card className="space-y-2">
+            {usable && !drawable ? (
+              <Empty>
+                A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)}) é
+                extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os
+                quantitativos continuam valendo.
+              </Empty>
+            ) : !usable ? (
+              <Empty>
+                {measured === 0
+                  ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
+                  : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
+                <Link to={`${back}/levantamento`} className="font-medium text-accent">
+                  Ir para o levantamento
+                </Link>
+              </Empty>
+            ) : (
+              <MapCanvas
+                facade={facade}
+                surface={surface}
+                mode={mode}
+                selected={selected}
+                onSelect={setSelected}
+              />
+            )}
+          </Card>
+        }
+        aside={
+          usable && (
+            <Columns>
+              <SlicerCard
+                deltaMm={delta}
+                maxTotalMm={limits.totalMaximaMm}
+                onChange={setDelta}
+                base={built}
+                now={sliced}
+              />
+              <Inspector info={info} />
+              <MapLegend surface={surface} q={q} mode={mode} />
+              <p className="text-xs ui-muted">
+                Os quantitativos desta fachada estão na tela{' '}
+                <Link
+                  to={`/projetos/${project.id}/quantitativos`}
+                  className="font-medium text-accent"
+                >
+                  Quantitativos
+                </Link>
+                , com os mesmos números.
+              </p>
+            </Columns>
+          )
+        }
+      />
     </>
   );
 }

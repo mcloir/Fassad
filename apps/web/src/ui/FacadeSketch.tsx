@@ -73,7 +73,7 @@ export function FacadeSketch(props: SketchProps) {
         role="img"
         aria-label={label}
         preserveAspectRatio="xMidYMid meet"
-        className="max-h-[28rem] w-full text-slate-600 dark:text-slate-300"
+        className="max-h-[max(28rem,calc(100vh-20rem))] w-full text-slate-600 dark:text-slate-300"
       >
         {(hatch) => (
           <>

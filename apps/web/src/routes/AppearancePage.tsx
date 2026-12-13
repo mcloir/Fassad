@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { Button, Card, Field, PageHeader, Segmented, Select } from '../ui/kit';
+import { Button, Card, Columns, Field, PageHeader, Segmented, Select } from '../ui/kit';
 import { useTheme } from '../state/theme';
 import { useProjects } from '../state/projects';
 import { THEME_IDS, type ThemeId, type ThemeMode } from '../ui/theme';
@@ -69,8 +69,10 @@ export function AppearancePage() {
   return (
     <>
       <PageHeader title="Aparência" />
-      <AppearanceCard />
-      <LocalDataCard />
+      <Columns>
+        <AppearanceCard />
+        <LocalDataCard />
+      </Columns>
     </>
   );
 }

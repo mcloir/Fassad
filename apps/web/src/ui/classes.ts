@@ -12,13 +12,6 @@ export const CLASS_LABEL: Record<ThicknessClass, string> = {
   'out-of-range': 'Fora do admissível',
 };
 
-export const CLASS_HINT: Record<ThicknessClass, string> = {
-  cut: 'Espessura abaixo do mínimo: cortar ou desbastar a base, ou rever o plano de acabamento.',
-  'single-layer': 'Dentro do admissível para uma camada, sem tela (salvo zona de projeto).',
-  'layers-with-mesh': 'Duas camadas, com tela de reforço no trecho.',
-  'out-of-range': 'Acima do máximo total: exige decisão do projetista.',
-};
-
 /** Mesmo rótulo do vão em todas as telas. */
 export const OPENING_LABEL = 'Vãos (fora da área revestível)';
 

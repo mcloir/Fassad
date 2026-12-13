@@ -8,7 +8,7 @@ import {
   type Facade,
   type Project,
 } from '@fassad/core';
-import { Button, Card, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
+import { Button, Card, Columns, ErrorText, Field, Input, LinkButton, PageHeader } from '../ui/kit';
 import { formatMm, parseDecimal } from '../ui/format';
 import { formatM, mToField, parseMToMm, plural } from '../ui/units';
 import { useProjects } from '../state/projects';
@@ -163,15 +163,17 @@ export function FacadePage() {
       </p>
       {notice && <p className="text-sm text-attention">{notice}</p>}
       <ErrorText>{storeError}</ErrorText>
-      <FacadeCard
-        key={`${facade.nome}|${facade.larguraMm}|${facade.partidaMm}`}
-        project={project}
-        facade={facade}
-      />
-      <FloorsCard facade={facade} />
-      <WiresProposalCard project={project} facade={facade} />
-      <WiresCard facade={facade} />
-      <DeleteCard project={project} facade={facade} />
+      <Columns>
+        <FacadeCard
+          key={`${facade.nome}|${facade.larguraMm}|${facade.partidaMm}`}
+          project={project}
+          facade={facade}
+        />
+        <FloorsCard facade={facade} />
+        <WiresProposalCard project={project} facade={facade} />
+        <WiresCard facade={facade} />
+        <DeleteCard project={project} facade={facade} />
+      </Columns>
     </>
   );
 }

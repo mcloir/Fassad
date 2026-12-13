@@ -10,7 +10,7 @@ import {
   writeProfileFile,
   type Profile,
 } from '@fassad/core';
-import { Button, Card, ErrorText, Field, Input, PageHeader } from '../ui/kit';
+import { Button, Card, Columns, ErrorText, Field, Input, PageHeader } from '../ui/kit';
 import { downloadJson, readChosenFile } from '../ui/file';
 import { useProjects } from '../state/projects';
 import { useOpenProject } from './useOpenProject';
@@ -92,7 +92,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
   };
 
   return (
-    <>
+    <Columns>
       <Card className="space-y-3">
         <p className="text-sm text-attention">Valores de exemplo: confira a norma e o projeto.</p>
         <Field label="Nome do perfil">
@@ -141,7 +141,7 @@ function ProfileForm({ saved }: { saved: Profile }) {
           />
         </div>
       </Card>
-    </>
+    </Columns>
   );
 }
 

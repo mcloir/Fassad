@@ -16,9 +16,9 @@ export interface MapPoint {
   yMm: number;
 }
 
-/** Altura útil de pelo menos 560 px: janela baixa não pode encolher o mapa até ficar ilegível. */
+/** Altura útil: a da janela menos cabeçalho e barras (cabe sem rolar), com piso de 560 px. */
 const maxMapWidth = (widthMm: number, heightMm: number) =>
-  Math.round((Math.max(560, window.innerHeight * 0.7) * widthMm) / heightMm);
+  Math.round((Math.max(560, window.innerHeight - 260) * widthMm) / heightMm);
 
 /**
  * Desenha no canvas na largura real do elemento (o CSS manda no tamanho) e redesenha quando ele
