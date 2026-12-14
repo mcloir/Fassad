@@ -1,16 +1,9 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { useProjects } from '../state/projects';
+import { SideNav } from './SideNav';
 
-const LINKS = [
-  { to: '/', label: 'Projetos', end: true },
-  { to: '/aparencia', label: 'Aparência', end: false },
-] as const;
-
-/** As telas de projeto, fachada, perfil e importação pertencem à seção "Projetos". */
-const inProjects = (path: string) => path.startsWith('/projetos') || path === '/importar';
-
-/** Moldura de todas as telas: barra superior com o nome do app e a navegação. */
+/** Moldura de todas as telas: menu lateral recolhível e a tela ativa. */
 export function Layout() {
   const status = useProjects((s) => s.status);
   const load = useProjects((s) => s.load);
@@ -23,31 +16,11 @@ export function Layout() {
   useEffect(() => clearMessages(), [pathname, clearMessages]);
 
   return (
-    <>
-      <header className="border-b border-line bg-surface">
-        <nav aria-label="Principal" className="flex flex-wrap items-center gap-x-1 px-4 lg:px-6">
-          <span className="mr-3 py-2 font-semibold">Fassad</span>
-          {LINKS.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) =>
-                `flex min-h-control items-center rounded-lg px-3 text-sm font-medium ${
-                  isActive || (l.to === '/' && inProjects(pathname))
-                    ? 'bg-accent/10 text-accent'
-                    : 'text-slate-600 hover:text-accent dark:text-slate-300'
-                }`
-              }
-            >
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
-      <main className="w-full space-y-4 p-4 lg:px-6">
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <SideNav />
+      <main className="w-full min-w-0 flex-1 space-y-4 p-4 lg:px-6">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }

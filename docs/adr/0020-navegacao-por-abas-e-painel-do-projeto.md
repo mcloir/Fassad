@@ -44,3 +44,7 @@ natureza da função.
 
 Redirecionamento de cada rota antiga; números do Painel iguais aos de Quantitativos; alertas nos limites
 exatos (`noDataM2 = 0` não dispara, `0,01` dispara); progresso `99,6%` exibe 99% e só `n = N` exibe 100%.
+
+## Emenda: menu lateral recolhível
+
+As abas horizontais (barra superior e abas do projeto) foram substituídas por um **menu lateral recolhível**, como no Cronian: grupo "App" (Projetos, Aparência) e, dentro de um projeto, o grupo "Projeto" com as mesmas seções, na mesma ordem. O botão recolhe e reabre o menu (fica uma faixa estreita com o botão) e a escolha é gravada no navegador (`fassad:menu-aberto`). Em telas estreitas o menu vem acima do conteúdo. Código: `routes/SideNav.tsx`.

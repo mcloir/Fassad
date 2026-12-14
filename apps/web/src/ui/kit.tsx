@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import type {
   ButtonHTMLAttributes,
   ComponentProps,
@@ -7,7 +6,7 @@ import type {
   SelectHTMLAttributes,
 } from 'react';
 import { ChevronLeft, Search, X } from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
 /**
  * Componentes de interface do Fassad, com a mesma API do Staterly (docs/design.md, seção 6).
@@ -236,54 +235,6 @@ export function Card({
     <section id={id} className={`ui-card ${className}`}>
       {children}
     </section>
-  );
-}
-
-/**
- * Abas de navegação entre telas (rotas, não `tablist`): links com `aria-current="page"`, ativa em
- * destaque com sublinhado (a cor não é a única pista). Rola na horizontal quando não cabe.
- */
-export function TabNav({
-  label,
-  tabs,
-}: {
-  label: string;
-  tabs: ReadonlyArray<{ to: string; label: string; end?: boolean }>;
-}) {
-  const nav = useRef<HTMLElement>(null);
-  const { pathname } = useLocation();
-  // No celular a barra rola: traz a aba ativa para dentro da tela.
-  useEffect(() => {
-    nav.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [pathname]);
-  return (
-    <nav
-      ref={nav}
-      aria-label={label}
-      className="-mx-4 overflow-x-auto border-b border-line px-4 lg:-mx-6 lg:px-6"
-    >
-      <ul className="flex min-w-max gap-1">
-        {tabs.map((t) => (
-          <li key={t.to}>
-            <NavLink
-              to={t.to}
-              end={t.end ?? false}
-              className={({ isActive }) =>
-                `flex min-h-control items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium ${
-                  isActive
-                    ? 'border-accent bg-accent/10 text-accent'
-                    : 'border-transparent text-slate-600 hover:text-accent dark:text-slate-300'
-                }`
-              }
-            >
-              {t.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 
