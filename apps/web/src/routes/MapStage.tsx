@@ -35,11 +35,25 @@ function useFitHeight(ref: React.RefObject<HTMLElement | null>): number | undefi
 }
 
 /**
- * Palco da tela de mapa: os controles à esquerda, numa coluna com rolagem vertical própria; a elevação e o
- * quadro de valores à direita, fixos e ocupando a altura útil da janela. Em telas estreitas empilha: elevação
+ * Palco da tela de mapa: a elevação (ou a tabela) ocupa toda a faixa da direita; à esquerda, os controles rolam
+ * e os dados da fachada ficam fixos embaixo. Tudo ocupa a altura útil da janela. Em telas estreitas empilha: elevação
  * primeiro, controles depois.
  */
-export function MapStage({ controls, view }: { controls: ReactNode; view: ReactNode }) {
+export function MapStage({
+  controls,
+  data,
+  bar,
+  view,
+}: {
+  /** Controles e configurações, na coluna da esquerda (rolam). */
+  controls: ReactNode;
+  /** Dados da fachada, fixos no canto inferior esquerdo. */
+  data: ReactNode;
+  /** Escolha de visualização, no alto da faixa da direita. */
+  bar: ReactNode;
+  /** Elevação ou tabela, ocupando toda a faixa da direita. */
+  view: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const height = useFitHeight(box);
   return (
@@ -48,11 +62,13 @@ export function MapStage({ controls, view }: { controls: ReactNode; view: ReactN
       className="flex flex-col gap-4 lg:sticky lg:top-2 lg:flex-row"
       style={height === undefined ? undefined : { height }}
     >
-      <div className="order-2 space-y-4 lg:order-1 lg:h-full lg:w-[26rem] lg:shrink-0 lg:overflow-y-auto lg:pr-1">
-        {controls}
+      <div className="order-2 flex flex-col gap-3 lg:order-1 lg:h-full lg:w-[26rem] lg:shrink-0">
+        <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">{controls}</div>
+        {data}
       </div>
-      <div className="order-1 flex min-h-0 min-w-0 flex-col gap-4 lg:order-2 lg:h-full lg:flex-1">
-        {view}
+      <div className="order-1 flex min-h-0 min-w-0 flex-col gap-2 lg:order-2 lg:h-full lg:flex-1">
+        <div className="flex flex-wrap items-center justify-end gap-2">{bar}</div>
+        <div className="flex min-h-0 flex-col lg:flex-1 lg:overflow-auto">{view}</div>
       </div>
     </div>
   );

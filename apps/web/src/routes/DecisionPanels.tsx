@@ -9,7 +9,17 @@ import {
   type DecisionPoint,
   type Facade,
 } from '@fassad/core';
-import { Button, Card, Check, ErrorText, Field, Input, Segmented, Select } from '../ui/kit';
+import {
+  Button,
+  Card,
+  CardTitle,
+  Check,
+  ErrorText,
+  Field,
+  Input,
+  Segmented,
+  Select,
+} from '../ui/kit';
 import { formatMmOne, parseDecimal } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
 import { VALUE_MODES, valueText } from './MapMarkers';
@@ -52,7 +62,7 @@ export function MinThicknessField({ d, minLayerMm }: { d: Decision; minLayerMm: 
     <div className="space-y-1">
       <Field
         label="Espessura mínima (mm)"
-        hint={`No ponto crítico; a fachada toda se recalcula a partir dela. Sugestão: o mínimo da camada do perfil, ${formatMmOne(minLayerMm)}`}
+        hint={`Sugestão: ${formatMmOne(minLayerMm)} (mínimo do perfil)`}
       >
         <Input
           inputMode="decimal"
@@ -76,6 +86,20 @@ export function MinThicknessField({ d, minLayerMm }: { d: Decision; minLayerMm: 
   );
 }
 
+/** Explicação do cartão de pontos (balão «?»). */
+function PointsHelp() {
+  return (
+    <>
+      <p>{GLYPH_NOTE}</p>
+      <p>Espessura mínima: vale no ponto crítico, e a fachada toda se recalcula a partir dela.</p>
+      <p>
+        Ímã: atrai o cursor a {SNAP_RADIUS_PX} px do ponto; segure Alt para soltar. Com o ímã
+        ligado, as setas saltam de ponto em ponto.
+      </p>
+    </>
+  );
+}
+
 /** Marcadores, valor exibido, ímã e a tabela de todos os pontos (alternativa acessível ao mapa). */
 export function PointsCard({
   facade,
@@ -96,9 +120,8 @@ export function PointsCard({
     r.critical || r.extreme !== null || r.key === selectedKey;
   const rows = all ? sorted : sorted.filter(highlighted);
   return (
-    <Card className="space-y-3">
-      <h2>Pontos medidos</h2>
-      <p className="text-xs ui-muted">{GLYPH_NOTE}</p>
+    <Card className="space-y-2 p-3">
+      <CardTitle help={<PointsHelp />}>Pontos medidos</CardTitle>
       <div className="max-w-full overflow-x-auto">
         <Segmented
           label="Valor mostrado nos pontos"
@@ -124,10 +147,6 @@ export function PointsCard({
         >
           Ímã {d.magnet ? 'ligado' : 'desligado'}
         </Button>
-        <p className="text-xs ui-muted">
-          Atrai o cursor a {SNAP_RADIUS_PX} px do ponto; segure Alt para soltar. Com o ímã ligado,
-          as setas saltam de ponto em ponto.
-        </p>
       </div>
       <ExtremesFilter facade={facade} d={d} />
       <Button variant="secondary" onClick={() => setAll(!all)} aria-pressed={all}>
@@ -219,13 +238,18 @@ export function CriticalCard({
   const res = d.result;
   const cut = d.critical?.cortesMm ?? 0;
   return (
-    <Card className="space-y-3">
-      <h2>Ponto crítico</h2>
-      <p className="text-sm ui-muted">
-        Escolha o ponto mais saliente. O corte dele se decide em «Corte no ponto», como em qualquer
-        ponto, e a espessura mínima no campo próprio: a fachada inteira se recalcula a cada mudança
-        (Δ = espessura mínima − espessura no ponto − corte).
-      </p>
+    <Card className="space-y-2 p-3">
+      <CardTitle
+        help={
+          <p>
+            Escolha o ponto mais saliente. O corte dele se decide em «Corte no ponto», como em
+            qualquer ponto, e a espessura mínima no campo próprio: a fachada inteira se recalcula a
+            cada mudança (Δ = espessura mínima − espessura no ponto − corte).
+          </p>
+        }
+      >
+        Ponto crítico
+      </CardTitle>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={d.useProminent}>
           Usar o mais saliente

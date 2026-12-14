@@ -8,7 +8,7 @@ import {
   type Project,
   type Surface,
 } from '@fassad/core';
-import { Card, Empty, PageHeader, Segmented, Toolbar } from '../ui/kit';
+import { Card, Empty, PageHeader, Segmented } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
 import { formatMm, formatMmOne } from '../ui/format';
 import { formatM } from '../ui/units';
@@ -98,12 +98,6 @@ function MapView({
         partida {formatMmOne(surface.startMm)} (arame guia à referência). Plano de acabamento a{' '}
         {formatMmOne(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
       </p>
-      <Toolbar>
-        <Segmented label="Visualização" value={layout} onChange={setLayout} options={LAYOUTS} />
-        {layout === 'elevation' && (
-          <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
-        )}
-      </Toolbar>
       {surface.effectiveResolutionMm > surface.resolutionMm && (
         <p className="text-sm text-attention">
           Atenção: pelo teto de células do perfil, a malha usa{' '}
@@ -121,6 +115,14 @@ function MapView({
         selected={selected}
         onSelect={setSelected}
         mode={mode}
+        bar={
+          <>
+            <Segmented label="Visualização" value={layout} onChange={setLayout} options={LAYOUTS} />
+            {layout === 'elevation' && (
+              <Segmented label="Modo do mapa" value={mode} onChange={setMode} options={MODES} />
+            )}
+          </>
+        }
       />
     </>
   );
@@ -137,7 +139,9 @@ function MapWorkspace({
   selected,
   onSelect,
   mode,
+  bar,
 }: {
+  bar: React.ReactNode;
   project: Project;
   facade: Facade;
   d: Decision;
@@ -176,12 +180,9 @@ function MapWorkspace({
   );
   return (
     <MapStage
-      view={
-        <>
-          {view}
-          {usable && <MetricsPanel base={built} now={sliced} />}
-        </>
-      }
+      bar={bar}
+      view={view}
+      data={usable && <MetricsPanel base={built} now={sliced} />}
       controls={
         <>
           {usable && drawable && layout === 'elevation' && (

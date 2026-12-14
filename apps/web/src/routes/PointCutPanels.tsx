@@ -7,7 +7,7 @@ import {
   type DecisionPoint,
   type Facade,
 } from '@fassad/core';
-import { Button, Card, Empty, ErrorText, Field, Input } from '../ui/kit';
+import { Button, Card, CardTitle, Empty, ErrorText, Field, Input } from '../ui/kit';
 import { decimalToField, formatMmOne, parseDecimal } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
 import { pointLabel } from './MapHover';
@@ -43,8 +43,8 @@ export function PointCutCard({
   maxCutMm: number;
 }) {
   return (
-    <Card className="space-y-3">
-      <h2>Corte no ponto</h2>
+    <Card className="space-y-2 p-3">
+      <CardTitle>Corte no ponto</CardTitle>
       {!row ? (
         <Empty>Clique num ponto do mapa, ou numa linha da tabela, para decidir o corte.</Empty>
       ) : (
@@ -179,15 +179,20 @@ export function PointsTable({
 }) {
   const rows = [...d.points].sort((a, b) => a.plannedMm - b.plannedMm);
   return (
-    <Card className="space-y-3">
-      <h2>Pontos medidos</h2>
-      <p className="text-xs ui-muted">
-        Do mais fino ao mais espesso. Relevo = medição − referência: negativo (vermelho) é
-        protuberância, positivo (verde) é reentrância. Escolha uma linha para decidir o corte no
-        cartão ao lado.
-      </p>
+    <Card className="space-y-2 p-3">
+      <CardTitle
+        help={
+          <p>
+            Do mais fino ao mais espesso. Relevo = medição − referência: negativo (vermelho) é
+            protuberância, positivo (verde) é reentrância. Escolha uma linha para decidir o corte no
+            cartão ao lado.
+          </p>
+        }
+      >
+        Pontos medidos
+      </CardTitle>
       <MinThicknessField d={d} minLayerMm={minLayerMm} />
-      <div className="max-h-[70vh] overflow-auto">
+      <div className="max-h-[70vh] overflow-auto lg:max-h-none">
         <table className="w-full text-sm">
           <caption className="sr-only">Pontos medidos, com relevo, corte e espessura total</caption>
           <thead className="sticky top-0 bg-surface">

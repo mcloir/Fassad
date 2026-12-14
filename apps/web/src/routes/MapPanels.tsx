@@ -1,5 +1,5 @@
 import type { FacadeQuantities, Inspection, Surface } from '@fassad/core';
-import { Card, Empty } from '../ui/kit';
+import { Card, CardTitle, Empty } from '../ui/kit';
 import { CLASS_LABEL, KIND_LABEL, KIND_STYLES, swatchStyle } from '../ui/classes';
 import { HEAT_GRADIENT, RAMP_GRADIENT, thicknessRange, type MapMode } from '../ui/map-draw';
 import { formatMm, formatMmOne as oneDecimal } from '../ui/format';
@@ -37,8 +37,19 @@ export function MapLegend({
 }) {
   const range = thicknessRange(surface);
   return (
-    <Card className="space-y-3">
-      <h2>Legenda</h2>
+    <Card className="space-y-2 p-3">
+      <CardTitle
+        help={
+          <p>
+            A escala cobre as células do mapa; um ponto medido isolado pode ficar um pouco fora
+            dela.
+            {mode !== 'classes' &&
+              ' Neste modo as classes não têm cor própria: troque para "Classes" para vê-las com cor e hachura.'}
+          </p>
+        }
+      >
+        Legenda
+      </CardTitle>
       {mode !== 'classes' && (
         <div className="space-y-1">
           <p className="text-sm font-medium">
@@ -55,10 +66,6 @@ export function MapLegend({
             <span>{range ? oneDecimal(range[0]) : '—'}</span>
             <span>{range ? oneDecimal(range[1]) : '—'}</span>
           </div>
-          <p className="text-xs ui-muted">
-            A escala cobre as células do mapa; um ponto medido isolado pode ficar um pouco fora
-            dela.
-          </p>
           <ul className="space-y-0.5 pt-1 text-xs">
             {thresholds(surface).map(([name, text]) => (
               <li key={name}>
@@ -80,12 +87,6 @@ export function MapLegend({
           </li>
         ))}
       </ul>
-      {mode !== 'classes' && (
-        <p className="text-xs ui-muted">
-          Neste modo as classes não têm cor própria: troque para "Classes" para vê-las com cor e
-          hachura.
-        </p>
-      )}
     </Card>
   );
 }

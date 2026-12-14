@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { clampSlice, sliceRange } from '@fassad/core';
-import { Button, Card, ErrorText, Field, Input } from '../ui/kit';
+import { Button, Card, CardTitle, ErrorText, Field, Input } from '../ui/kit';
 import { decimalToField, formatMm, parseDecimal } from '../ui/format';
 
 /**
@@ -26,12 +26,23 @@ export function SlicerCard({
     onChange(v);
   };
   return (
-    <Card className="space-y-3">
-      <h2>Ajuste de espessura</h2>
-      <p className="text-sm ui-muted">
-        Some ou tire revestimento de toda a fachada e veja o efeito agora. O mapa refletem o ajuste,
-        e o quadro de valores mostra o efeito; nada é gravado no projeto.
-      </p>
+    <Card className="space-y-2 p-3">
+      <CardTitle
+        help={
+          <>
+            <p>
+              Some ou tire revestimento de toda a fachada e veja o efeito agora. O mapa e o quadro
+              de valores refletem o ajuste; nada é gravado no projeto.
+            </p>
+            <p>
+              De {formatMm(lo).replace('-', '−')} a {formatMm(hi)} (o total máximo do perfil). Valor
+              acima disso é limitado.
+            </p>
+          </>
+        }
+      >
+        Ajuste de espessura
+      </CardTitle>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[12rem] flex-1">
           <Field label="Ajuste (mm)">
@@ -66,10 +77,6 @@ export function SlicerCard({
           Zerar
         </Button>
       </div>
-      <p className="text-xs ui-muted">
-        De {formatMm(lo).replace('-', '−')} a {formatMm(hi)} (o total máximo do perfil). Valor acima
-        disso é limitado.
-      </p>
       <ErrorText>{invalid ? 'Digite um número, por exemplo 2,5.' : ''}</ErrorText>
     </Card>
   );

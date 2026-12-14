@@ -5,8 +5,9 @@ import type {
   ReactNode,
   SelectHTMLAttributes,
 } from 'react';
-import { ChevronLeft, Search, X } from 'lucide-react';
+import { ChevronLeft, CircleHelp, Search, X } from 'lucide-react';
 import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * Componentes de interface do Fassad, com a mesma API do Staterly (docs/design.md, seção 6).
@@ -235,6 +236,60 @@ export function Card({
     <section id={id} className={`ui-card ${className}`}>
       {children}
     </section>
+  );
+}
+
+/**
+ * Ajuda de um cartão: botão «?» que abre um balão com a explicação (em vez de texto sempre visível). Fecha com
+ * Esc, ao clicar fora ou ao clicar de novo no botão.
+ */
+export function Help({ children, label = 'Ajuda' }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <span ref={box} className="relative inline-flex">
+      <button
+        type="button"
+        className="ui-icon-btn h-7 w-7 text-slate-500 hover:text-accent"
+        aria-label={label}
+        aria-expanded={open}
+        title={label}
+        onClick={() => setOpen(!open)}
+      >
+        <CircleHelp className="h-4 w-4" strokeWidth={1.75} />
+      </button>
+      {open && (
+        <div
+          role="note"
+          className="ui-popover absolute left-0 top-full z-30 mt-1 w-72 max-w-[80vw] space-y-1 p-3 text-xs font-normal leading-relaxed"
+        >
+          {children}
+        </div>
+      )}
+    </span>
+  );
+}
+
+/** Título de cartão compacto, com a ajuda «?» à esquerda quando há explicação. */
+export function CardTitle({ children, help }: { children: ReactNode; help?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-1">
+      {help && <Help>{help}</Help>}
+      <h2>{children}</h2>
+    </div>
   );
 }
 

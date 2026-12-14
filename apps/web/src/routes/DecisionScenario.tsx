@@ -9,7 +9,7 @@ import {
   type Project,
   type Scenario,
 } from '@fassad/core';
-import { Button, Card, ErrorText, Field, Input, Select } from '../ui/kit';
+import { Button, Card, CardTitle, ErrorText, Field, Input, Select } from '../ui/kit';
 import { newId } from '../state/ids';
 import { useProjects } from '../state/projects';
 import type { Decision } from './useDecision';
@@ -65,8 +65,8 @@ export function ScenarioCard({
     if (!(await update((p, now) => putScenario(p, sc, now)))) setError('Não foi possível salvar.');
   };
   return (
-    <Card className="space-y-3">
-      <h2>Cenário</h2>
+    <Card className="space-y-2 p-3">
+      <CardTitle>Cenário</CardTitle>
       <Field label="Cenário ativo">
         <Select
           value={d.scenario?.id ?? ''}
