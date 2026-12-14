@@ -9,10 +9,10 @@ import {
 } from 'react';
 import { type DecisionPoint, type Facade, type Surface } from '@fassad/core';
 import { drawMap, type MapMode } from '../ui/map-draw';
-import { HoverTip, type HoverAt } from './MapHover';
+import { MapTip, type HoverAt } from './MapHover';
 import { MapMarkers, valueText, type ValueMode } from './MapMarkers';
 import { useMagnet } from './useMagnet';
-import { ARROWS, clampPoint, magnetStep, pointerAt } from './mapKeys';
+import { ARROWS, freeStep, magnetStep, pointerAt } from './mapKeys';
 
 export interface MapPoint {
   xMm: number;
@@ -124,6 +124,18 @@ const shortName = (nome: string) => nome.split(' ')[0]!;
 const every = (spacingPx: number, need: number) =>
   Math.max(1, Math.ceil(need / Math.max(1, spacingPx)));
 
+/** Anúncio, para leitores de tela, do ponto selecionado. */
+function SelectedStatus({ facade, point }: { facade: Facade; point: DecisionPoint | null }) {
+  const wire = point && facade.arames.find((w) => w.id === point.point.arameId)?.rotulo;
+  return (
+    <p className="sr-only" role="status" aria-live="polite">
+      {point
+        ? `Selecionado: arame ${wire ?? ''}, espessura total ${valueText(point, 'total')}`
+        : ''}
+    </p>
+  );
+}
+
 /** Mapa da fachada: canvas com as células, rótulos de arames e pavimentos, e o ponto inspecionado. */
 export function MapCanvas({
   facade,
@@ -134,6 +146,9 @@ export function MapCanvas({
   points,
   magnet,
   valueMode,
+  units,
+  showAll,
+  cutOf,
 }: {
   facade: Facade;
   surface: Surface;
@@ -143,6 +158,9 @@ export function MapCanvas({
   points: readonly DecisionPoint[];
   magnet: boolean;
   valueMode: ValueMode;
+  units: boolean;
+  showAll: boolean;
+  cutOf: (key: string) => number;
 }) {
   const { widthMm, heightMm } = surface;
   const box = useRef<HTMLDivElement>(null);
@@ -152,6 +170,7 @@ export function MapCanvas({
   const mag = useMagnet(points, { widthMm, heightMm }, magnet);
   const selectedPoint =
     points.find((d) => d.point.xMm === selected?.xMm && d.point.yMm === selected?.yMm) ?? null;
+  const snapped = points.find((d) => d.key === mag.snapKey) ?? null;
   const pick = (e: MouseEvent) => {
     const a = at(e);
     const hit = mag.pick(a.px, a.py, a.boxW, a.boxH, e.altKey);
@@ -166,10 +185,7 @@ export function MapCanvas({
     const jumped =
       magnet && dir ? magnetStep(points, selectedPoint?.key ?? null, dir, surface) : undefined;
     if (jumped !== undefined) return jumped && onSelect(jumped);
-    const step = surface.effectiveResolutionMm * (e.shiftKey ? 10 : 1);
-    const from = selected ?? { xMm: widthMm / 2, yMm: heightMm / 2 };
-    const [dx, dy] = dir ?? [0, 0];
-    onSelect(clampPoint({ xMm: from.xMm + dx * step, yMm: from.yMm + dy * step }, surface));
+    onSelect(freeStep(selected, dir ?? [0, 0], surface, e.shiftKey));
   };
 
   return (
@@ -198,7 +214,7 @@ export function MapCanvas({
           onKeyDown={onKey}
         >
           <canvas ref={canvas} className="block h-full w-full border border-line" />
-          {hover && <HoverTip surface={surface} at={hover} />}
+          <MapTip hover={hover} snapped={snapped} surface={surface} facade={facade} cutOf={cutOf} />
           <Overlay
             facade={facade}
             surface={surface}
@@ -212,15 +228,13 @@ export function MapCanvas({
             heightPx={Math.round((width * heightMm) / widthMm)}
             size={{ widthMm, heightMm }}
             mode={valueMode}
+            units={units}
+            showAll={showAll}
             selectedKey={selectedPoint?.key ?? null}
             snapKey={mag.snapKey}
           />
         </div>
-        <p className="sr-only" role="status" aria-live="polite">
-          {selectedPoint
-            ? `Selecionado: arame ${facade.arames.find((w) => w.id === selectedPoint.point.arameId)?.rotulo ?? ''}, espessura total ${valueText(selectedPoint, 'total')}`
-            : ''}
-        </p>
+        <SelectedStatus facade={facade} point={selectedPoint} />
       </div>
     </div>
   );

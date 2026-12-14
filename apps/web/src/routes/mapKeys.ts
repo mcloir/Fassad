@@ -16,6 +16,18 @@ export function clampPoint(p: MapPoint, s: Pick<Surface, 'widthMm' | 'heightMm'>
   };
 }
 
+/** Passo livre pelo teclado (sem ímã): uma célula, ou dez com Shift, a partir da seleção ou do centro. */
+export function freeStep(
+  from: MapPoint | null,
+  dir: [number, number],
+  s: Pick<Surface, 'widthMm' | 'heightMm' | 'effectiveResolutionMm'>,
+  shift: boolean,
+): MapPoint {
+  const step = s.effectiveResolutionMm * (shift ? 10 : 1);
+  const at = from ?? { xMm: s.widthMm / 2, yMm: s.heightMm / 2 };
+  return clampPoint({ xMm: at.xMm + dir[0] * step, yMm: at.yMm + dir[1] * step }, s);
+}
+
 /** Posição do ponteiro: em mm da fachada (origem embaixo) e em px dentro da caixa do mapa. */
 export function pointerAt(
   box: HTMLElement,

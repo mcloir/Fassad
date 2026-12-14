@@ -36,13 +36,8 @@ describe('applyPointCuts', () => {
     const f = applyPointCuts(facade, [cut('c', 20), cut('z', 20)]);
     expect(medidas(f)).toEqual([100, 150, null]);
   });
-  it('corte repetido no mesmo ponto vale o último; o ponto ignorado não corta', () => {
+  it('corte repetido no mesmo ponto vale o último', () => {
     expect(medidas(applyPointCuts(facade, [cut('a', 10), cut('a', 40)]))).toEqual([140, 150, null]);
-    expect(medidas(applyPointCuts(facade, [cut('a', 40)], decisionKey(cut('a', 1))))).toEqual([
-      100,
-      150,
-      null,
-    ]);
   });
   it('não altera a fachada original', () => {
     applyPointCuts(facade, [cut('a', 30)]);
@@ -75,20 +70,19 @@ describe('cortes por ponto no cenário', () => {
     const out = scenarioFacade(f, sc).pontos.find((p) => decisionKey(p) === decisionKey(first))!;
     expect(out.medidaMm).toBe(first.medidaMm! + 5 + 30);
   });
-  it('o ponto crítico do cenário não conta o corte duas vezes', () => {
+  it('o corte do ponto crítico do cenário também corta a medida', () => {
     const project = syntheticProject({ id: 'proj', now: new Date('2026-01-01T00:00:00Z') });
     const f = project.fachadas[0]!;
     const first = f.pontos.find((p) => p.medidaMm !== null)!;
     const base = newScenario(project, { id: 's1', nome: 'C' });
     const entry = {
       ...base.fachadas[0]!,
-      cortesPontos: [{ ...pick(first), cortesMm: 30 }],
       pontoCritico: { ...pick(first), cortesMm: 30, espessuraMinimaMm: 20 },
     };
     const out = scenarioFacade(f, putScenarioFacade(base, entry)).pontos.find(
       (p) => decisionKey(p) === decisionKey(first),
     )!;
-    expect(out.medidaMm).toBe(first.medidaMm);
+    expect(out.medidaMm).toBe(first.medidaMm! + 30);
   });
 });
 

@@ -13,3 +13,6 @@ export const HEAT_COLORS = {
   mid: '#e0a800',
   thick: '#2f9e4f',
 } as const;
+
+/** Relevo (medição − referência): vermelho para protuberância (negativo), verde para reentrância (positivo). */
+export const RELIEF_COLORS = { protrusion: HEAT_COLORS.thin, recess: HEAT_COLORS.thick } as const;

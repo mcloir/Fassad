@@ -4,7 +4,6 @@
  * Lógica pura; limites e pesos vêm do perfil.
  */
 import { MAX_AUTO_AREAS, mergedRuns, runRect } from './areas';
-import { decisionKey } from './decision';
 import { applyPointCuts } from './point-cuts';
 import { meshQuantity, projectBands, type MeshQuantity } from './mesh';
 import type { Area, Facade, Project, Scenario, ScenarioFacade } from './model';
@@ -38,11 +37,10 @@ export const effectiveDelta = (entry: ScenarioFacade | undefined, floorId: strin
 export function scenarioFacade(f: Facade, sc: Scenario | null): Facade {
   if (!sc) return f;
   const entry = scenarioEntry(sc, f.id);
-  const cut = applyPointCuts(
-    f,
-    entry?.cortesPontos ?? [],
-    entry?.pontoCritico && decisionKey(entry.pontoCritico),
-  );
+  const cut = applyPointCuts(f, [
+    ...(entry?.cortesPontos ?? []),
+    ...(entry?.pontoCritico ? [entry.pontoCritico] : []),
+  ]);
   return {
     ...cut,
     areas: entry?.areas ?? [],

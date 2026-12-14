@@ -19,18 +19,14 @@ const valid = (c: PointCut): boolean => Number.isFinite(c.cortesMm) && c.cortesM
 
 /**
  * A fachada depois dos cortes por ponto: a medida de cada ponto cortado vai de `m` a `m + c`. Pontos sem
- * medida ficam como estão. Um corte repetido para o mesmo ponto vale o último. `skipKey` (o ponto crítico,
- * cujo corte já entra no Δ) é ignorado, para não contar o corte duas vezes.
+ * medida ficam como estão. Um corte repetido para o mesmo ponto vale o último. O corte do ponto crítico entra
+ * aqui como qualquer outro; o Δ dele já descontou esse corte (ADR 0028).
  */
-export function applyPointCuts(
-  f: Facade,
-  cuts: readonly PointCut[],
-  skipKey?: string | null,
-): Facade {
+export function applyPointCuts(f: Facade, cuts: readonly PointCut[]): Facade {
   const byKey = new Map<string, number>();
   for (const c of cuts) {
     const key = decisionKey(c);
-    if (valid(c) && key !== skipKey) byKey.set(key, c.cortesMm);
+    if (valid(c)) byKey.set(key, c.cortesMm);
   }
   if (byKey.size === 0) return f;
   return {

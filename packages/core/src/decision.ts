@@ -24,7 +24,7 @@ export const plannedThicknessMm = (tMm: number, deltaMm: number, floorAdjustMm =
 export interface DecisionPoint {
   key: string;
   point: MeasuredPoint;
-  /** Espessura total planejada `t + Δ`; no crítico vale `e_min − c` depois de aplicar o Δ do cartão. */
+  /** Espessura total planejada `t + Δ`, com os cortes já aplicados; no crítico vale `e_min` depois do Δ. */
   plannedMm: number;
   extreme: { kind: ExtremeKind; order: number } | null;
   critical: boolean;

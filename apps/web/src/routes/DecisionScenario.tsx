@@ -22,7 +22,7 @@ function withWork(sc: Scenario, facade: Facade, d: Decision): Scenario {
   return putScenarioFacade(sc, {
     ...entry,
     ...(d.critical ? { pontoCritico: d.critical } : {}),
-    ...(d.cuts.length > 0 ? { cortesPontos: d.cuts } : {}),
+    ...(d.otherCuts.length > 0 ? { cortesPontos: d.otherCuts } : {}),
   });
 }
 

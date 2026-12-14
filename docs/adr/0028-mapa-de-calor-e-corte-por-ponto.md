@@ -38,3 +38,19 @@ protuberâncias (exemplo: partida 150 mm, medida 100 mm, protuberância de 50 mm
 `applyPointCuts` (exemplo do dono 100 para 130 mm; corte zero, negativo, `NaN` e infinito; ponto sem medida
 e ponto inexistente; repetido vale o último; ponto ignorado; fachada original intacta), `checkPointCut` nos
 limites, e `scenarioFacade` com Δ, corte por ponto e ponto crítico sem contagem dupla.
+
+## Emenda (dono): corte único, relevo, rótulos e ímã
+
+- **Mesmo menu de corte em qualquer ponto**, crítico ou não. O corte do ponto crítico passa a ser um corte
+  por ponto como os outros (`m' = m + c`) e, ao aceitar, o Δ é recalculado na hora
+  (`Δ = e_min − t_p − c`, com `t_p` do levantamento, sem corte). Com isso a espessura total no ponto
+  crítico vale `e_min` (e não mais `e_min − c`, como na emenda do ADR 0022). `scenarioFacade` aplica também
+  o corte de `pontoCritico`, então os quantitativos refletem o corte; cenários antigos com corte no ponto
+  crítico passam a quantificá-lo. O aviso de divergência entre corte decidido e quantificado deixou de existir.
+- **Espessura mínima** em campo próprio (cartão Pontos medidos e tabela), não mais junto do corte; cada valor
+  válido recalcula o Δ.
+- **Relevo** (valor mostrado): `medição − referência` com sinal, vermelho e negativo na protuberância, verde e
+  positivo na reentrância (sinal e cor; `RELIEF_COLORS`).
+- **Caixas de marcar:** unidades (mm) nos rótulos da elevação, e todos os valores ou só os destacados.
+- **Ímã:** o balão mostra os valores do ponto capturado (distância, relevo, corte, espessura total) e
+  permanece depois do clique; sem ponto capturado, vale o balão do lugar sob o cursor.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   checkPointCut,
-  decisionKey,
+  finishDistanceMm,
   reliefDeviationMm,
   reliefKind,
   type DecisionPoint,
@@ -10,7 +10,9 @@ import {
 import { Button, Card, Empty, ErrorText, Field, Input } from '../ui/kit';
 import { decimalToField, formatMmOne, parseDecimal } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
-import { valueText } from './MapMarkers';
+import { pointLabel } from './MapHover';
+import { reliefColor, valueText } from './MapMarkers';
+import { MinThicknessField } from './DecisionPanels';
 import type { Decision } from './useDecision';
 
 const RELIEF_NAME = {
@@ -19,9 +21,8 @@ const RELIEF_NAME = {
   flush: 'na referência',
 } as const;
 
-/** Corte já aceito num ponto (mm), ou 0; o do ponto crítico vive no Δ, não aqui. */
-const cutOf = (d: Decision, p: DecisionPoint) =>
-  p.critical ? 0 : (d.cuts.find((c) => decisionKey(c) === p.key)?.cortesMm ?? 0);
+/** Corte já aceito num ponto (mm), ou 0: vale para qualquer ponto, crítico ou não. */
+const cutOf = (d: Decision, p: DecisionPoint) => d.cutOf(p.key);
 
 /** Medida do levantamento, sem o corte aceito: o que o arame leu em campo. */
 const surveyedMm = (d: Decision, p: DecisionPoint) => p.point.medidaMm - cutOf(d, p);
@@ -46,11 +47,6 @@ export function PointCutCard({
       <h2>Corte no ponto</h2>
       {!row ? (
         <Empty>Clique num ponto do mapa, ou numa linha da tabela, para decidir o corte.</Empty>
-      ) : row.critical ? (
-        <p className="text-sm">
-          Este é o ponto crítico: o corte dele se decide no cartão «Ponto crítico», porque define o
-          plano de acabamento da fachada.
-        </p>
       ) : (
         <CutForm
           key={`${row.key}:${cutOf(d, row)}`}
@@ -89,7 +85,14 @@ function CutForm({
         {dev === 0
           ? `na referência de ${formatMmOne(startMm)}`
           : `${RELIEF_NAME[reliefKind(m0, startMm)]} de ${formatMmOne(Math.abs(dev))} em relação à referência de ${formatMmOne(startMm)}`}
-        . Espessura total sem corte: <b>{formatMmOne(before)}</b>.
+        .{' '}
+        {row.critical ? (
+          <>Ponto crítico: a espessura total aqui é a mínima definida.</>
+        ) : (
+          <>
+            Espessura total sem corte: <b>{formatMmOne(before)}</b>.
+          </>
+        )}
       </p>
       <Field label="Profundidade do corte (mm)" hint="Zero ou vazio remove o corte.">
         <Input inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
@@ -97,12 +100,7 @@ function CutForm({
       {error ? (
         <ErrorText>{error}</ErrorText>
       ) : (
-        typed !== null && (
-          <p className="text-sm">
-            Depois do corte: <b>{formatMmOne(m0 + typed)}</b> do arame; espessura total{' '}
-            <b>{formatMmOne(before + typed)}</b>.
-          </p>
-        )
+        typed !== null && <CutPreview d={d} row={row} m0={m0} typed={typed} startMm={startMm} />
       )}
       <div className="flex flex-wrap gap-2">
         <Button
@@ -123,30 +121,72 @@ function CutForm({
   );
 }
 
+/** Efeito do corte digitado: no ponto comum só ele muda; no crítico o Δ muda e a fachada toda se recalcula. */
+function CutPreview({
+  d,
+  row,
+  m0,
+  typed,
+  startMm,
+}: {
+  d: Decision;
+  row: DecisionPoint;
+  m0: number;
+  typed: number;
+  startMm: number;
+}) {
+  if (!row.critical) {
+    return (
+      <p className="text-sm">
+        Depois do corte: <b>{formatMmOne(m0 + typed)}</b> do arame; espessura total{' '}
+        <b>{formatMmOne(row.plannedMm - cutOf(d, row) + typed)}</b>.
+      </p>
+    );
+  }
+  const r = d.previewDelta(typed);
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        Depois do corte: <b>{formatMmOne(m0 + typed)}</b> do arame.
+      </p>
+      {r?.ok ? (
+        <p>
+          Ponto crítico: o Δ passa de <b>{formatMmOne(d.delta)}</b> para{' '}
+          <b>{formatMmOne(r.deltaMm)}</b> (acabamento a{' '}
+          {formatMmOne(finishDistanceMm(startMm, r.deltaMm))} do arame guia) e a fachada inteira se
+          recalcula.
+        </p>
+      ) : (
+        <ErrorText>{r ? r.erro : ''}</ErrorText>
+      )}
+    </div>
+  );
+}
+
 /** Todos os pontos medidos em tabela (alternativa à elevação): relevo, corte e espessura total. */
 export function PointsTable({
   facade,
   d,
-  startMm,
+  minLayerMm,
   selectedKey,
   onSelect,
 }: {
   facade: Facade;
   d: Decision;
-  startMm: number;
+  minLayerMm: number;
   selectedKey: string | null;
   onSelect: (p: MapPoint) => void;
 }) {
-  const wires = new Map(facade.arames.map((w) => [w.id, w.rotulo]));
-  const floors = new Map(facade.pavimentos.map((p) => [p.id, p.nome]));
-  const pms = new Map(facade.pontosMedicao.map((p) => [p.id, p.nome]));
   const rows = [...d.points].sort((a, b) => a.plannedMm - b.plannedMm);
   return (
     <Card className="space-y-3">
       <h2>Pontos medidos</h2>
       <p className="text-xs ui-muted">
-        Do mais fino ao mais espesso. Escolha uma linha para decidir o corte no cartão ao lado.
+        Do mais fino ao mais espesso. Relevo = medição − referência: negativo (vermelho) é
+        protuberância, positivo (verde) é reentrância. Escolha uma linha para decidir o corte no
+        cartão ao lado.
       </p>
+      <MinThicknessField d={d} minLayerMm={minLayerMm} />
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Pontos medidos, com relevo, corte e espessura total</caption>
@@ -163,7 +203,6 @@ export function PointsTable({
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => {
-              const dev = reliefDeviationMm(surveyedMm(d, r), startMm);
               const cut = cutOf(d, r);
               return (
                 <tr key={r.key} className={r.key === selectedKey ? 'bg-accent/10' : ''}>
@@ -173,18 +212,18 @@ export function PointsTable({
                       className="min-h-control text-left font-medium text-accent hover:underline"
                       onClick={() => onSelect({ xMm: r.point.xMm, yMm: r.point.yMm })}
                     >
-                      {wires.get(r.point.arameId)} · {floors.get(r.point.pavimentoId)}
-                      {pms.size > 1 && ` · ${pms.get(r.point.base)}`}
+                      {pointLabel(facade, r)}
                     </button>
                     {r.critical && <span className="ml-2 text-xs ui-muted">◆ crítico</span>}
                   </td>
                   <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">
                     {valueText(r, 'raw')}
                   </td>
-                  <td className="hidden whitespace-nowrap py-1 pr-3 tabular-nums sm:table-cell">
-                    {dev === 0
-                      ? '—'
-                      : `${formatMmOne(Math.abs(dev))} ${RELIEF_NAME[reliefKind(surveyedMm(d, r), startMm)]}`}
+                  <td
+                    className="hidden whitespace-nowrap py-1 pr-3 text-right tabular-nums sm:table-cell"
+                    style={{ color: reliefColor(r) ?? undefined }}
+                  >
+                    {valueText(r, 'relief')}
                   </td>
                   <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">
                     {cut > 0 ? formatMmOne(cut) : '—'}

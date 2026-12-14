@@ -146,7 +146,6 @@ function MapWorkspace({
   mode: MapMode;
 }) {
   const { surface, q } = sliced;
-  const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
   const usable = surface.dataRangeMm !== null && q.coatableM2 - q.noDataM2 > 0;
   const drawable = isDrawable(surface);
   const info = selected ? inspectAt(surface, selected.xMm, selected.yMm) : null;
@@ -160,44 +159,31 @@ function MapWorkspace({
             <PointsTable
               facade={facade}
               d={d}
-              startMm={surface.startMm}
+              minLayerMm={project.perfil.camadas.minimaMm}
               selectedKey={selectedKey}
               onSelect={onSelect}
             />
           )}
           {!(usable && layout === 'table') && (
-            <Card className="space-y-2">
-              {usable && !drawable ? (
-                <Empty>
-                  A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)})
-                  é extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os
-                  quantitativos continuam valendo.
-                </Empty>
-              ) : !usable ? (
-                <Empty>
-                  {measured === 0
-                    ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
-                    : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
-                  <Link to={P.grade(project.id, facade.id)} className="font-medium text-accent">
-                    Ir para o levantamento
-                  </Link>
-                </Empty>
-              ) : (
-                <MapCanvas
-                  facade={facade}
-                  surface={surface}
-                  mode={mode}
-                  selected={selected}
-                  onSelect={onSelect}
-                  points={d.points}
-                  magnet={d.magnet}
-                  valueMode={d.valueMode}
-                />
-              )}
-            </Card>
+            <MapCard
+              project={project}
+              facade={facade}
+              d={d}
+              surface={surface}
+              usable={usable}
+              mode={mode}
+              selected={selected}
+              onSelect={onSelect}
+            />
           )}
           {usable && drawable && layout === 'elevation' && (
-            <PointsCard facade={facade} d={d} selectedKey={selectedKey} onSelect={onSelect} />
+            <PointsCard
+              facade={facade}
+              d={d}
+              minLayerMm={project.perfil.camadas.minimaMm}
+              selectedKey={selectedKey}
+              onSelect={onSelect}
+            />
           )}
         </>
       }
@@ -216,6 +202,63 @@ function MapWorkspace({
         )
       }
     />
+  );
+}
+
+/** Cartão do mapa: a elevação, ou o motivo de não haver o que desenhar. */
+function MapCard({
+  project,
+  facade,
+  d,
+  surface,
+  usable,
+  mode,
+  selected,
+  onSelect,
+}: {
+  project: Project;
+  facade: Facade;
+  d: Decision;
+  surface: Surface;
+  usable: boolean;
+  mode: MapMode;
+  selected: MapPoint | null;
+  onSelect: (p: MapPoint | null) => void;
+}) {
+  const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
+  return (
+    <Card className="space-y-2">
+      {usable && !isDrawable(surface) ? (
+        <Empty>
+          A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)}) é
+          extrema demais para desenhar o mapa. Confira a largura e os pavimentos; os quantitativos
+          continuam valendo.
+        </Empty>
+      ) : !usable ? (
+        <Empty>
+          {measured === 0
+            ? 'Ainda não há medidas nesta fachada. Registre o levantamento para ver o mapa.'
+            : 'As medidas ainda não formam uma superfície: são precisos pelo menos dois arames, com medidas nos pavimentos vizinhos.'}{' '}
+          <Link to={P.grade(project.id, facade.id)} className="font-medium text-accent">
+            Ir para o levantamento
+          </Link>
+        </Empty>
+      ) : (
+        <MapCanvas
+          facade={facade}
+          surface={surface}
+          mode={mode}
+          selected={selected}
+          onSelect={onSelect}
+          points={d.points}
+          magnet={d.magnet}
+          valueMode={d.valueMode}
+          units={d.showUnits}
+          showAll={d.showAll}
+          cutOf={d.cutOf}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -261,12 +304,7 @@ function DecisionAside({
         maxCutMm={limits.totalMaximaMm}
       />
       <ScenarioCard project={project} facade={facade} d={d} />
-      <CriticalCard
-        d={d}
-        minLayerMm={limits.minimaMm}
-        startMm={built.surface.startMm}
-        hasSelection={selected !== null}
-      />
+      <CriticalCard d={d} startMm={built.surface.startMm} hasSelection={selected !== null} />
       <SlicerCard
         key={d.reload}
         deltaMm={d.delta}

@@ -1,18 +1,29 @@
 import type { DecisionPoint } from '@fassad/core';
-import { formatMmOne } from '../ui/format';
+import { formatMmOne, formatNumberOne, formatSignedMm } from '../ui/format';
+import { RELIEF_COLORS } from '../ui/fixed-colors';
 
-export type ValueMode = 'total' | 'raw' | 'none';
+export type ValueMode = 'total' | 'raw' | 'relief' | 'none';
 
 export const VALUE_MODES: ReadonlyArray<{ value: ValueMode; label: string }> = [
   { value: 'total', label: 'Espessura total' },
   { value: 'raw', label: 'Distância ao arame' },
+  { value: 'relief', label: 'Relevo' },
   { value: 'none', label: 'Nenhum' },
 ];
 
-/** Texto do valor de um ponto no modo escolhido (vazio em "Nenhum"). */
-export function valueText(d: DecisionPoint, mode: ValueMode): string {
+/** Cor do relevo: vermelho na protuberância (negativo), verde na reentrância (positivo); null se zero. */
+export const reliefColor = (d: DecisionPoint): string | null =>
+  d.point.tMm < 0 ? RELIEF_COLORS.protrusion : d.point.tMm > 0 ? RELIEF_COLORS.recess : null;
+
+/**
+ * Texto do valor de um ponto no modo escolhido (vazio em "Nenhum"). `units` liga a unidade (mm). O relevo
+ * é medição − referência, com sinal: negativo é protuberância, positivo é reentrância.
+ */
+export function valueText(d: DecisionPoint, mode: ValueMode, units = true): string {
   if (mode === 'none') return '';
-  return formatMmOne(mode === 'raw' ? d.point.medidaMm : d.plannedMm);
+  if (mode === 'relief') return formatSignedMm(d.point.tMm, units);
+  const v = mode === 'raw' ? d.point.medidaMm : d.plannedMm;
+  return units ? formatMmOne(v) : formatNumberOne(v);
 }
 
 interface Placed {
@@ -86,6 +97,8 @@ export function MapMarkers({
   heightPx,
   size,
   mode,
+  units,
+  showAll,
   selectedKey,
   snapKey,
 }: {
@@ -94,6 +107,10 @@ export function MapMarkers({
   heightPx: number;
   size: { widthMm: number; heightMm: number };
   mode: ValueMode;
+  /** Mostra a unidade (mm) junto dos valores. */
+  units: boolean;
+  /** Rótulo em todos os pontos (os que couberem) e não só nos destacados. */
+  showAll: boolean;
   selectedKey: string | null;
   snapKey: string | null;
 }) {
@@ -104,14 +121,15 @@ export function MapMarkers({
   });
   const special = (d: DecisionPoint) => d.critical || d.extreme !== null;
   const ordered = [...points].sort((a, b) => Number(special(a)) - Number(special(b)));
-  const wanted = (d: DecisionPoint) => special(d) || d.key === selectedKey || d.key === snapKey;
+  const wanted = (d: DecisionPoint) =>
+    showAll || special(d) || d.key === selectedKey || d.key === snapKey;
   const rank = (d: DecisionPoint) =>
     d.key === selectedKey || d.key === snapKey ? 0 : d.critical ? 1 : 2 + (d.extreme?.order ?? 9);
   const placed = placeLabels(
     points
-      .filter((d) => wanted(d) && valueText(d, mode) !== '')
+      .filter((d) => wanted(d) && valueText(d, mode, units) !== '')
       .sort((a, b) => rank(a) - rank(b))
-      .map((d) => ({ key: d.key, ...at(d), text: valueText(d, mode) })),
+      .map((d) => ({ key: d.key, ...at(d), text: valueText(d, mode, units) })),
   );
   return (
     <svg
@@ -121,7 +139,7 @@ export function MapMarkers({
     >
       {ordered.map((d) => {
         const { x, y } = at(d);
-        const label = placed.has(d.key) ? valueText(d, mode) : '';
+        const label = placed.has(d.key) ? valueText(d, mode, units) : '';
         const pos = placed.get(d.key);
         return (
           <g key={d.key} transform={`translate(${x} ${y})`}>
@@ -142,8 +160,14 @@ export function MapMarkers({
                 x={pos ? pos.x - x : 9}
                 y={pos ? pos.y - y : -7}
                 textAnchor={pos?.anchor ?? 'start'}
-                className="fill-slate-900 text-[11px] dark:fill-slate-100"
-                style={HALO}
+                className={
+                  mode === 'relief' && reliefColor(d)
+                    ? 'text-[11px]'
+                    : 'fill-slate-900 text-[11px] dark:fill-slate-100'
+                }
+                style={
+                  mode === 'relief' && reliefColor(d) ? { ...HALO, fill: reliefColor(d)! } : HALO
+                }
               >
                 {label}
               </text>

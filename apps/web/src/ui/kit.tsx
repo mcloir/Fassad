@@ -77,6 +77,29 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={fieldWith(className)} {...props} />;
 }
 
+/** Caixa de marcar com rótulo; a área clicável tem a altura dos controles. */
+export function Check({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-control cursor-pointer items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="h-4 w-4 accent-[var(--color-accent)]"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={fieldWith(`min-w-0 ${className ?? ''}`)} {...props} />;
 }

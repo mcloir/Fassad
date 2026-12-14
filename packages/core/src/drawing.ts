@@ -447,10 +447,14 @@ function layoutWarnings(d: Drawing, r: LayoutReport, hasFloorLayer: boolean): st
     out.push(`${r.recusadas} forma(s) de vão ou de tela foram recusadas: ${why.join('; ')}.`);
   }
   if (d.approximatedArcs > 0) {
-    out.push(`${d.approximatedArcs} arco(s), círculo(s) ou polilinha(s) com arco foram aproximados por retas.`);
+    out.push(
+      `${d.approximatedArcs} arco(s), círculo(s) ou polilinha(s) com arco foram aproximados por retas.`,
+    );
   }
   if (d.ignoredEntities > 0) {
-    out.push(`${d.ignoredEntities} entidade(s) do desenho não são lidas (hachuras, textos, cotas…).`);
+    out.push(
+      `${d.ignoredEntities} entidade(s) do desenho não são lidas (hachuras, textos, cotas…).`,
+    );
   }
   return out;
 }
