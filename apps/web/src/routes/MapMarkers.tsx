@@ -26,45 +26,34 @@ export function valueText(d: DecisionPoint, mode: ValueMode, units = true): stri
   return units ? formatMmOne(v) : formatNumberOne(v);
 }
 
-interface Placed {
-  x: number;
-  y: number;
-  anchor: 'start' | 'end';
-}
+const CHIP_H = 18;
+const CHAR_W = 6.8;
+
+/** Largura da etiqueta: o texto e, nos pontos destacados, o espaço da forma (▲ ▼ ◆) à esquerda. */
+const chipWidth = (text: string, glyph: boolean) => text.length * CHAR_W + 10 + (glyph ? 14 : 0);
 
 /**
- * Posição de cada rótulo sem sobrepor outro: tenta à direita-acima, à direita-abaixo, à esquerda-acima
- * e à esquerda-abaixo; se nenhuma couber, o rótulo é omitido (o valor segue na tabela de pontos).
- * Os primeiros da lista têm prioridade (selecionado e encaixado, depois crítico e extremos).
+ * Quais rótulos cabem, cada um centrado no seu ponto, sem sobrepor outro; o que não couber é omitido (o
+ * valor segue na tabela). Os primeiros da lista têm prioridade (selecionado e encaixado, crítico, extremos).
  */
-function placeLabels(
-  items: ReadonlyArray<{ key: string; x: number; y: number; text: string }>,
-): Map<string, Placed> {
-  const out = new Map<string, Placed>();
+function fitLabels(
+  items: ReadonlyArray<{ key: string; x: number; y: number; w: number }>,
+): Set<string> {
+  const out = new Set<string>();
   const boxes: Array<[number, number, number, number]> = [];
-  const hits = (b: [number, number, number, number]) =>
-    boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
   for (const it of items) {
-    const w = it.text.length * 6.4 + 4;
-    const tries: Placed[] = [
-      { x: it.x + 9, y: it.y - 7, anchor: 'start' },
-      { x: it.x + 9, y: it.y + 15, anchor: 'start' },
-      { x: it.x - 9, y: it.y - 7, anchor: 'end' },
-      { x: it.x - 9, y: it.y + 15, anchor: 'end' },
+    const b: [number, number, number, number] = [
+      it.x - it.w / 2 - 1,
+      it.y - CHIP_H / 2 - 1,
+      it.x + it.w / 2 + 1,
+      it.y + CHIP_H / 2 + 1,
     ];
-    for (const t of tries) {
-      const x0 = t.anchor === 'start' ? t.x : t.x - w;
-      const box: [number, number, number, number] = [x0, t.y - 11, x0 + w, t.y + 3];
-      if (hits(box)) continue;
-      boxes.push(box);
-      out.set(it.key, t);
-      break;
-    }
+    if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+    boxes.push(b);
+    out.add(it.key);
   }
   return out;
 }
-
-const HALO = { stroke: 'var(--color-surface)', strokeWidth: 3, paintOrder: 'stroke' } as const;
 
 function Glyph({ d, r }: { d: DecisionPoint; r: number }) {
   const outline = { stroke: 'var(--color-surface)', strokeWidth: 1.5 };
@@ -86,10 +75,72 @@ function Glyph({ d, r }: { d: DecisionPoint; r: number }) {
   return <circle r={r} className="fill-slate-700 dark:fill-slate-200" {...outline} />;
 }
 
+const special = (d: DecisionPoint) => d.critical || d.extreme !== null;
+
+/**
+ * Etiqueta com o valor, centrada no ponto: fundo sólido do cartão e texto de alto contraste sobre o mapa de
+ * calor. Nos destacados leva a forma (▲ ▼ ◆) à esquerda; no relevo, o contorno é vermelho (protuberância)
+ * ou verde (reentrância), além do sinal no número.
+ */
+function Chip({
+  d,
+  text,
+  mode,
+  ring,
+}: {
+  d: DecisionPoint;
+  text: string;
+  mode: ValueMode;
+  ring: 'selected' | 'snap' | null;
+}) {
+  const sp = special(d);
+  const w = chipWidth(text, sp);
+  const border = mode === 'relief' ? reliefColor(d) : null;
+  return (
+    <>
+      {ring && (
+        <rect
+          x={-w / 2 - 3}
+          y={-CHIP_H / 2 - 3}
+          width={w + 6}
+          height={CHIP_H + 6}
+          rx={6}
+          fill="none"
+          strokeWidth={2}
+          className={ring === 'snap' ? 'stroke-accent' : 'stroke-slate-900 dark:stroke-slate-100'}
+        />
+      )}
+      <rect
+        x={-w / 2}
+        y={-CHIP_H / 2}
+        width={w}
+        height={CHIP_H}
+        rx={4}
+        fill="var(--color-surface)"
+        strokeWidth={border ? 2 : 1}
+        style={{ stroke: border ?? 'var(--color-slate-500)' }}
+      />
+      {sp && (
+        <g transform={`translate(${-w / 2 + 10} 0)`}>
+          <Glyph d={d} r={5} />
+        </g>
+      )}
+      <text
+        x={sp ? 7 : 0}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-slate-900 text-[11px] font-medium dark:fill-slate-100"
+      >
+        {text}
+      </text>
+    </>
+  );
+}
+
 /**
  * Pontos medidos sobre o mapa: ● medido, ▲ saliente (1 a 3), ▼ reentrância (1 a 3), ◆ crítico. A forma
- * diz o tipo (a cor não é a única pista). Rótulo no crítico, nos extremos, no selecionado e no que o
- * ímã segura. Não recebe cliques: quem seleciona é o mapa (e o ímã).
+ * diz o tipo (a cor não é a única pista). Com valor, a etiqueta fica centrada no ponto (crítico, extremos,
+ * selecionado e o que o ímã segura; ou todos). Não recebe cliques: quem seleciona é o mapa (e o ímã).
  */
 export function MapMarkers({
   points,
@@ -119,18 +170,22 @@ export function MapMarkers({
     x: (d.point.xMm / size.widthMm) * widthPx,
     y: (1 - d.point.yMm / size.heightMm) * heightPx,
   });
-  const special = (d: DecisionPoint) => d.critical || d.extreme !== null;
-  const ordered = [...points].sort((a, b) => Number(special(a)) - Number(special(b)));
-  const wanted = (d: DecisionPoint) =>
-    showAll || special(d) || d.key === selectedKey || d.key === snapKey;
-  const rank = (d: DecisionPoint) =>
-    d.key === selectedKey || d.key === snapKey ? 0 : d.critical ? 1 : 2 + (d.extreme?.order ?? 9);
-  const placed = placeLabels(
+  const active = (d: DecisionPoint) => d.key === selectedKey || d.key === snapKey;
+  const wanted = (d: DecisionPoint) => showAll || special(d) || active(d);
+  const rank = (d: DecisionPoint) => (active(d) ? 0 : d.critical ? 1 : 2 + (d.extreme?.order ?? 9));
+  const fits = fitLabels(
     points
       .filter((d) => wanted(d) && valueText(d, mode, units) !== '')
       .sort((a, b) => rank(a) - rank(b))
-      .map((d) => ({ key: d.key, ...at(d), text: valueText(d, mode, units) })),
+      .map((d) => ({
+        key: d.key,
+        ...at(d),
+        w: chipWidth(valueText(d, mode, units), special(d)),
+      })),
   );
+  // Sem etiqueta primeiro (ficam por baixo), depois as etiquetas, com as ativas por cima de tudo.
+  const layer = (d: DecisionPoint) => (fits.has(d.key) ? 1 : 0) + (active(d) ? 1 : 0);
+  const ordered = [...points].sort((a, b) => layer(a) - layer(b));
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
@@ -139,38 +194,25 @@ export function MapMarkers({
     >
       {ordered.map((d) => {
         const { x, y } = at(d);
-        const label = placed.has(d.key) ? valueText(d, mode, units) : '';
-        const pos = placed.get(d.key);
+        const ring = d.key === snapKey ? 'snap' : d.key === selectedKey ? 'selected' : null;
         return (
           <g key={d.key} transform={`translate(${x} ${y})`}>
-            {d.key === snapKey && (
-              <circle r={14} fill="none" strokeWidth={2} className="stroke-accent" />
-            )}
-            {d.key === selectedKey && (
-              <circle
-                r={10}
-                fill="none"
-                strokeWidth={2}
-                className="stroke-slate-900 dark:stroke-slate-100"
-              />
-            )}
-            <Glyph d={d} r={special(d) ? 6 : 3} />
-            {label && (
-              <text
-                x={pos ? pos.x - x : 9}
-                y={pos ? pos.y - y : -7}
-                textAnchor={pos?.anchor ?? 'start'}
-                className={
-                  mode === 'relief' && reliefColor(d)
-                    ? 'text-[11px]'
-                    : 'fill-slate-900 text-[11px] dark:fill-slate-100'
-                }
-                style={
-                  mode === 'relief' && reliefColor(d) ? { ...HALO, fill: reliefColor(d)! } : HALO
-                }
-              >
-                {label}
-              </text>
+            {fits.has(d.key) ? (
+              <Chip d={d} text={valueText(d, mode, units)} mode={mode} ring={ring} />
+            ) : (
+              <>
+                {ring && (
+                  <circle
+                    r={ring === 'snap' ? 14 : 10}
+                    fill="none"
+                    strokeWidth={2}
+                    className={
+                      ring === 'snap' ? 'stroke-accent' : 'stroke-slate-900 dark:stroke-slate-100'
+                    }
+                  />
+                )}
+                <Glyph d={d} r={special(d) ? 6 : 3} />
+              </>
             )}
           </g>
         );
