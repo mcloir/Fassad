@@ -3,14 +3,12 @@ import {
   applyPointCuts,
   decisionKey,
   decisionPoints,
-  nearestMeasuredPoint,
   findProminentPoint,
   type Base,
   type CriticalDelta,
   type CriticalPointDecision,
   type DecisionPoint,
   type Facade,
-  type MeasuredPoint,
   type PointCut,
   type Profile,
   type Project,
@@ -18,9 +16,16 @@ import {
   type ScenarioFacade,
 } from '@fassad/core';
 import { decimalToField, parseDecimal } from '../ui/format';
-import type { MapPoint } from './MapCanvas';
 import type { ValueMode } from './MapMarkers';
 import { deltaFor as deltaOf, settleCritical, type PointRef } from './criticalFollow';
+import {
+  ADJUST_PREFIX,
+  EMIN_PREFIX,
+  adjustText,
+  cutText,
+  eMinText,
+  useChangeLog,
+} from './changeLog';
 
 /** Δ do ponto para o texto da espessura mínima (campo de edição). */
 const deltaFor = (
@@ -132,6 +137,7 @@ function loadedState(sc: Scenario | undefined, facade: Facade, profile: Profile)
     delta: sc ? (e?.deltaMm ?? 0) : a!.delta,
     draft: e?.pontoCritico ? draftOf(e.pontoCritico) : (a?.draft ?? null),
     cuts: cutsOf(e),
+    log: e?.registro ?? [],
   };
 }
 
@@ -172,7 +178,7 @@ function useDisplayOptions() {
  * Estado de trabalho da aba Decisão: Δ, ponto crítico em edição, cortes, cenário ativo e opções de exibição. A fachada cortada (ADR 0028) vale para tudo; a Medição nunca é gravada.
  * Nada daqui é gravado até "Salvar" (ADR 0022). Cada corte, no ponto crítico ou não, recalcula a fachada.
  */
-export function useDecision(project: Project, facade: Facade, selected: MapPoint | null) {
+export function useDecision(project: Project, facade: Facade) {
   const profile = project.perfil;
   const minLayerMm = profile.camadas.minimaMm;
   const [start] = useState(() => anchoredStart(facade, profile));
@@ -183,6 +189,7 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
   const { extremesBase } = display;
   const [reload, setReload] = useState(0);
   const [cuts, setCuts] = useState<PointCut[]>([]);
+  const { log, note, replaceLog } = useChangeLog();
   const scenario: Scenario | null = project.cenarios.find((c) => c.id === scenarioId) ?? null;
   const entry: ScenarioFacade | undefined = scenario?.fachadas.find(
     (e) => e.fachadaId === facade.id,
@@ -199,27 +206,30 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
 
   /** Aplica o Δ do ponto crítico quando o resultado é válido; senão a tela mostra o erro e o Δ fica. */
   const applyDelta = (r: CriticalDelta) => r.ok && setDelta(r.deltaMm);
-  const chooseCritical = (p: MeasuredPoint | null) => {
-    if (!p) return;
-    const eMin = draft?.eMin ?? decimalToField(minLayerMm);
-    setDraft({ point: pickPoint(p), eMin });
-    applyDelta(deltaFor(facade, profile, p, eMin, cutAt(cuts, decisionKey(p))));
-  };
   /** Aceita (mm > 0) ou remove (vazio ou 0) o corte de qualquer ponto; a fachada recalcula na hora. */
   const setCut = (p: PointRef, mm: number | null) => {
     const next = withCut(cuts, p, mm);
     setCuts(next);
     if (!draft) return;
-    const s = settleCritical(facade, profile, draft.point, parseDecimal(draft.eMin), cuts, next);
+    const s = settleCritical(facade, profile, draft.point, parseDecimal(draft.eMin), next);
     if (decisionKey(s.point) !== criticalKey)
       setDraft({ point: pickPoint(s.point), eMin: draft.eMin });
     applyDelta(s.delta);
+    const deltaTo = s.delta.ok ? s.delta.deltaMm : null;
+    note(cutText(facade, p, mm, { from: draft.point, to: s.point, deltaFrom: delta, deltaTo }));
   };
   /** Espessura mínima do ponto crítico, em campo próprio: recalcula o Δ a cada valor válido. */
   const setEMin = (text: string) => {
     if (!draft) return;
     setDraft({ ...draft, eMin: text });
-    applyDelta(deltaFor(facade, profile, draft.point, text, criticalCut));
+    const r = deltaFor(facade, profile, draft.point, text, criticalCut);
+    applyDelta(r);
+    if (r.ok) note(eMinText(text, r.deltaMm), EMIN_PREFIX);
+  };
+  /** Ajuste livre de espessura da fachada inteira (cartão «Ajuste de espessura»). */
+  const adjust = (mm: number) => {
+    setDelta(mm);
+    note(adjustText(mm), ADJUST_PREFIX);
   };
   const loadScenario = (id: string | null) => {
     const sc = project.cenarios.find((c) => c.id === id);
@@ -228,6 +238,7 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     setDelta(st.delta);
     setDraft(st.draft);
     setCuts(st.cuts);
+    replaceLog(st.log);
     setReload((n) => n + 1);
   };
   const otherCuts = sortedCuts(cuts.filter((c) => decisionKey(c) !== criticalKey));
@@ -242,9 +253,9 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
 
   return {
     delta,
-    setDelta,
+    adjust,
+    log,
     draft,
-    setDraft,
     critical,
     criticalPoint,
     result,
@@ -264,7 +275,6 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
         profile,
         draft.point,
         parseDecimal(draft.eMin),
-        cuts,
         withCut(cuts, p, cutMm),
       ),
     scenario,
@@ -274,9 +284,6 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     bumpReload: () => setReload((n) => n + 1),
     loadScenario,
     ...display,
-    useSelected: () =>
-      selected && chooseCritical(nearestMeasuredPoint(facade, profile, selected.xMm, selected.yMm)),
-    useProminent: () => chooseCritical(findProminentPoint(facade, profile)),
   };
 }
 export type Decision = ReturnType<typeof useDecision>;

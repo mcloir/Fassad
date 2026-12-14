@@ -22,6 +22,7 @@ import { MapStage } from './MapStage';
 import { MetricsPanel } from './MetricsPanel';
 import { Inspector, MapLegend } from './MapPanels';
 import { CriticalCard, PointsCard } from './DecisionPanels';
+import { ChangeLogCard } from './ChangeLogCard';
 import { ScenarioCard } from './DecisionScenario';
 import { useDecision, type Decision } from './useDecision';
 import { P } from './paths';
@@ -82,7 +83,7 @@ function MapView({
   const [mode, setMode] = useState<MapMode>('heat');
   const [layout, setLayout] = useState<Layout>('elevation');
   const [selected, setSelected] = useState<MapPoint | null>(null);
-  const d = useDecision(project, facade, selected);
+  const d = useDecision(project, facade);
   // Base com os cortes por ponto já aceitos (ADR 0028); o Δ entra por cima.
   const cutBuilt = useFacadeSurface(project, d.cutFacade);
   const base = cutBuilt && !('error' in cutBuilt) ? cutBuilt : built;
@@ -312,12 +313,13 @@ function DecisionAside({
         maxCutMm={limits.totalMaximaMm}
       />
       <ScenarioCard project={project} facade={facade} d={d} />
-      <CriticalCard d={d} startMm={built.surface.startMm} hasSelection={selected !== null} />
+      <CriticalCard d={d} facade={facade} startMm={built.surface.startMm} />
+      <ChangeLogCard log={d.log} />
       <SlicerCard
         key={d.reload}
         deltaMm={d.delta}
         maxTotalMm={limits.totalMaximaMm}
-        onChange={d.setDelta}
+        onChange={d.adjust}
       />
       <Inspector info={info} />
       <MapLegend surface={sliced.surface} q={sliced.q} mode={mode} />

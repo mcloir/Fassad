@@ -68,3 +68,8 @@ limites, e `scenarioFacade` com Δ, corte por ponto e ponto crítico sem contage
 ## Emenda: o crítico acompanha o ponto mais saliente depois dos cortes
 
 O ponto crítico é sempre o mais saliente da fachada já cortada. Cortar o crítico só reduz o Δ (as demais espessuras caem) enquanto ele continuar o mais saliente; se o corte o tirar desse posto, o posto passa ao novo mais saliente, o Δ é recalculado para que ele fique com a espessura mínima e as espessuras de toda a fachada mudam. O cartão de corte avisa qual ponto assume. Remover o corte devolve o posto. Um crítico escolhido à mão (que não era o mais saliente) não muda sozinho. Código: `routes/criticalFollow.ts` (testado).
+
+## Emenda: crítico sempre automático e registro de alterações
+
+- Regra única: a espessura mínima vai **sempre** para o ponto mais protuberante da fachada já cortada. Saíram «Usar o mais saliente», «Usar o ponto selecionado» e «Remover»: o crítico é sempre calculado (`settleCritical`).
+- Cada alteração (corte, remoção de corte, espessura mínima, ajuste livre, troca do crítico e do Δ) entra no **registro de alterações** da tela, gravado com o cenário em `ScenarioFacade.registro` (opcional, até 200 entradas de até 400 caracteres: instante e texto). Digitações seguidas na espessura mínima e no ajuste viram uma só entrada. A Medição nunca é gravada; o registro vai ao salvar como novo cenário.

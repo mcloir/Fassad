@@ -3,6 +3,7 @@ import { KIND_LABEL } from '../ui/classes';
 import { formatMm, formatMmOne } from '../ui/format';
 import { formatLevel } from '../ui/units';
 import { reliefColor, valueText } from './MapMarkers';
+import { refLabel } from './criticalFollow';
 
 export interface HoverAt {
   xMm: number;
@@ -98,15 +99,7 @@ export function PointTip({
 }
 
 /** Nome do ponto medido: arame · pavimento (e ponto de medição, se houver mais de um). */
-export function pointLabel(facade: Facade, d: DecisionPoint): string {
-  const wire = facade.arames.find((w) => w.id === d.point.arameId)?.rotulo ?? '';
-  const floor = facade.pavimentos.find((p) => p.id === d.point.pavimentoId)?.nome ?? '';
-  const pm =
-    facade.pontosMedicao.length > 1
-      ? facade.pontosMedicao.find((p) => p.id === d.point.base)?.nome
-      : null;
-  return [wire, floor, pm].filter(Boolean).join(' · ');
-}
+export const pointLabel = (facade: Facade, d: DecisionPoint): string => refLabel(facade, d.point);
 
 /** Balão do mapa: o do ponto capturado pelo ímã, ou o do lugar sob o cursor quando nada está capturado. */
 export function MapTip({

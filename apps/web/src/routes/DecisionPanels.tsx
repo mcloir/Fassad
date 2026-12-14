@@ -224,15 +224,15 @@ function WireReading({ d, startMm }: { d: Decision; startMm: number }) {
   );
 }
 
-/** Ponto crítico: escolha do ponto; o corte e a espessura mínima têm seus próprios campos (ADR 0017, 0022 e 0028). */
+/** Ponto crítico: sempre o mais protuberante da fachada cortada; a espessura mínima vai para ele (ADR 0017 e 0028). */
 export function CriticalCard({
   d,
+  facade,
   startMm,
-  hasSelection,
 }: {
   d: Decision;
+  facade: Facade;
   startMm: number;
-  hasSelection: boolean;
 }) {
   const point = d.criticalPoint;
   const res = d.result;
@@ -242,25 +242,20 @@ export function CriticalCard({
       <CardTitle
         help={
           <p>
-            Escolha o ponto mais saliente. O corte dele se decide em «Corte no ponto», como em
-            qualquer ponto, e a espessura mínima no campo próprio: a fachada inteira se recalcula a
-            cada mudança (Δ = espessura mínima − espessura no ponto − corte).
+            A espessura mínima vai sempre para o ponto mais protuberante da fachada já cortada; ele
+            é o ponto crítico. Se um corte o tirar desse posto, o crítico passa ao novo mais
+            protuberante e a fachada inteira se recalcula (Δ = espessura mínima − espessura no ponto
+            − corte).
           </p>
         }
       >
         Ponto crítico
       </CardTitle>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={d.useProminent}>
-          Usar o mais saliente
-        </Button>
-        <Button variant="secondary" disabled={!hasSelection} onClick={d.useSelected}>
-          Usar o ponto selecionado
-        </Button>
-        <Button variant="secondary" disabled={!d.draft} onClick={() => d.setDraft(null)}>
-          Remover
-        </Button>
-      </div>
+      {point && (
+        <p className="text-sm">
+          Agora: <b>{pointLabel(facade, point)}</b>
+        </p>
+      )}
       {d.draft && !point && (
         <p className="text-sm text-attention">Ponto removido: escolha outro ponto medido.</p>
       )}

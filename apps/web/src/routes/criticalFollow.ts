@@ -36,26 +36,30 @@ export function deltaFor(
 const cutAt = (cuts: readonly PointCut[], key: string) =>
   cuts.find((c) => decisionKey(c) === key)?.cortesMm ?? 0;
 
+/** Rótulo do ponto para textos: arame, pavimento e, se houver mais de um, o ponto de medição. */
+export function refLabel(facade: Facade, p: PointRef): string {
+  const wire = facade.arames.find((w) => w.id === p.arameId)?.rotulo ?? '';
+  const floor = facade.pavimentos.find((f) => f.id === p.pavimentoId)?.nome ?? '';
+  const pm =
+    facade.pontosMedicao.length > 1
+      ? facade.pontosMedicao.find((m) => m.id === p.base)?.nome
+      : null;
+  return [wire, floor, pm].filter(Boolean).join(' · ');
+}
+
 /**
- * Ponto crítico depois de uma mudança nos cortes. O crítico é o ponto mais saliente da fachada já cortada:
- * se o atual era o mais saliente antes do corte, ele passa para o que for o mais saliente depois (cortar o
- * crítico até ele deixar de ser o mais saliente transfere o posto); um crítico escolhido à mão, que não era o
- * mais saliente, fica onde está. O Δ leva o crítico a `eMin` descontando o corte dele.
+ * Ponto crítico depois de uma mudança nos cortes: a espessura mínima vai SEMPRE para o ponto mais
+ * protuberante da fachada já cortada. Cortar o crítico só reduz o Δ enquanto ele continuar o mais
+ * protuberante; se o corte o tirar desse posto, o posto passa ao novo mais protuberante. O Δ leva esse ponto a
+ * `eMin`, descontando o corte dele.
  */
 export function settleCritical(
   facade: Facade,
   profile: Profile,
   critical: PointRef,
   eMin: number | null,
-  before: readonly PointCut[],
-  after: readonly PointCut[],
+  cuts: readonly PointCut[],
 ): { point: PointRef; delta: CriticalDelta } {
-  const prev = findProminentPoint(applyPointCuts(facade, before), profile);
-  const follows = prev !== null && decisionKey(prev) === decisionKey(critical);
-  const next = follows ? findProminentPoint(applyPointCuts(facade, after), profile) : null;
-  const point = next ?? critical;
-  return {
-    point,
-    delta: deltaFor(facade, profile, point, eMin, cutAt(after, decisionKey(point))),
-  };
+  const point = findProminentPoint(applyPointCuts(facade, cuts), profile) ?? critical;
+  return { point, delta: deltaFor(facade, profile, point, eMin, cutAt(cuts, decisionKey(point))) };
 }

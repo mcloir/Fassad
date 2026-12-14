@@ -115,6 +115,16 @@ export const pointCutSchema = z.strictObject({
   cortesMm: z.number().gt(0).max(LIMITS.deltaMm),
 });
 
+/** Uma alteração registrada no trabalho de uma fachada (corte, espessura mínima, ajuste, troca do crítico). */
+export const changeLogSchema = z.strictObject({
+  /** Instante da alteração (ISO 8601). */
+  em: z.string().max(40),
+  texto: z.string().max(400),
+});
+
+/** Quantas alterações o registro de uma fachada guarda (as mais antigas saem primeiro). */
+export const CHANGE_LOG_MAX = 200;
+
 /** Decisões de um cenário sobre uma fachada (ADR 0009). */
 /** Ponto crítico decidido num cenário (ADR 0017 e 0022): o ponto medido, o corte e a espessura mínima. */
 export const criticalPointSchema = z.strictObject({
@@ -139,6 +149,8 @@ export const scenarioFacadeSchema = z.strictObject({
   pontoCritico: criticalPointSchema.optional(),
   /** Cortes por ponto nas protuberâncias (ADR 0028); opcional, arquivos antigos seguem válidos. */
   cortesPontos: z.array(pointCutSchema).max(LIMITS.pontosPorFachada).optional(),
+  /** Registro das alterações feitas até salvar o cenário (ADR 0028); opcional. */
+  registro: z.array(changeLogSchema).max(CHANGE_LOG_MAX).optional(),
 });
 
 export const SCENARIO_ORIGINS = ['levantamento', 'duplicado', 'sugestao'] as const;
@@ -209,6 +221,7 @@ export type Opening = z.infer<typeof openingSchema>;
 export type Area = z.infer<typeof areaSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
 export type CriticalPointDecision = z.infer<typeof criticalPointSchema>;
+export type ChangeLogEntry = z.infer<typeof changeLogSchema>;
 export type ScenarioFacade = z.infer<typeof scenarioFacadeSchema>;
 export type ScenarioOrigin = (typeof SCENARIO_ORIGINS)[number];
 export type Facade = z.infer<typeof facadeSchema>;

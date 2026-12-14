@@ -21,6 +21,8 @@ export {
   SCENARIO_ORIGINS,
   type Facade,
   type ScenarioFacade,
+  type ChangeLogEntry,
+  CHANGE_LOG_MAX,
   type CriticalPointDecision,
   type ScenarioOrigin,
   type Floor,

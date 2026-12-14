@@ -19,10 +19,12 @@ function withWork(sc: Scenario, facade: Facade, d: Decision): Scenario {
   const entry = { ...entryOrDefault(sc, facade.id), deltaMm: d.delta };
   delete entry.pontoCritico;
   delete entry.cortesPontos;
+  delete entry.registro;
   return putScenarioFacade(sc, {
     ...entry,
     ...(d.critical ? { pontoCritico: d.critical } : {}),
     ...(d.otherCuts.length > 0 ? { cortesPontos: d.otherCuts } : {}),
+    ...(d.log.length > 0 ? { registro: d.log } : {}),
   });
 }
 
