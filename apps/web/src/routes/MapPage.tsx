@@ -8,7 +8,7 @@ import {
   type Project,
   type Surface,
 } from '@fassad/core';
-import { Card, Columns, Empty, PageHeader, Segmented, Toolbar, Workspace } from '../ui/kit';
+import { Card, Empty, PageHeader, Segmented, Toolbar } from '../ui/kit';
 import type { MapMode } from '../ui/map-draw';
 import { formatMm, formatMmOne } from '../ui/format';
 import { formatM } from '../ui/units';
@@ -16,7 +16,10 @@ import { useOpenProject } from './useOpenProject';
 import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
 import { PointCutCard, PointsTable } from './PointCutPanels';
 import { SlicerCard } from './SlicerCard';
-import { MapCanvas, type MapPoint } from './MapCanvas';
+import type { MapPoint } from './MapCanvas';
+import { ElevationPanel } from './ElevationPanel';
+import { MapStage } from './MapStage';
+import { MetricsPanel } from './MetricsPanel';
 import { Inspector, MapLegend } from './MapPanels';
 import { CriticalCard, PointsCard } from './DecisionPanels';
 import { ScenarioCard } from './DecisionScenario';
@@ -150,32 +153,37 @@ function MapWorkspace({
   const drawable = isDrawable(surface);
   const info = selected ? inspectAt(surface, selected.xMm, selected.yMm) : null;
   const selectedKey = keyAt(d.points, selected);
+  const table = usable && layout === 'table';
+  const view = table ? (
+    <PointsTable
+      facade={facade}
+      d={d}
+      minLayerMm={project.perfil.camadas.minimaMm}
+      selectedKey={selectedKey}
+      onSelect={onSelect}
+    />
+  ) : (
+    <MapCard
+      project={project}
+      facade={facade}
+      d={d}
+      surface={surface}
+      usable={usable}
+      mode={mode}
+      selected={selected}
+      onSelect={onSelect}
+    />
+  );
   return (
-    <Workspace
-      even
-      main={
+    <MapStage
+      view={
         <>
-          {usable && layout === 'table' && (
-            <PointsTable
-              facade={facade}
-              d={d}
-              minLayerMm={project.perfil.camadas.minimaMm}
-              selectedKey={selectedKey}
-              onSelect={onSelect}
-            />
-          )}
-          {!(usable && layout === 'table') && (
-            <MapCard
-              project={project}
-              facade={facade}
-              d={d}
-              surface={surface}
-              usable={usable}
-              mode={mode}
-              selected={selected}
-              onSelect={onSelect}
-            />
-          )}
+          {view}
+          {usable && <MetricsPanel base={built} now={sliced} />}
+        </>
+      }
+      controls={
+        <>
           {usable && drawable && layout === 'elevation' && (
             <PointsCard
               facade={facade}
@@ -185,21 +193,19 @@ function MapWorkspace({
               onSelect={onSelect}
             />
           )}
+          {usable && (
+            <DecisionAside
+              project={project}
+              facade={facade}
+              d={d}
+              built={built}
+              sliced={sliced}
+              selected={selected}
+              info={info}
+              mode={mode}
+            />
+          )}
         </>
-      }
-      aside={
-        usable && (
-          <DecisionAside
-            project={project}
-            facade={facade}
-            d={d}
-            built={built}
-            sliced={sliced}
-            selected={selected}
-            info={info}
-            mode={mode}
-          />
-        )
       }
     />
   );
@@ -227,7 +233,7 @@ function MapCard({
 }) {
   const measured = facade.pontos.filter((p) => p.medidaMm !== null).length;
   return (
-    <Card className="space-y-2">
+    <>
       {usable && !isDrawable(surface) ? (
         <Empty>
           A proporção da fachada ({formatM(surface.widthMm)} × {formatM(surface.heightMm)}) é
@@ -244,7 +250,7 @@ function MapCard({
           </Link>
         </Empty>
       ) : (
-        <MapCanvas
+        <ElevationPanel
           facade={facade}
           surface={surface}
           mode={mode}
@@ -258,7 +264,7 @@ function MapCard({
           cutOf={d.cutOf}
         />
       )}
-    </Card>
+    </>
   );
 }
 
@@ -296,7 +302,7 @@ function DecisionAside({
 }) {
   const limits = project.perfil.camadas;
   return (
-    <Columns>
+    <div className="space-y-4">
       <PointCutCard
         d={d}
         row={d.points.find((p) => p.key === keyAt(d.points, selected)) ?? null}
@@ -310,8 +316,6 @@ function DecisionAside({
         deltaMm={d.delta}
         maxTotalMm={limits.totalMaximaMm}
         onChange={d.setDelta}
-        base={built}
-        now={sliced}
       />
       <Inspector info={info} />
       <MapLegend surface={sliced.surface} q={sliced.q} mode={mode} />
@@ -322,6 +326,6 @@ function DecisionAside({
         </Link>
         , com os mesmos números.
       </p>
-    </Columns>
+    </div>
   );
 }

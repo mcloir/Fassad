@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { type DecisionPoint, type Facade, type Surface } from '@fassad/core';
 import { drawMap, type MapMode } from '../ui/map-draw';
+import { MAP_GUTTER, type Size } from '../ui/map-fit';
 import { MapTip, type HoverAt } from './MapHover';
 import { MapMarkers, valueText, type ValueMode } from './MapMarkers';
 import { useMagnet } from './useMagnet';
@@ -29,11 +30,12 @@ const maxMapWidth = (widthMm: number, heightMm: number) =>
  */
 function useDrawnMap(box: RefObject<HTMLDivElement | null>, surface: Surface, mode: MapMode) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [width, setWidth] = useState(0);
+  const [dims, setDims] = useState({ width: 0, height: 0 });
+  const { width, height } = dims;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const read = () => setWidth(el.clientWidth);
+    const read = () => setDims({ width: el.clientWidth, height: el.clientHeight });
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
@@ -42,7 +44,7 @@ function useDrawnMap(box: RefObject<HTMLDivElement | null>, surface: Surface, mo
   useEffect(() => {
     const draw = () => {
       if (canvas.current && width > 0) {
-        drawMap(canvas.current, surface, mode, width, window.devicePixelRatio || 1);
+        drawMap(canvas.current, surface, mode, width, window.devicePixelRatio || 1, height);
       }
     };
     draw();
@@ -53,8 +55,8 @@ function useDrawnMap(box: RefObject<HTMLDivElement | null>, surface: Surface, mo
       attributeFilter: ['style', 'data-theme', 'data-mode'],
     });
     return () => mo.disconnect();
-  }, [surface, mode, width]);
-  return { canvas, width };
+  }, [surface, mode, width, height]);
+  return { canvas, width, height };
 }
 
 function Overlay({
@@ -136,6 +138,22 @@ function SelectedStatus({ facade, point }: { facade: Facade; point: DecisionPoin
   );
 }
 
+export interface MapCanvasProps {
+  facade: Facade;
+  surface: Surface;
+  mode: MapMode;
+  selected: MapPoint | null;
+  onSelect: (p: MapPoint) => void;
+  points: readonly DecisionPoint[];
+  magnet: boolean;
+  valueMode: ValueMode;
+  units: boolean;
+  showAll: boolean;
+  cutOf: (key: string) => number;
+  /** Tamanho fixo (px) do mapa desenhado, para o ajuste à área e o zoom; sem ele o mapa ocupa a largura. */
+  size?: Size;
+}
+
 /** Mapa da fachada: canvas com as células, rótulos de arames e pavimentos, e o ponto inspecionado. */
 export function MapCanvas({
   facade,
@@ -149,22 +167,12 @@ export function MapCanvas({
   units,
   showAll,
   cutOf,
-}: {
-  facade: Facade;
-  surface: Surface;
-  mode: MapMode;
-  selected: MapPoint | null;
-  onSelect: (p: MapPoint) => void;
-  points: readonly DecisionPoint[];
-  magnet: boolean;
-  valueMode: ValueMode;
-  units: boolean;
-  showAll: boolean;
-  cutOf: (key: string) => number;
-}) {
+  size,
+}: MapCanvasProps) {
+  const fixed = size !== undefined && size.w > 0 && size.h > 0;
   const { widthMm, heightMm } = surface;
   const box = useRef<HTMLDivElement>(null);
-  const { canvas, width } = useDrawnMap(box, surface, mode);
+  const { canvas, width, height } = useDrawnMap(box, surface, mode);
   const [hover, setHover] = useState<HoverAt | null>(null);
   const at = (e: MouseEvent | PointerEvent) => pointerAt(box.current!, e, widthMm, heightMm);
   const mag = useMagnet(points, { widthMm, heightMm }, magnet);
@@ -189,15 +197,24 @@ export function MapCanvas({
   };
 
   return (
-    <div className="flex justify-center">
+    <div className={fixed ? '' : 'flex justify-center'}>
       <div
-        className="w-full pl-10 pt-6 sm:pl-20"
-        style={{ maxWidth: maxMapWidth(widthMm, heightMm) + 80 }}
+        className={fixed ? 'mx-auto' : 'w-full pl-10 pt-6 sm:pl-20'}
+        style={
+          fixed
+            ? {
+                width: size.w + MAP_GUTTER.left + MAP_GUTTER.right,
+                padding: `${MAP_GUTTER.top}px ${MAP_GUTTER.right}px ${MAP_GUTTER.bottom}px ${MAP_GUTTER.left}px`,
+              }
+            : { maxWidth: maxMapWidth(widthMm, heightMm) + 80 }
+        }
       >
         <div
           ref={box}
-          className="relative w-full cursor-crosshair rounded-sm outline-offset-4"
-          style={{ aspectRatio: `${widthMm} / ${heightMm}` }}
+          className={`relative cursor-crosshair rounded-sm outline-offset-4 ${fixed ? '' : 'w-full'}`}
+          style={
+            fixed ? { width: size.w, height: size.h } : { aspectRatio: `${widthMm} / ${heightMm}` }
+          }
           role="application"
           tabIndex={0}
           aria-label={`Mapa da fachada ${facade.nome}. Passe o mouse para ver o ponto; clique, ou use as setas, para fixar e inspecionar.`}
@@ -220,12 +237,12 @@ export function MapCanvas({
             surface={surface}
             selected={selected}
             widthPx={width}
-            heightPx={Math.round((width * heightMm) / widthMm)}
+            heightPx={height}
           />
           <MapMarkers
             points={points}
             widthPx={width}
-            heightPx={Math.round((width * heightMm) / widthMm)}
+            heightPx={height}
             size={{ widthMm, heightMm }}
             mode={valueMode}
             units={units}

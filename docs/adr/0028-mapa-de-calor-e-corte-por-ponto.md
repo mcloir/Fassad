@@ -54,3 +54,8 @@ limites, e `scenarioFacade` com Δ, corte por ponto e ponto crítico sem contage
 - **Caixas de marcar:** unidades (mm) nos rótulos da elevação, e todos os valores ou só os destacados.
 - **Ímã:** o balão mostra os valores do ponto capturado (distância, relevo, corte, espessura total) e
   permanece depois do clique; sem ponto capturado, vale o balão do lugar sob o cursor.
+
+## Emenda: palco fixo, zoom e quadro de valores com tendência
+
+- A tela passa a ter dois lados em telas largas: os **controles à esquerda**, numa coluna com rolagem vertical própria, e a **elevação com o quadro de valores à direita**, fixos e ocupando a altura útil da janela. O mapa abre ajustado para caber inteiro e pode ser esticado na horizontal (até 2,5 vezes a proporção real) para as etiquetas; botões de ampliar, reduzir e ajustar (`ui/map-fit.ts`).
+- O quadro de valores (`MetricsPanel`) compara a Medição com o estado atual e mostra a variação de cada índice em verde (melhorou) ou vermelho (piorou), sempre com seta e sinal (a cor não é a única informação). Sentido bom: menos espessura média, menos corte, mais camada única, menos camada com tela, menos fora do admissível e menos argamassa (`ui/trend.ts`).

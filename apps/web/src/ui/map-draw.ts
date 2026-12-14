@@ -65,12 +65,14 @@ interface Frame {
   nx: number;
   ny: number;
   height: number;
-  scale: number;
+  /** Px por mm na horizontal e na vertical (iguais, salvo quando o mapa é esticado). */
+  sx: number;
+  sy: number;
   ink: string;
 }
 
-const px = (f: Frame, mmX: number) => mmX * f.scale;
-const py = (f: Frame, mmY: number) => f.height - mmY * f.scale;
+const px = (f: Frame, mmX: number) => mmX * f.sx;
+const py = (f: Frame, mmY: number) => f.height - mmY * f.sy;
 
 /** Caminho com o retângulo das células [c0, c1) da linha r. */
 function addRun(f: Frame, c0: number, c1: number, r: number) {
@@ -181,8 +183,8 @@ const MAX_CANVAS_SIDE = 4096;
 const MAX_CANVAS_AREA = 16_000_000;
 
 /**
- * Desenha a superfície com `width` px CSS de largura e altura proporcional, na resolução do
- * aparelho (`dpr`), para ficar nítido. Devolve a altura em px CSS.
+ * Desenha a superfície com `width` px CSS de largura e altura proporcional (ou `heightPx`, se o mapa for
+ * esticado), na resolução do aparelho (`dpr`), para ficar nítido. Devolve a altura em px CSS.
  */
 export function drawMap(
   canvas: HTMLCanvasElement,
@@ -190,9 +192,11 @@ export function drawMap(
   mode: MapMode,
   width: number,
   dpr: number,
+  heightPx?: number,
 ) {
-  const scale = width / s.widthMm;
-  const height = Math.max(1, Math.round(s.heightMm * scale));
+  const sx = width / s.widthMm;
+  const height = Math.max(1, Math.round(heightPx ?? s.heightMm * sx));
+  const sy = height / s.heightMm;
   // Limite do canvas (lado e área), para proporção extrema não derrubar o desenho.
   const ratio = Math.min(
     dpr,
@@ -211,7 +215,8 @@ export function drawMap(
     nx: columns(s),
     ny: rows(s),
     height,
-    scale,
+    sx,
+    sy,
     ink: getComputedStyle(canvas).color,
   };
   f.ctx.clearRect(0, 0, width, height);
