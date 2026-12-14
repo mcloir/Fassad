@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   applyPointCuts,
-  criticalDelta,
   decisionKey,
   decisionPoints,
-  measuredPoints,
   nearestMeasuredPoint,
   findProminentPoint,
   type Base,
@@ -22,8 +20,16 @@ import {
 import { decimalToField, parseDecimal } from '../ui/format';
 import type { MapPoint } from './MapCanvas';
 import type { ValueMode } from './MapMarkers';
+import { deltaFor as deltaOf, settleCritical, type PointRef } from './criticalFollow';
 
-type PointRef = Pick<MeasuredPoint, 'arameId' | 'pavimentoId' | 'base'>;
+/** Δ do ponto para o texto da espessura mínima (campo de edição). */
+const deltaFor = (
+  facade: Facade,
+  profile: Profile,
+  point: PointRef,
+  eMinText: string,
+  cutMm: number,
+): CriticalDelta => deltaOf(facade, profile, point, parseDecimal(eMinText), cutMm);
 
 /** Ponto crítico em edição: o ponto medido e o texto da espessura mínima (o corte vive em `cuts`). */
 export interface CriticalDraft {
@@ -40,6 +46,13 @@ const pickPoint = (p: PointRef): PointRef => ({
 /** Cortes em ordem fixa (por ponto), para comparar com o cenário sem depender da ordem de edição. */
 const sortedCuts = (cuts: readonly PointCut[]) =>
   [...cuts].sort((a, b) => decisionKey(a).localeCompare(decisionKey(b)));
+
+/** Cortes com o do ponto `p` trocado por `mm` (sem corte se vazio ou 0). */
+const withCut = (cuts: readonly PointCut[], p: PointRef, mm: number | null): PointCut[] => {
+  const key = decisionKey(p);
+  const rest = cuts.filter((c) => decisionKey(c) !== key);
+  return sortedCuts(mm !== null && mm > 0 ? [...rest, { ...pickPoint(p), cortesMm: mm }] : rest);
+};
 
 const cutAt = (cuts: readonly PointCut[], key: string | null) =>
   cuts.find((c) => decisionKey(c) === key)?.cortesMm ?? 0;
@@ -70,27 +83,6 @@ function criticalFrom(
   };
 }
 
-/** Δ que leva o ponto a `e_min` depois do corte; `t` é o do levantamento, sem corte (ADR 0017 e 0028). */
-function deltaFor(
-  facade: Facade,
-  profile: Profile,
-  point: PointRef,
-  eMinText: string,
-  cutMm: number,
-): CriticalDelta {
-  const key = decisionKey(point);
-  const t = measuredPoints(facade, profile).find((p) => decisionKey(p) === key)?.tMm;
-  const eMin = parseDecimal(eMinText);
-  if (t === undefined) return { ok: false, erro: 'Ponto sem medida.' };
-  if (eMin === null) return { ok: false, erro: 'Digite números, por exemplo 20.' };
-  return criticalDelta({
-    tPointMm: t,
-    cutMm,
-    eMinMm: eMin,
-    maxTotalMm: profile.camadas.totalMaximaMm,
-  });
-}
-
 /**
  * Ponto de partida sem cenário (ADR 0023): acabamento ancorado no ponto medido mais saliente, sem corte e
  * com a espessura mínima do perfil. Sem medidas, ou se o Δ passar do intervalo, volta a Δ = 0.
@@ -106,6 +98,53 @@ function anchoredStart(
   return r.ok
     ? { delta: r.deltaMm, draft: { point: pickPoint(p), eMin } }
     : { delta: 0, draft: null };
+}
+
+/** Ponto crítico de partida: o do cenário ativo ou, na Medição, o ancorado no mais saliente. */
+const baseCriticalOf = (
+  entry: ScenarioFacade | undefined,
+  start: CriticalDraft | null,
+  minLayerMm: number,
+) => (entry ? (entry.pontoCritico ?? null) : start ? criticalFrom(start, minLayerMm, 0) : null);
+
+/** Pontos de decisão da fachada cortada; só recalcula quando o crítico muda de fato (compara o conteúdo). */
+function useDecisionPoints(
+  cutFacade: Facade,
+  profile: Profile,
+  deltaMm: number,
+  critical: CriticalPointDecision | null,
+  extremesBase: Base | null,
+): DecisionPoint[] {
+  const criticalJson = JSON.stringify(critical);
+  return useMemo(
+    () => decisionPoints(cutFacade, profile, { deltaMm, critical, extremesBase }),
+    // `critical` entra pelo conteúdo (`criticalJson`): objeto novo a cada render não refaz a lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cutFacade, profile, deltaMm, criticalJson, extremesBase],
+  );
+}
+
+/** Estado de trabalho ao carregar um cenário (ou a Medição, se `sc` for indefinido). */
+function loadedState(sc: Scenario | undefined, facade: Facade, profile: Profile) {
+  const e = sc?.fachadas.find((x) => x.fachadaId === facade.id);
+  const a = sc ? null : anchoredStart(facade, profile);
+  return {
+    delta: sc ? (e?.deltaMm ?? 0) : a!.delta,
+    draft: e?.pontoCritico ? draftOf(e.pontoCritico) : (a?.draft ?? null),
+    cuts: cutsOf(e),
+  };
+}
+
+/** O trabalho atual difere do ponto de partida (cenário ativo ou Medição)? */
+function isDirty(
+  now: { delta: number; critical: CriticalPointDecision | null; otherCuts: PointCut[] },
+  from: { delta: number; critical: CriticalPointDecision | null; cuts: PointCut[] | undefined },
+): boolean {
+  return (
+    now.delta !== from.delta ||
+    JSON.stringify(now.critical) !== JSON.stringify(from.critical) ||
+    JSON.stringify(now.otherCuts) !== JSON.stringify(sortedCuts(from.cuts ?? []))
+  );
 }
 
 /** Opções de exibição do mapa: valor mostrado, unidades, rótulos, ímã e filtro dos extremos. */
@@ -130,7 +169,7 @@ function useDisplayOptions() {
 }
 
 /**
- * Estado de trabalho da aba Decisão: Δ, ponto crítico em edição, cortes, cenário ativo e opções de exibição.
+ * Estado de trabalho da aba Decisão: Δ, ponto crítico em edição, cortes, cenário ativo e opções de exibição. A fachada cortada (ADR 0028) vale para tudo; a Medição nunca é gravada.
  * Nada daqui é gravado até "Salvar" (ADR 0022). Cada corte, no ponto crítico ou não, recalcula a fachada.
  */
 export function useDecision(project: Project, facade: Facade, selected: MapPoint | null) {
@@ -152,14 +191,8 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
   const criticalKey = draft ? decisionKey(draft.point) : null;
   const criticalCut = cutAt(cuts, criticalKey);
   const critical = draft ? criticalFrom(draft, minLayerMm, criticalCut) : null;
-  // A fachada depois de todos os cortes (ADR 0028); o Δ do ponto crítico já descontou o corte dele.
   const cutFacade = useMemo(() => applyPointCuts(facade, cuts), [facade, cuts]);
-  const points: DecisionPoint[] = useMemo(
-    () => decisionPoints(cutFacade, profile, { deltaMm: delta, critical, extremesBase }),
-    // `critical` é derivado de `draft` e dos cortes; depender deles evita recriar a lista a cada render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cutFacade, profile, delta, draft, extremesBase],
-  );
+  const points = useDecisionPoints(cutFacade, profile, delta, critical, extremesBase);
   const criticalPoint = points.find((p) => p.critical) ?? null;
   const result =
     draft && criticalPoint ? deltaFor(facade, profile, draft.point, draft.eMin, criticalCut) : null;
@@ -174,15 +207,13 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
   };
   /** Aceita (mm > 0) ou remove (vazio ou 0) o corte de qualquer ponto; a fachada recalcula na hora. */
   const setCut = (p: PointRef, mm: number | null) => {
-    const key = decisionKey(p);
-    const rest = cuts.filter((c) => decisionKey(c) !== key);
-    const next = mm !== null && mm > 0 ? [...rest, { ...pickPoint(p), cortesMm: mm }] : rest;
-    setCuts(sortedCuts(next));
-    if (draft && key === criticalKey) {
-      applyDelta(
-        deltaFor(facade, profile, draft.point, draft.eMin, mm !== null && mm > 0 ? mm : 0),
-      );
-    }
+    const next = withCut(cuts, p, mm);
+    setCuts(next);
+    if (!draft) return;
+    const s = settleCritical(facade, profile, draft.point, parseDecimal(draft.eMin), cuts, next);
+    if (decisionKey(s.point) !== criticalKey)
+      setDraft({ point: pickPoint(s.point), eMin: draft.eMin });
+    applyDelta(s.delta);
   };
   /** Espessura mínima do ponto crítico, em campo próprio: recalcula o Δ a cada valor válido. */
   const setEMin = (text: string) => {
@@ -192,25 +223,22 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
   };
   const loadScenario = (id: string | null) => {
     const sc = project.cenarios.find((c) => c.id === id);
-    const e = sc?.fachadas.find((x) => x.fachadaId === facade.id);
+    const st = loadedState(sc, facade, profile);
     setScenarioId(sc ? sc.id : null);
-    const a = sc ? null : anchoredStart(facade, profile);
-    setDelta(sc ? (e?.deltaMm ?? 0) : a!.delta);
-    setDraft(e?.pontoCritico ? draftOf(e.pontoCritico) : (a?.draft ?? null));
-    setCuts(cutsOf(e));
+    setDelta(st.delta);
+    setDraft(st.draft);
+    setCuts(st.cuts);
     setReload((n) => n + 1);
   };
-  // A Medição (sem cenário) nunca é gravada: o que difere do ponto de partida pede um novo cenário.
   const otherCuts = sortedCuts(cuts.filter((c) => decisionKey(c) !== criticalKey));
-  const baseCritical = entry
-    ? (entry.pontoCritico ?? null)
-    : start.draft
-      ? criticalFrom(start.draft, minLayerMm, 0)
-      : null;
-  const dirty =
-    delta !== (entry ? entry.deltaMm : start.delta) ||
-    JSON.stringify(critical) !== JSON.stringify(baseCritical) ||
-    JSON.stringify(otherCuts) !== JSON.stringify(sortedCuts(entry?.cortesPontos ?? []));
+  const dirty = isDirty(
+    { delta, critical, otherCuts },
+    {
+      delta: entry ? entry.deltaMm : start.delta,
+      critical: baseCriticalOf(entry, start.draft, minLayerMm),
+      cuts: entry?.cortesPontos,
+    },
+  );
 
   return {
     delta,
@@ -228,9 +256,17 @@ export function useDecision(project: Project, facade: Facade, selected: MapPoint
     cutFacade,
     setCut,
     setEMin,
-    /** Δ que um corte no ponto crítico daria, para pré-visualizar antes de aceitar. */
-    previewDelta: (cutMm: number) =>
-      draft ? deltaFor(facade, profile, draft.point, draft.eMin, cutMm) : null,
+    /** Crítico e Δ que um corte no ponto `p` daria, para pré-visualizar antes de aceitar. */
+    previewCut: (p: PointRef, cutMm: number) =>
+      draft &&
+      settleCritical(
+        facade,
+        profile,
+        draft.point,
+        parseDecimal(draft.eMin),
+        cuts,
+        withCut(cuts, p, cutMm),
+      ),
     scenario,
     entry,
     dirty,

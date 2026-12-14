@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   checkPointCut,
+  decisionKey,
   finishDistanceMm,
   reliefDeviationMm,
   reliefKind,
@@ -33,11 +34,13 @@ const surveyedMm = (d: Decision, p: DecisionPoint) => p.point.medidaMm - cutOf(d
  */
 export function PointCutCard({
   d,
+  facade,
   row,
   startMm,
   maxCutMm,
 }: {
   d: Decision;
+  facade: Facade;
   row: DecisionPoint | null;
   startMm: number;
   maxCutMm: number;
@@ -51,6 +54,7 @@ export function PointCutCard({
         <CutForm
           key={`${row.key}:${cutOf(d, row)}`}
           d={d}
+          facade={facade}
           row={row}
           startMm={startMm}
           max={maxCutMm}
@@ -62,11 +66,13 @@ export function PointCutCard({
 
 function CutForm({
   d,
+  facade,
   row,
   startMm,
   max,
 }: {
   d: Decision;
+  facade: Facade;
   row: DecisionPoint;
   startMm: number;
   max: number;
@@ -100,7 +106,9 @@ function CutForm({
       {error ? (
         <ErrorText>{error}</ErrorText>
       ) : (
-        typed !== null && <CutPreview d={d} row={row} m0={m0} typed={typed} startMm={startMm} />
+        typed !== null && (
+          <CutPreview d={d} facade={facade} row={row} m0={m0} typed={typed} startMm={startMm} />
+        )
       )}
       <div className="flex flex-wrap gap-2">
         <Button
@@ -124,12 +132,14 @@ function CutForm({
 /** Efeito do corte digitado: no ponto comum só ele muda; no crítico o Δ muda e a fachada toda se recalcula. */
 function CutPreview({
   d,
+  facade,
   row,
   m0,
   typed,
   startMm,
 }: {
   d: Decision;
+  facade: Facade;
   row: DecisionPoint;
   m0: number;
   typed: number;
@@ -143,12 +153,20 @@ function CutPreview({
       </p>
     );
   }
-  const r = d.previewDelta(typed);
+  const s = d.previewCut(row.point, typed);
+  const r = s?.delta;
+  const moved = s ? d.points.find((p) => p.key === decisionKey(s.point)) : undefined;
   return (
     <div className="space-y-1 text-sm">
       <p>
         Depois do corte: <b>{formatMmOne(m0 + typed)}</b> do arame.
       </p>
+      {r?.ok && moved && !moved.critical && (
+        <p>
+          Com este corte o ponto crítico passa a ser <b>{pointLabel(facade, moved)}</b>, o novo mais
+          saliente, e as espessuras de toda a fachada se recalculam a partir dele.
+        </p>
+      )}
       {r?.ok ? (
         <p>
           Ponto crítico: o Δ passa de <b>{formatMmOne(d.delta)}</b> para{' '}

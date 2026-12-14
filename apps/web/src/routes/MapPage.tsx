@@ -306,6 +306,7 @@ function DecisionAside({
     <div className="space-y-4">
       <PointCutCard
         d={d}
+        facade={facade}
         row={d.points.find((p) => p.key === keyAt(d.points, selected)) ?? null}
         startMm={built.surface.startMm}
         maxCutMm={limits.totalMaximaMm}

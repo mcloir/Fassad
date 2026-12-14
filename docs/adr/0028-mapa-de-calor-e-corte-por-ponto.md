@@ -64,3 +64,7 @@ limites, e `scenarioFacade` com Δ, corte por ponto e ponto crítico sem contage
 
 - A elevação (ou a tabela) ocupa toda a faixa da direita, com a escolha de visualização e de modo do mapa no alto dela. À esquerda, os controles rolam e o quadro de valores fica fixo no canto inferior.
 - Os cartões de controle ficaram compactos: o texto explicativo saiu da tela e vai num balão aberto pelo «?» no canto superior esquerdo do cartão (`Help` e `CardTitle`, em `ui/kit.tsx`). Fecha com Esc, clique fora ou novo clique.
+
+## Emenda: o crítico acompanha o ponto mais saliente depois dos cortes
+
+O ponto crítico é sempre o mais saliente da fachada já cortada. Cortar o crítico só reduz o Δ (as demais espessuras caem) enquanto ele continuar o mais saliente; se o corte o tirar desse posto, o posto passa ao novo mais saliente, o Δ é recalculado para que ele fique com a espessura mínima e as espessuras de toda a fachada mudam. O cartão de corte avisa qual ponto assume. Remover o corte devolve o posto. Um crítico escolhido à mão (que não era o mais saliente) não muda sozinho. Código: `routes/criticalFollow.ts` (testado).
