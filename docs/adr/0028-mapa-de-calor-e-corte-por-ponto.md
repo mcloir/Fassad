@@ -73,3 +73,7 @@ O ponto crítico é sempre o mais saliente da fachada já cortada. Cortar o crí
 
 - Regra única: a espessura mínima vai **sempre** para o ponto mais protuberante da fachada já cortada. Saíram «Usar o mais saliente», «Usar o ponto selecionado» e «Remover»: o crítico é sempre calculado (`settleCritical`).
 - Cada alteração (corte, remoção de corte, espessura mínima, ajuste livre, troca do crítico e do Δ) entra no **registro de alterações** da tela, gravado com o cenário em `ScenarioFacade.registro` (opcional, até 200 entradas de até 400 caracteres: instante e texto). Digitações seguidas na espessura mínima e no ajuste viram uma só entrada. A Medição nunca é gravada; o registro vai ao salvar como novo cenário.
+
+## Emenda: o quadro de valores compara com a Medição como abre
+
+A coluna «Medição» do quadro de valores é o estado ao abrir a fachada: sem cortes e com o acabamento ancorado no ponto mais saliente (ADR 0023), não o levantamento cru (Δ = 0). Assim, sem alterações a variação é zero e cada corte mostra o seu efeito: cortar protuberâncias reduz o Δ e, com ele, a espessura média e a argamassa. Comparar com o levantamento cru fazia a média «subir» por causa do Δ de ancoragem.

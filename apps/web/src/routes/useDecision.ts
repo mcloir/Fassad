@@ -253,6 +253,7 @@ export function useDecision(project: Project, facade: Facade) {
 
   return {
     delta,
+    startDelta: start.delta,
     adjust,
     log,
     draft,
@@ -281,7 +282,6 @@ export function useDecision(project: Project, facade: Facade) {
     entry,
     dirty,
     reload,
-    bumpReload: () => setReload((n) => n + 1),
     loadScenario,
     ...display,
   };

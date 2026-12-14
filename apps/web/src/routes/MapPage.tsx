@@ -88,6 +88,8 @@ function MapView({
   const cutBuilt = useFacadeSurface(project, d.cutFacade);
   const base = cutBuilt && !('error' in cutBuilt) ? cutBuilt : built;
   const sliced = useSlicedSurface(project, d.cutFacade, base, d.delta);
+  // A Medição como abre: sem cortes e com o acabamento ancorado no mais saliente (ADR 0023); é o que os cortes melhoram.
+  const baseline = useSlicedSurface(project, facade, built, d.startDelta);
   const { surface } = sliced;
   const limits = project.perfil.camadas;
   return (
@@ -111,6 +113,7 @@ function MapView({
         facade={facade}
         d={d}
         built={base}
+        baseline={baseline}
         layout={layout}
         sliced={sliced}
         selected={selected}
@@ -135,6 +138,7 @@ function MapWorkspace({
   facade,
   d,
   built,
+  baseline,
   layout,
   sliced,
   selected,
@@ -147,6 +151,7 @@ function MapWorkspace({
   facade: Facade;
   d: Decision;
   built: Computed;
+  baseline: Computed;
   layout: Layout;
   sliced: Computed;
   selected: MapPoint | null;
@@ -183,7 +188,7 @@ function MapWorkspace({
     <MapStage
       bar={bar}
       view={view}
-      data={usable && <MetricsPanel base={built} now={sliced} />}
+      data={usable && <MetricsPanel base={baseline} now={sliced} />}
       controls={
         <>
           {usable && drawable && layout === 'elevation' && (
