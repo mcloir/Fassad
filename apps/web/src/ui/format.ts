@@ -15,14 +15,17 @@ export function formatMmOne(value: number): string {
   return `${oneDecimal.format(value)} mm`;
 }
 
-/** Número com uma casa fixa e vírgula, sem unidade: `12` → `12,0`. */
-export const formatNumberOne = (value: number): string => oneDecimal.format(value);
+const noDecimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
-/** Valor com sinal explícito (− ou +), uma casa, com ou sem a unidade: `-5` → `−5,0 mm`. */
-export function formatSignedMm(value: number, units = true): string {
-  const sign = value < 0 ? '−' : value > 0 ? '+' : '';
-  const text = oneDecimal.format(Math.abs(value));
-  return `${sign}${text}${units ? ' mm' : ''}`;
+/** Número com uma casa fixa e vírgula, sem unidade: `12` → `12,0`; com `digits = 0`, inteiro: `12`. */
+export const formatNumberOne = (value: number, digits: 0 | 1 = 1): string =>
+  (digits === 0 ? noDecimal : oneDecimal).format(value);
+
+/** Valor com sinal explícito (− ou +), com ou sem a unidade: `-5` → `−5,0 mm`. O sinal vem do valor já arredondado. */
+export function formatSignedMm(value: number, units = true, digits: 0 | 1 = 1): string {
+  const shown = digits === 0 ? Math.round(value) : Math.round(value * 10) / 10;
+  const sign = shown < 0 ? '−' : shown > 0 ? '+' : '';
+  return `${sign}${formatNumberOne(Math.abs(shown), digits)}${units ? ' mm' : ''}`;
 }
 
 /** Número para campo de edição, com vírgula e sem unidade: `12.5` → `12,5`. */

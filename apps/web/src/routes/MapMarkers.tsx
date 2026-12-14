@@ -1,5 +1,5 @@
 import type { DecisionPoint } from '@fassad/core';
-import { formatMmOne, formatNumberOne, formatSignedMm } from '../ui/format';
+import { formatNumberOne, formatSignedMm } from '../ui/format';
 import { RELIEF_COLORS } from '../ui/fixed-colors';
 
 export type ValueMode = 'total' | 'raw' | 'relief' | 'none';
@@ -19,11 +19,16 @@ export const reliefColor = (d: DecisionPoint): string | null =>
  * Texto do valor de um ponto no modo escolhido (vazio em "Nenhum"). `units` liga a unidade (mm). O relevo
  * é medição − referência, com sinal: negativo é protuberância, positivo é reentrância.
  */
-export function valueText(d: DecisionPoint, mode: ValueMode, units = true): string {
+export function valueText(
+  d: DecisionPoint,
+  mode: ValueMode,
+  units = true,
+  digits: 0 | 1 = 1,
+): string {
   if (mode === 'none') return '';
-  if (mode === 'relief') return formatSignedMm(d.point.tMm, units);
+  if (mode === 'relief') return formatSignedMm(d.point.tMm, units, digits);
   const v = mode === 'raw' ? d.point.medidaMm : d.plannedMm;
-  return units ? formatMmOne(v) : formatNumberOne(v);
+  return `${formatNumberOne(v, digits)}${units ? ' mm' : ''}`;
 }
 
 const CHIP_H = 18;
@@ -170,17 +175,19 @@ export function MapMarkers({
     x: (d.point.xMm / size.widthMm) * widthPx,
     y: (1 - d.point.yMm / size.heightMm) * heightPx,
   });
+  // No mapa os valores vão em mm inteiros; as casas decimais ficam na tabela e no balão.
+  const label = (d: DecisionPoint) => valueText(d, mode, units, 0);
   const active = (d: DecisionPoint) => d.key === selectedKey || d.key === snapKey;
   const wanted = (d: DecisionPoint) => showAll || special(d) || active(d);
   const rank = (d: DecisionPoint) => (active(d) ? 0 : d.critical ? 1 : 2 + (d.extreme?.order ?? 9));
   const fits = fitLabels(
     points
-      .filter((d) => wanted(d) && valueText(d, mode, units) !== '')
+      .filter((d) => wanted(d) && label(d) !== '')
       .sort((a, b) => rank(a) - rank(b))
       .map((d) => ({
         key: d.key,
         ...at(d),
-        w: chipWidth(valueText(d, mode, units), special(d)),
+        w: chipWidth(label(d), special(d)),
       })),
   );
   // Sem etiqueta primeiro (ficam por baixo), depois as etiquetas, com as ativas por cima de tudo.
@@ -198,7 +205,7 @@ export function MapMarkers({
         return (
           <g key={d.key} transform={`translate(${x} ${y})`}>
             {fits.has(d.key) ? (
-              <Chip d={d} text={valueText(d, mode, units)} mode={mode} ring={ring} />
+              <Chip d={d} text={label(d)} mode={mode} ring={ring} />
             ) : (
               <>
                 {ring && (
