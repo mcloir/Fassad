@@ -81,3 +81,8 @@ A coluna «Medição» do quadro de valores é o estado ao abrir a fachada: sem 
 ## Emenda: a Medição ancorada também na comparação e na exportação
 
 Na comparação de cenários e na exportação, o lado «Medição» (sem cenário) passa a ser a Medição ancorada (`measurementFacade` e `evaluateScenarioOrMeasurement`, em `packages/core/src/measurement.ts`): sem cortes e com o acabamento no ponto mais saliente com a espessura mínima do perfil. Antes era o levantamento cru (Δ = 0), no qual a fachada inteira aparecia como «corte» e a tela só aparecia nos cenários, o que fazia um cenário com cortes parecer pior (mais tela) do que a base. `evaluateFacade(f, null, …)` continua devolvendo o levantamento cru, para quem precisar dele.
+
+## Emenda: palco desde o topo e tabela em grade
+
+- A tela do mapa ocupa a janela desde o topo: título e resumo da fachada foram para o alto da coluna da esquerda e a faixa da direita (com as escolhas de visualização) começa no topo da página.
+- A tabela passou a ser uma grade: linhas são os pavimentos (com a linha de estrutura ou de alvenaria) e colunas são os arames. Cada célula mostra a espessura total (mm) e, abaixo, a variação desde a Medição como abre (`variationMm`: verde se a espessura diminui, vermelho se aumenta, sempre com sinal). Clicar na célula seleciona o ponto para o corte. Código: `routes/PointsTable.tsx` e `routes/gridModel.ts`.

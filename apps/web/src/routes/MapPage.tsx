@@ -14,7 +14,8 @@ import { formatMm, formatMmOne } from '../ui/format';
 import { formatM } from '../ui/units';
 import { useOpenProject } from './useOpenProject';
 import { useFacadeSurface, useSlicedSurface, type Built } from './useSurface';
-import { PointCutCard, PointsTable } from './PointCutPanels';
+import { PointCutCard } from './PointCutPanels';
+import { PointsTable } from './PointsTable';
 import { SlicerCard } from './SlicerCard';
 import type { MapPoint } from './MapCanvas';
 import { ElevationPanel } from './ElevationPanel';
@@ -94,21 +95,26 @@ function MapView({
   const limits = project.perfil.camadas;
   return (
     <>
-      <PageHeader title={`Mapa: ${facade.nome}`} back={back} />
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        {project.nome} · perfil «{project.perfil.nome}»: camada de {formatMmOne(limits.minimaMm)} a{' '}
-        {formatMmOne(limits.maximaMm)}, total até {formatMmOne(limits.totalMaximaMm)}, valor de
-        partida {formatMmOne(surface.startMm)} (arame guia à referência). Plano de acabamento a{' '}
-        {formatMmOne(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
-      </p>
-      {surface.effectiveResolutionMm > surface.resolutionMm && (
-        <p className="text-sm text-attention">
-          Atenção: pelo teto de células do perfil, a malha usa{' '}
-          {formatMm(surface.effectiveResolutionMm)} em vez dos {formatMm(surface.resolutionMm)}{' '}
-          pedidos.
-        </p>
-      )}
       <MapWorkspace
+        head={
+          <>
+            <PageHeader title={`Mapa: ${facade.nome}`} back={back} />
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              {project.nome} · perfil «{project.perfil.nome}»: camada de{' '}
+              {formatMmOne(limits.minimaMm)} a {formatMmOne(limits.maximaMm)}, total até{' '}
+              {formatMmOne(limits.totalMaximaMm)}, valor de partida {formatMmOne(surface.startMm)}{' '}
+              (arame guia à referência). Plano de acabamento a{' '}
+              {formatMmOne(finishDistanceMm(surface.startMm, d.delta))} do arame guia.
+            </p>
+            {surface.effectiveResolutionMm > surface.resolutionMm && (
+              <p className="text-sm text-attention">
+                Atenção: pelo teto de células do perfil, a malha usa{' '}
+                {formatMm(surface.effectiveResolutionMm)} em vez dos{' '}
+                {formatMm(surface.resolutionMm)} pedidos.
+              </p>
+            )}
+          </>
+        }
         project={project}
         facade={facade}
         d={d}
@@ -145,8 +151,10 @@ function MapWorkspace({
   onSelect,
   mode,
   bar,
+  head,
 }: {
   bar: React.ReactNode;
+  head: React.ReactNode;
   project: Project;
   facade: Facade;
   d: Decision;
@@ -186,6 +194,7 @@ function MapWorkspace({
   );
   return (
     <MapStage
+      head={head}
       bar={bar}
       view={view}
       data={usable && <MetricsPanel base={baseline} now={sliced} />}

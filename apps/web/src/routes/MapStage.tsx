@@ -40,11 +40,14 @@ function useFitHeight(ref: React.RefObject<HTMLElement | null>): number | undefi
  * primeiro, controles depois.
  */
 export function MapStage({
+  head,
   controls,
   data,
   bar,
   view,
 }: {
+  /** Título e resumo da fachada, no alto da coluna da esquerda. */
+  head: ReactNode;
   /** Controles e configurações, na coluna da esquerda (rolam). */
   controls: ReactNode;
   /** Dados da fachada, fixos no canto inferior esquerdo. */
@@ -63,6 +66,7 @@ export function MapStage({
       style={height === undefined ? undefined : { height }}
     >
       <div className="order-2 flex flex-col gap-3 lg:order-1 lg:h-full lg:w-[26rem] lg:shrink-0">
+        <div className="space-y-2 lg:shrink-0">{head}</div>
         <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">{controls}</div>
         {data}
       </div>

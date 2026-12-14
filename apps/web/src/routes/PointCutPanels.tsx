@@ -10,10 +10,7 @@ import {
 } from '@fassad/core';
 import { Button, Card, CardTitle, Empty, ErrorText, Field, Input } from '../ui/kit';
 import { decimalToField, formatMmOne, parseDecimal } from '../ui/format';
-import type { MapPoint } from './MapCanvas';
 import { pointLabel } from './MapHover';
-import { reliefColor, valueText } from './MapMarkers';
-import { MinThicknessField } from './DecisionPanels';
 import type { Decision } from './useDecision';
 
 const RELIEF_NAME = {
@@ -178,88 +175,5 @@ function CutPreview({
         <ErrorText>{r ? r.erro : ''}</ErrorText>
       )}
     </div>
-  );
-}
-
-/** Todos os pontos medidos em tabela (alternativa à elevação): relevo, corte e espessura total. */
-export function PointsTable({
-  facade,
-  d,
-  minLayerMm,
-  selectedKey,
-  onSelect,
-}: {
-  facade: Facade;
-  d: Decision;
-  minLayerMm: number;
-  selectedKey: string | null;
-  onSelect: (p: MapPoint) => void;
-}) {
-  const rows = [...d.points].sort((a, b) => a.plannedMm - b.plannedMm);
-  return (
-    <Card className="space-y-2 p-3">
-      <CardTitle
-        help={
-          <p>
-            Do mais fino ao mais espesso. Relevo = medição − referência: negativo (vermelho) é
-            protuberância, positivo (verde) é reentrância. Escolha uma linha para decidir o corte no
-            cartão ao lado.
-          </p>
-        }
-      >
-        Pontos medidos
-      </CardTitle>
-      <MinThicknessField d={d} minLayerMm={minLayerMm} />
-      <div className="max-h-[70vh] overflow-auto lg:max-h-none">
-        <table className="w-full text-sm">
-          <caption className="sr-only">Pontos medidos, com relevo, corte e espessura total</caption>
-          <thead className="sticky top-0 bg-surface">
-            <tr className="text-left ui-muted">
-              <th className="py-1 pr-3 font-medium">Ponto</th>
-              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Do arame</th>
-              <th className="hidden whitespace-nowrap py-1 pr-3 font-medium sm:table-cell">
-                Relevo
-              </th>
-              <th className="whitespace-nowrap py-1 pr-3 text-right font-medium">Corte</th>
-              <th className="whitespace-nowrap py-1 text-right font-medium">Espessura total</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {rows.map((r) => {
-              const cut = cutOf(d, r);
-              return (
-                <tr key={r.key} className={r.key === selectedKey ? 'bg-accent/10' : ''}>
-                  <td className="py-1 pr-3">
-                    <button
-                      type="button"
-                      className="min-h-control text-left font-medium text-accent hover:underline"
-                      onClick={() => onSelect({ xMm: r.point.xMm, yMm: r.point.yMm })}
-                    >
-                      {pointLabel(facade, r)}
-                    </button>
-                    {r.critical && <span className="ml-2 text-xs ui-muted">◆ crítico</span>}
-                  </td>
-                  <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">
-                    {valueText(r, 'raw')}
-                  </td>
-                  <td
-                    className="hidden whitespace-nowrap py-1 pr-3 text-right tabular-nums sm:table-cell"
-                    style={{ color: reliefColor(r) ?? undefined }}
-                  >
-                    {valueText(r, 'relief')}
-                  </td>
-                  <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums">
-                    {cut > 0 ? formatMmOne(cut) : '—'}
-                  </td>
-                  <td className="whitespace-nowrap py-1 text-right tabular-nums">
-                    {valueText(r, 'total')}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </Card>
   );
 }
