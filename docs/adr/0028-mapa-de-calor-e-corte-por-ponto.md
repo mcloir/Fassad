@@ -77,3 +77,7 @@ O ponto crítico é sempre o mais saliente da fachada já cortada. Cortar o crí
 ## Emenda: o quadro de valores compara com a Medição como abre
 
 A coluna «Medição» do quadro de valores é o estado ao abrir a fachada: sem cortes e com o acabamento ancorado no ponto mais saliente (ADR 0023), não o levantamento cru (Δ = 0). Assim, sem alterações a variação é zero e cada corte mostra o seu efeito: cortar protuberâncias reduz o Δ e, com ele, a espessura média e a argamassa. Comparar com o levantamento cru fazia a média «subir» por causa do Δ de ancoragem.
+
+## Emenda: a Medição ancorada também na comparação e na exportação
+
+Na comparação de cenários e na exportação, o lado «Medição» (sem cenário) passa a ser a Medição ancorada (`measurementFacade` e `evaluateScenarioOrMeasurement`, em `packages/core/src/measurement.ts`): sem cortes e com o acabamento no ponto mais saliente com a espessura mínima do perfil. Antes era o levantamento cru (Δ = 0), no qual a fachada inteira aparecia como «corte» e a tela só aparecia nos cenários, o que fazia um cenário com cortes parecer pior (mais tela) do que a base. `evaluateFacade(f, null, …)` continua devolvendo o levantamento cru, para quem precisar dele.

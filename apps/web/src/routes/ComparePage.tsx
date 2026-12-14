@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import {
   compareQuantities,
-  evaluateFacade,
+  evaluateScenarioOrMeasurement,
   facadeCellCap,
   GAP_KINDS,
   SurfaceBudgetError,
@@ -41,7 +41,7 @@ function useSides(project: Project, facadeId: string, a: string, b: string): [Si
     const one = (id: string): Side => {
       try {
         const sc = id === BASELINE ? null : (project.cenarios.find((c) => c.id === id) ?? null);
-        return evaluateFacade(f, sc, project.perfil, cap);
+        return evaluateScenarioOrMeasurement(f, sc, project.perfil, cap);
       } catch (e) {
         if (e instanceof SurfaceBudgetError) return e.message;
         throw e;
@@ -125,7 +125,7 @@ function CompareBody({
 }) {
   const [sa, sb] = useSides(project, facadeId, a, b);
   const nameOf = (id: string) =>
-    id === BASELINE ? 'Levantamento' : (project.cenarios.find((c) => c.id === id)?.nome ?? '');
+    id === BASELINE ? 'Medição' : (project.cenarios.find((c) => c.id === id)?.nome ?? '');
   if (typeof sa === 'string' || typeof sb === 'string') {
     return <ErrorText>{typeof sa === 'string' ? sa : (sb as string)}</ErrorText>;
   }

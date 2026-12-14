@@ -315,3 +315,5 @@ export {
   type ProjectionInput,
   type ProjectionReport,
 } from './surface-projection';
+
+export { measurementFacade, evaluateScenarioOrMeasurement } from './measurement';

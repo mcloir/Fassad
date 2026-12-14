@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  evaluateFacade,
+  evaluateScenarioOrMeasurement,
   exportTableName,
   facadeCellCap,
   facadeDrawing,
@@ -33,7 +33,7 @@ function evaluateAll(
   const sc = project.cenarios.find((c) => c.id === scenarioId) ?? null;
   try {
     return project.fachadas.map((f) =>
-      evaluateFacade(f, sc, project.perfil, facadeCellCap(project.fachadas.length)),
+      evaluateScenarioOrMeasurement(f, sc, project.perfil, facadeCellCap(project.fachadas.length)),
     );
   } catch (e) {
     if (e instanceof SurfaceBudgetError) return { error: e.message };
